@@ -1,6 +1,6 @@
 // 『きみのための甲子園』の作品データ。冒頭から優勝エンド「本当の約束」までの初稿。
 // 本文は docs/ の各場面の本文 と一致させる（tests/game/data.js で確かめる）。
-// 背景32枚と挿絵2枚、立ち絵50枚、一枚絵9枚。音素材は未登録。
+// 背景32枚と挿絵2枚、立ち絵50枚、一枚絵10枚。音素材は未登録。
 window.KIT_GAME = {
   id: 'novelgame02-koshien',
   title: 'きみのための甲子園',
@@ -135,8 +135,8 @@ window.KIT_GAME = {
         'pantsuit-normal': 'assets/portraits/misora-pantsuit-normal.webp',
         'pantsuit-first-day': 'assets/portraits/misora-pantsuit-first-day.webp',
         'outing-normal': 'assets/portraits/misora-outing-normal.webp',
-        'loungewear-winter-chibi': 'assets/portraits/misora-loungewear-winter-chibi.webp',
-        'loungewear-summer-chibi': 'assets/portraits/misora-loungewear-summer-chibi.webp',
+        'loungewear-summer-normal': 'assets/portraits/misora-loungewear-summer-normal.webp', // 第7便：夏の部屋着（通常頭身）。神条家の居間（c17・c27）
+        'loungewear-winter-normal': 'assets/portraits/misora-loungewear-winter-normal.webp', // 第7便：冬の部屋着（通常頭身）。神条家の居間（c23）
       },
     },
     // 一枚絵。ID はファイル名と同じにし、画像を差し替えても変えない。題名は CG 鑑賞に出る場面名
@@ -144,6 +144,7 @@ window.KIT_GAME = {
       'cnews-oyama-tears-newspaper': { src: 'assets/cg/cnews-oyama-tears-newspaper.webp', title: '新聞と記録' },
       // 第2便
       'hirano-field-visit-vision': { src: 'assets/cg/hirano-field-visit-vision.webp', title: '春のグラウンド' },
+      'c04-misora-arrival': { src: 'assets/cg/c04-misora-arrival.webp', title: '美空の登場' },
       'c16-sasaki-daydream-bride': { src: 'assets/cg/c16-sasaki-daydream-bride.webp', title: '一度だけの本塁打' },
       'c20-misora-tears': { src: 'assets/cg/c20-misora-tears.webp', title: '一人の涙、別々の意味' },
       'c24-tsuyoshi-looming': { src: 'assets/cg/c24-tsuyoshi-looming.webp', title: '剛の目撃' },
@@ -2720,7 +2721,8 @@ window.KIT_GAME = {
     { at: 'c03-001', portrait: { slot: 'right', clear: true } }, // 場面の始まり（記録する1年生）：右を明示して消す
     { at: 'c04-001', portrait: { slot: 'left', clear: true } }, // 場面の始まり（美空の登場）：左を明示して消す
     { at: 'c04-001', portrait: { slot: 'right', clear: true } }, // 場面の始まり（美空の登場）：右を明示して消す
-    { at: 'c04-005', portrait: { slot: 'right', char: 'misora', expr: 'game-uniform-normal' } }, // 5-4：美空が入口から歩いてくる。帽子のある試合用ユニフォーム（既存）
+    { at: 'c04-005', portrait: { slot: 'right', clear: true } }, // 5-4：美空の登場の一枚絵（c04-005〜c04-007）は立ち絵を重ねない
+    { at: 'c04-008', portrait: { slot: 'right', char: 'misora', expr: 'game-uniform-normal' } }, // 一枚絵のあと、その行の背景と美空の通常の立ち絵へ戻す（帽子のある試合用ユニフォーム）
     { at: 'c04-022', portrait: { slot: 'left', char: 'nakata', expr: 'practice-bashful' } }, // 5-4：着席した中田の口元が緩む。照れ笑いを顔〜胸だけで出す（game.css）
     { at: 'c04-023', portrait: { slot: 'left', clear: true } }, // 平野がスコアブックに目を戻す
     { at: 'c04-035', portrait: { slot: 'left', char: 'nakata', expr: 'practice-normal' } }, // 5-4：グラブを膝に乗せたまま平野を見ている中田
@@ -2878,8 +2880,10 @@ window.KIT_GAME = {
     { at: 'cnews-015', portrait: { slot: 'right', clear: true } }, // 大山が部室を出たあと
     { at: 'c17-002', portrait: { slot: 'right', char: 'misora', expr: 'game-uniform-normal' } }, // 回想：北陵戦のベンチの監督
     { at: 'c17-005', portrait: { slot: 'right', clear: true } }, // 内野へ声を張る場面（中田は守備中。並べない）
-    { at: 'c17-007', portrait: { slot: 'left', char: 'gen', expr: 'casual-normal' } }, // 神条家の居間：厳（美空は部屋着の通常の立ち絵がないので出さない）
+    { at: 'c17-007', portrait: { slot: 'right', char: 'misora', expr: 'loungewear-summer-normal' } }, // 準決勝の前夜の居間：メモを持って来た美空（夏の部屋着）。c17-024 で厳が出たあとも残る
+    { at: 'c17-007', portrait: { slot: 'left', char: 'gen', expr: 'casual-normal' } }, // 神条家の居間：厳（以前は美空を出さなかったので出さない）
     { at: 'c17-024', portrait: { slot: 'left', clear: true } }, // 厳が居間を出たあと
+    { at: 'c18-pre-a', portrait: { slot: 'right', clear: true } }, // 5-18 の始まり：居間に残った美空を残さない
     { at: 'c18-pre-b', portrait: { slot: 'left', char: 'nakata', expr: 'practice-normal' } }, // 出口で声を張る中田
     { at: 'c18-pre-b', portrait: { slot: 'right', char: 'oyama', expr: 'practice-normal' } }, // 走り続ける大山
     { at: 'c18-pre-f', portrait: { slot: 'left', clear: true } }, // 大山の家の前：私服の立ち絵がないので出さない
@@ -2921,7 +2925,8 @@ window.KIT_GAME = {
     { at: 'c23-001', portrait: { slot: 'left', clear: true } }, // 5-23 秋の部室
     { at: 'c23-001', portrait: { slot: 'right', char: 'misora', expr: 'windbreaker-normal' } }, // ファイルを持ち上げる監督（秋の練習着の上着）
     { at: 'c23-005', portrait: { slot: 'left', char: 'gen', expr: 'casual-normal' } }, // 神条家の居間：厳（美空は部屋着の通常の立ち絵がないので出さない）
-    { at: 'c23-005', portrait: { slot: 'right', clear: true } }, // （同じ）
+    { at: 'c23-005', portrait: { slot: 'right', char: 'misora', expr: 'loungewear-winter-normal' } }, // その晩の居間：ファイルを置く美空（寒くなった秋なので冬の部屋着）
+    { at: 'c23-019', portrait: { slot: 'right', clear: true } }, // 美空が自分の部屋へ戻ったあと（厳だけ）
     { at: 'c24-001', portrait: { slot: 'left', char: 'misora', expr: 'outing-normal' } }, // 駅前の広場：外出着の美空
     { at: 'c24-001', portrait: { slot: 'right', char: 'tsuyoshi', expr: 'formal-suit-normal' } }, // 結婚式帰りのスーツの剛
     { at: 'c24-008', portrait: { slot: 'left', clear: true } }, // 100m離れたバス停の大山へ視点が移る。並べないので消す（休日の大山の私服がないので大山も出さない）
@@ -2976,6 +2981,8 @@ window.KIT_GAME = {
     { at: 'c27-015', portrait: { slot: 'right', char: 'komiya', expr: 'practice-normal' } }, // （同じ）
     { at: 'c27-017', portrait: { slot: 'right', clear: true } }, // 平野が走者に入る
     { at: 'c27-018', portrait: { slot: 'left', char: 'gen', expr: 'casual-normal' } }, // 神条家の居間：記録を並べる厳（美空は部屋着の通常の立ち絵がないので出さない）
+    { at: 'c27-020', portrait: { slot: 'right', char: 'misora', expr: 'loungewear-summer-normal' } }, // 飲み物を取りに来た美空（夏の部屋着）
+    { at: 'c27-024', portrait: { slot: 'right', clear: true } }, // 美空が冷蔵庫を閉めて出ていく
     { at: 'c28-001', portrait: { slot: 'left', clear: true } }, // 龍成の部室：場面の始まり
     { at: 'c28-001', portrait: { slot: 'right', char: 'nohara', expr: 'game-uniform-normal' } }, // 映像を見返す野原（龍成選手は立ち絵なし）
     { at: 'c29a-001', portrait: { slot: 'left', char: 'hiyori', expr: 'school-summer-trackpants-normal' } }, // 決勝の日の通路：長机の日和
@@ -3118,6 +3125,7 @@ window.KIT_GAME = {
     { at: 'cnews-010', cg: { id: 'cnews-oyama-tears-newspaper', until: 'cnews-011c' } },
     // 一枚絵第2便。人物の心理・主観の絵。区間の次の行で、その行の背景と立ち絵に戻る
     { at: 'c01-009', cg: { id: 'hirano-field-visit-vision', until: 'c01-011' } }, // 5-1：朝練を見る平野の主観（c01-012 で解除）
+    { at: 'c04-005', cg: { id: 'c04-misora-arrival', until: 'c04-007' } }, // 5-4：美空の登場（平野が一瞬で受け取った美しさ・光・髪の動き）。c04-008 で通常画面へ。c04-005 は最初に本文枠を隠す（game-reveal.js）
     { at: 'c16-004', cg: { id: 'c16-sasaki-daydream-bride' } }, // 5-16：佐々木の妄想（この1行だけ。c16-004a で打席の通常画面へ）
     { at: 'c20-004', cg: { id: 'c20-misora-tears', until: 'c20-005a' } }, // 5-20：美空の涙（c20-005b で夕日のベンチへ）。c20-004 は最初に本文枠を隠して絵を見せる（game-reveal.js）
     { at: 'c24-011', cg: { id: 'c24-tsuyoshi-looming' } }, // 5-24：大山の目に映った剛（この1行だけ。c24-012 で広場へ）

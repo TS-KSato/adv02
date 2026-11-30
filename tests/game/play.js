@@ -428,9 +428,12 @@ async function portraitsInPlay(browser, viewport, label) {
   check('c01-021：入口へ歩いていく行で、大山が消える', (await show(page)).lineId === 'c01-021' && (await portraitNow(page)).length === 0);
   check('練習へ進むまで、立ち絵は出ない', await advanceTo(page, 'c04-004') && (await portraitNow(page)).length === 0);
   await advance(page);
+  await page.waitForFunction(() => GAME_REVEAL.phase === 'hidden', null, { timeout: 10000 }).catch(() => {});
+  check('c04-005：入口から歩いてくる行は、美空の登場の一枚絵（立ち絵は重ねない）。最初は本文枠を隠して絵を見せる', (await show(page)).lineId === 'c04-005' && (await portraitNow(page)).length === 0 && (await page.evaluate(() => GAME_REVEAL.phase)) === 'hidden');
+  await advanceTo(page, 'c04-008');
   await waitPortraitLoaded(page);
   p = await portraitNow(page);
-  check('c04-005：入口から歩いてくる行で、美空（帽子のあるユニフォーム）が出る', (await show(page)).lineId === 'c04-005' && p.length === 1 && p[0].file === 'assets/portraits/misora-game-uniform-normal.webp' && p[0].loaded && p[0].top >= 0, JSON.stringify(p));
+  check('c04-008：一枚絵のあと、美空（帽子のあるユニフォーム）の通常の立ち絵に戻る', (await show(page)).lineId === 'c04-008' && p.length === 1 && p[0].file === 'assets/portraits/misora-game-uniform-normal.webp' && p[0].loaded, JSON.stringify(p));
   await advanceTo(page, 'c04-025');
   await resumeHere(page);
   p = await portraitNow(page);
@@ -1098,7 +1101,7 @@ async function cgBatch02InPlay(browser, viewport, label, pick) {
   await clickText(page, 'CG鑑賞');
   const cards = await page.evaluate(() => [...document.querySelectorAll('.kit-cg-card')].map((b) => ({ open: !b.classList.contains('locked'), text: b.textContent })));
   const ids = await page.evaluate(() => Object.keys(KIT_GAME.assets.cgs));
-  check('CG 鑑賞の項目は9枚（第5便を含む）だけで、削除した4枚の項目は出ない', cards.length === 9 && JSON.stringify(ids.slice().sort()) === JSON.stringify(['c16-sasaki-daydream-bride', 'c20-misora-tears', 'c24-tsuyoshi-looming', 'c29h-misora-shadowed-smile', 'c35-misora-full-smile', 'c36-ending-leap', 'cbus-oyama-daydream-bride', 'cnews-oyama-tears-newspaper', 'hirano-field-visit-vision']), JSON.stringify(cards));
+  check('CG 鑑賞の項目は10枚（第5便・第7便を含む）だけで、削除した4枚の項目は出ない', cards.length === 10 && JSON.stringify(ids.slice().sort()) === JSON.stringify(['c04-misora-arrival', 'c16-sasaki-daydream-bride', 'c20-misora-tears', 'c24-tsuyoshi-looming', 'c29h-misora-shadowed-smile', 'c35-misora-full-smile', 'c36-ending-leap', 'cbus-oyama-daydream-bride', 'cnews-oyama-tears-newspaper', 'hirano-field-visit-vision']), JSON.stringify(cards));
   check('通った場面の一枚絵（平野の朝練見学・大山の白無垢）は解放されている', ALL.every((id) => cards[ids.indexOf(id)] && cards[ids.indexOf(id)].open), JSON.stringify(cards));
   await snap(page, 'cg-batch02-' + viewport.width + '-' + pick);
   // 新聞の一枚絵（表情第1便）も、縮小・余白なしで画面全体を覆う
@@ -1859,7 +1862,7 @@ async function removedCgFlow(browser, viewport) {
   await page.waitForFunction(() => KIT.s.screen === 'title');
   await clickText(page, 'CG鑑賞');
   const cards = await page.evaluate(() => [...document.querySelectorAll('.kit-cg-card')].map((b) => ({ open: !b.classList.contains('locked'), img: b.querySelector('img') ? b.querySelector('img').getAttribute('src') : '' })));
-  check('CG 鑑賞は9項目で、壊れた項目・削除した画像への参照がない', cards.length === 9 && !cards.some((c) => REMOVED.some((id) => c.img.includes(id))), JSON.stringify(cards));
+  check('CG 鑑賞は10項目で、壊れた項目・削除した画像への参照がない', cards.length === 10 && !cards.some((c) => REMOVED.some((id) => c.img.includes(id))), JSON.stringify(cards));
   await clickText(page, '閉じる');
 
   section('既読SKIP（' + size + '）');
@@ -2174,7 +2177,7 @@ async function sasakiDaydreamFlow(browser, viewport) {
   const cards = await page.evaluate(() => [...document.querySelectorAll('.kit-cg-card')].map((b) => ({ open: !b.classList.contains('locked'), text: b.getAttribute('aria-label') || '' })));
   const ids = await page.evaluate(() => Object.keys(KIT_GAME.assets.cgs));
   const i16 = ids.indexOf('c16-sasaki-daydream-bride');
-  check('CG 鑑賞は9項目で、佐々木の花嫁は「一度だけの本塁打」として解放済み。陶酔の差分は項目にない', cards.length === 9 && i16 >= 0 && cards[i16].open && /一度だけの本塁打/.test(cards[i16].text) && !ids.some((x) => /daydream$/.test(x) && /sasaki-game/.test(x)), JSON.stringify(cards));
+  check('CG 鑑賞は10項目で、佐々木の花嫁は「一度だけの本塁打」として解放済み。陶酔の差分は項目にない', cards.length === 10 && i16 >= 0 && cards[i16].open && /一度だけの本塁打/.test(cards[i16].text) && !ids.some((x) => /daydream$/.test(x) && /sasaki-game/.test(x)), JSON.stringify(cards));
   await clickText(page, '閉じる');
   await ctx.close();
 }
@@ -2204,7 +2207,7 @@ async function revealFlow(browser, viewport) {
   });
   const waitPhase = (ph) => page.waitForFunction((p) => GAME_REVEAL.phase === p, ph, { timeout: 10000 }).catch(() => {});
   const tapPicture = () => page.mouse.click(Math.round(viewport.width / 2), Math.round(viewport.height * 0.3));
-  const targets = [['c20-003', 'c20-004', 'c20-005', 'c20-misora-tears.webp', '涙'], ['c29h-011', 'c29h-012', 'c29h-013', 'c29h-misora-shadowed-smile.webp', '影の笑み'], ['c35-018', 'c35-019', 'c35-020', 'c35-misora-full-smile.webp', '満面の笑み']];
+  const targets = [['c04-004', 'c04-005', 'c04-006', 'c04-misora-arrival.webp', '美空の登場'], ['c20-003', 'c20-004', 'c20-005', 'c20-misora-tears.webp', '涙'], ['c29h-011', 'c29h-012', 'c29h-013', 'c29h-misora-shadowed-smile.webp', '影の笑み'], ['c35-018', 'c35-019', 'c35-020', 'c35-misora-full-smile.webp', '満面の笑み']];
   for (const [prev, at, after, file, name] of targets) {
     section('本文枠を隠す演出：' + name + '（' + size + '）');
     await goTo(prev);
@@ -2322,10 +2325,10 @@ async function revealFlow(browser, viewport) {
   await page.waitForFunction(() => KIT.s.screen === 'title', null, { timeout: 8000 }).catch(() => {});
   k = await st();
   check('結末のあとタイトルへ移り、一枚絵と演出の状態を残さない', (await page.evaluate(() => KIT.s.screen)) === 'title' && k.cg === '' && k.phase === 'none', JSON.stringify(k));
-  // CG 鑑賞：9枚。ここで通った一枚絵は解放されている
+  // CG 鑑賞：10枚。ここで通った一枚絵は解放されている
   await clickText(page, 'CG鑑賞');
   const cards = await page.evaluate(() => [...document.querySelectorAll('.kit-cg-card')].map((b) => (b.classList.contains('locked') ? '-' : '+') + b.getAttribute('aria-label')));
-  check('CG 鑑賞は9項目で、通った第5便の一枚絵（涙・剛・影の笑み・満面の笑み・幕切れ）は解放されている', cards.length === 9 && ['一人の涙、別々の意味', '剛の目撃', '龍成との再戦', '公開求婚', '本当の約束'].every((t) => cards.includes('+' + t)), cards.join(' '));
+  check('CG 鑑賞は10項目で、通った第5便の一枚絵（涙・剛・影の笑み・満面の笑み・幕切れ）は解放されている', cards.length === 10 && ['一人の涙、別々の意味', '剛の目撃', '龍成との再戦', '公開求婚', '本当の約束'].every((t) => cards.includes('+' + t)), cards.join(' '));
   await clickText(page, '閉じる');
   await ctx.close();
 }
@@ -2848,6 +2851,60 @@ async function oyamaScaleCheck(browser, viewport) {
   await ctx.close();
 }
 
+// 第7便（docs/portrait-staging.md、docs/cg-staging.md）：神条家の居間の美空（通常頭身の部屋着）と、美空の登場の一枚絵。
+async function batch07Flow(browser, viewport) {
+  const size = viewport.width + '×' + viewport.height;
+  section('第7便：神条家の部屋着と美空の登場（' + size + '）');
+  const ctx = await browser.newContext({ viewport });
+  const page = await openGame(ctx, { speedZero: true });
+  await clickText(page, 'はじめから');
+  await settled(page);
+  const goTo = async (id) => {
+    await page.evaluate(([key, at]) => { const raw = JSON.parse(localStorage.getItem(key)); raw.auto.at = at; localStorage.setItem(key, JSON.stringify(raw)); }, [SAVE_KEY, id]);
+    await resumeHere(page);
+  };
+  const shownState = () => page.evaluate(() => {
+    const m = /url\("?([^"]+)"?\)/.exec(document.querySelector('.kit-bg').style.backgroundImage);
+    const cg = document.querySelector('.kit-cg');
+    return (m ? m[1].split('/').pop() : '') + '|' + (cg.hidden ? '' : cg.getAttribute('src').split('/').pop()) + '|' + [...document.querySelectorAll('.kit-portrait img')].map((p) => p.getAttribute('src').split('/').pop()).join('+');
+  });
+  // 美空の登場の一枚絵：未到達では解放せず、c04-005 で解放。c04-006 からの再開は本文枠が見える状態で同じ一枚絵
+  await goTo('c04-004');
+  check('美空の登場：c04-004（未到達）では CG 鑑賞に解放されていない', !(await page.evaluate(() => !!KIT.s.gallery['c04-misora-arrival'])));
+  await goTo('c04-006');
+  const st = await shownState();
+  check('c04-006 の保存から「つづきから」で、本文枠が見える状態で同じ一枚絵（立ち絵なし）', st === 'hosho-field-bench.webp|c04-misora-arrival.webp|' && (await page.evaluate(() => GAME_REVEAL.phase)) === 'none' && (await page.evaluate(() => !!KIT.s.gallery['c04-misora-arrival'])), st);
+  await advance(page); await advance(page); await settled(page); await waitPortraitLoaded(page);
+  check('c04-008 で一枚絵を終え、その行の背景（ベンチ）と美空の通常の立ち絵へ戻る', (await show(page)).lineId === 'c04-008' && (await shownState()) === 'hosho-field-bench.webp||misora-game-uniform-normal.webp', await shownState());
+  // 自宅3場面：開始・入退場・次の場面への移動を実際に送る
+  for (const [from, to, name] of [['c17-006', 'c18-pre-b', '準決勝の前夜（夏の部屋着）'], ['c23-004', 'c24-001', '中田のファイル（冬の部屋着）'], ['c27-017', 'c28-001', '走者を置く練習（夏の部屋着）']]) {
+    await goTo(from);
+    const wrong = []; const seen = [];
+    for (let i = 0; i < 40; i++) {
+      await settled(page); await waitPortraitLoaded(page);
+      const id = (await show(page)).lineId; seen.push(id);
+      if ((await shownState()) !== (await expectedShown(page, id))) wrong.push(id + ' ' + (await shownState()));
+      if (id === to) break;
+      await advance(page);
+    }
+    check(name + '：' + from + ' から ' + to + ' まで、厳と美空の入退場と次の場面への移動が指定どおり', seen.includes(to) && wrong.length === 0, wrong.slice(0, 3).join(' / '));
+  }
+  // 再開と尺度：夏と冬は同じ位置・大きさ、顔（結び目から顎 約245px）は本文枠の上
+  const rects = [];
+  for (const [id, file] of [['c17-024', 'misora-loungewear-summer-normal.webp'], ['c23-012', 'misora-loungewear-winter-normal.webp'], ['c27-021', 'misora-loungewear-summer-normal.webp']]) {
+    await goTo(id);
+    const l = (await layoutNow(page)).find((x) => x.file === file);
+    check(id + ' の保存から「つづきから」で、美空は ' + file + '（右）', l && l.slot === 'right', JSON.stringify(l && l.file));
+    if (l) rects.push(l);
+  }
+  check('部屋着の夏と冬は同じ位置・大きさ（衣装の切り替えで体が跳ねない）', rects.length === 3 && rects.every((r) => ['left', 'top', 'width', 'height'].every((k) => Math.abs(r[k] - rects[0][k]) < 1)), JSON.stringify(rects.map((r) => [r.left, r.top, r.width, r.height])));
+  const l0 = rects[0];
+  const want = viewport.height <= 500 ? 1.55 : 0.73;
+  check('部屋着は通常の美空の約94%（画面の高さの ' + want * 100 + '%）', l0 && Math.abs(l0.height / l0.vh - want) < 0.01, l0 && (l0.height / l0.vh).toFixed(3));
+  check('部屋着の美空：髪の結び目（元画像の上から約12px）は画面内、顔と顎（約245px）は本文枠の上、足元は本文枠の後ろか画面の下', l0 && l0.top + 12 / 1280 * l0.height >= -1 && l0.top + 245 / 1280 * l0.height <= l0.dialogueTop && l0.top + 1264 / 1280 * l0.height >= l0.dialogueTop - 2, JSON.stringify(l0));
+  await ctx.close();
+}
+
 async function main() {
   const server = await serve(ROOT, 0, PREFIX);
   const origin = 'http://127.0.0.1:' + server.address().port;
@@ -2907,6 +2964,7 @@ async function main() {
     await skipTimerFlow(browser, LANDSCAPE, 'タッチ');
     await skipTimerFlow(browser, DESKTOP, 'キーボード');
     for (const vp of [SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE, DESKTOP]) await oyamaScaleCheck(browser, vp);
+    for (const vp of [SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE, DESKTOP]) await batch07Flow(browser, vp);
     for (const vp of [SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE, DESKTOP]) await batch03InPlay(browser, vp);
     await expressionsInPlay(browser, LANDSCAPE, '844×390');
     await expressionsInPlay(browser, WIDE_LANDSCAPE, '956×440');
