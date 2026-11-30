@@ -81,7 +81,9 @@ const fits = (f) => f.noHScroll && f.dialogueInside && f.proseInside && f.speake
 const advance = async (page) => {
   await page.waitForFunction(() => !window.GAME_REVEAL || GAME_REVEAL.phase !== 'waiting', null, { timeout: 10000 }).catch(() => {});
   if (await page.evaluate(() => !!window.GAME_REVEAL && GAME_REVEAL.phase === 'hidden')) await page.evaluate(() => KIT.next());
-  return page.click('.kit-dialogue');
+  // 選択待ちの本文枠は押せない表示（aria-disabled）。押しても何も起きないことを確かめる試験もあるので、そのまま押す
+  const waiting = await page.evaluate(() => !!(window.KIT && KIT.s.choicesVisible));
+  return page.click('.kit-dialogue', waiting ? { force: true } : {});
 };
 const clickText = (page, name) => page.getByRole('button', { name, exact: true }).click();
 const waitFull = (page, text) => page.waitForFunction((t) => document.querySelector('.kit-prose').textContent === t, text, { timeout: 8000 });
@@ -1553,7 +1555,8 @@ async function stageSwitching(browser, viewport) {
   };
   await goTo('c01-020');
   await page.evaluate(() => { window.__rec.bad = []; window.__rec.applied = []; });
-  for (let i = 0; i < 40; i++) await page.click('.kit-dialogue', { delay: 0 });
+  // 途中で選択待ちになると本文枠は押せない表示（aria-disabled）になるが、連打する利用者と同じく押し続ける（進みすぎないことを確かめる）
+  for (let i = 0; i < 40; i++) await page.click('.kit-dialogue', { delay: 0, force: true });
   await settled(page);
   await runOrder('高速送り（40回）');
   // 既読SKIP：今読んだ区間をもう一度、既読SKIP で送る
