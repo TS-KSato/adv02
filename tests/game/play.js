@@ -2715,6 +2715,139 @@ async function uiTouchFlow(browser) {
   await ctx.close();
 }
 
+// 既読SKIP と AUTO の切り替え（docs/ui-frame.md、game-ui.js）。キットの toggleAuto は既読SKIP の送りタイマーを止めず、
+// 「SKIP開始→AUTO開始→AUTO停止→SKIP開始→SKIP停止」で古いタイマーが残り、止めても送り続け、入れ直すと速くなった。
+// 内部フラグやボタンの表示だけでなく、送りタイマーの本数（setInterval の生成と解除を数える）と、停止後に待っても行が変わらないことを確かめる。
+async function skipTimerFlow(browser, viewport, mode) {
+  const size = viewport.width + '×' + viewport.height + '・' + mode;
+  section('既読SKIP と AUTO の切り替え（' + size + '）');
+  const ctx = await browser.newContext(mode === 'タッチ' ? { viewport, isMobile: true, hasTouch: true } : { viewport });
+  await ctx.addInitScript(() => {
+    const live = new Set();
+    const si = window.setInterval, ci = window.clearInterval;
+    window.setInterval = function (fn, ms, ...rest) { const id = si.call(window, fn, ms, ...rest); if (ms === 160) live.add(id); return id; };
+    window.clearInterval = function (id) { live.delete(id); return ci.call(window, id); };
+    window.__skipTimers = () => live.size;
+  });
+  const page = await openGame(ctx, { speedZero: true });
+  const press = async (name) => {
+    const b = page.getByRole('button', { name, exact: true });
+    if (mode === 'タッチ') await b.tap();
+    else if (mode === 'キーボード') { await b.focus(); await page.keyboard.press('Enter'); }
+    else await b.click();
+  };
+  await press('はじめから');
+  await page.waitForFunction(() => KIT.s.screen === 'play');
+  // c13（新庄との接触）から夏の名簿まで既読にしておく
+  await page.evaluate(() => { KIT.s.speed = 0; KIT.goLine('c13-001', { jump: true }); for (let i = 0; i < 80 && KIT.s.lineId !== 'csummer-019'; i++) KIT.next(); KIT.goLine('c13-001', { jump: true }); });
+  const order = await page.evaluate(() => Object.values(KIT_GAME.scenes).flatMap((s) => s.lines.map((l) => l.id)));
+  const st = () => page.evaluate(() => ({ line: KIT.s.lineId, skip: KIT.s.skip_on, auto: KIT.s.auto_on, timers: window.__skipTimers() }));
+  const idx = (id) => order.indexOf(id);
+  const still = async (ms) => { const a = await st(); await page.waitForTimeout(ms); const b = await st(); return { moved: idx(b.line) - idx(a.line), a, b }; };
+  // 1回目の既読SKIP の速さ（800ms で進む行数）
+  await press('既読SKIP');
+  let a = await st(); await page.waitForTimeout(800); let b = await st();
+  const rate1 = idx(b.line) - idx(a.line);
+  check('既読SKIP を入れると送りタイマーは1本で、既読の行を送る', a.timers === 1 && rate1 > 0, JSON.stringify({ a, rate1 }));
+  // SKIP開始 → AUTO開始 → AUTO停止 → SKIP開始 → SKIP停止
+  await press('AUTO');
+  a = await st();
+  check('既読SKIP 中に AUTO を入れると、既読SKIP の送りタイマーも止まる（0本）', !a.skip && a.auto && a.timers === 0, JSON.stringify(a));
+  await press('AUTO');
+  let w = await still(2600);
+  check('AUTO を切ったあと2.6秒待っても、行は変わらない（古い既読SKIP の送りが残らない）', w.moved === 0 && w.b.timers === 0 && !w.b.skip && !w.b.auto, JSON.stringify(w));
+  await press('既読SKIP');
+  a = await st(); await page.waitForTimeout(800); b = await st();
+  const rate2 = idx(b.line) - idx(a.line);
+  check('既読SKIP を入れ直しても送りタイマーは1本で、速さは1回目と変わらない', a.timers === 1 && rate2 <= rate1 + 1, JSON.stringify({ rate1, rate2, timers: a.timers }));
+  await press('既読SKIP');
+  w = await still(1500);
+  check('既読SKIP を切ったあと1.5秒待っても、行は変わらない（見た目だけでなく送り自体が止まる）', w.moved === 0 && w.b.timers === 0 && !w.b.skip, JSON.stringify(w));
+  // 開始・停止・AUTO との切り替えを繰り返しても、タイマーは増えず、速さも増えない
+  await page.evaluate(() => KIT.goLine('c13-001', { jump: true }));
+  for (let k = 0; k < 4; k++) { await press('既読SKIP'); await press('AUTO'); await press('AUTO'); await press('既読SKIP'); await press('既読SKIP'); }
+  w = await still(1200);
+  check('切り替えを4回繰り返して既読SKIP を切った状態で、待っても行は変わらず、タイマーは0本', w.moved === 0 && w.b.timers === 0 && !w.b.skip, JSON.stringify(w));
+  await press('既読SKIP');
+  a = await st();
+  check('切り替えを繰り返したあと、既読SKIP は1本だけ動く', a.skip && a.timers === 1, JSON.stringify(a));
+  a = await st(); await page.waitForTimeout(800); b = await st();
+  const rate3 = idx(b.line) - idx(a.line);
+  check('切り替えを繰り返しても、送る速さは増えない', rate3 <= rate1 + 1, JSON.stringify({ rate1, rate3 }));
+  await press('既読SKIP');
+  w = await still(1500);
+  check('繰り返したあと既読SKIP を切っても、送りは止まる', w.moved === 0 && w.b.timers === 0, JSON.stringify(w));
+  // 未読で止まる・選択待ち・タイトル・読込・回転
+  await page.evaluate(() => KIT.goLine('csummer-010', { jump: true }));
+  await press('既読SKIP');
+  await page.waitForFunction(() => !KIT.s.skip_on, null, { timeout: 15000 }).catch(() => {});
+  w = await still(1200);
+  check('未読の行で既読SKIP が止まると、送りタイマーは0本で、待っても進まない', w.moved === 0 && w.b.timers === 0 && !w.b.skip, JSON.stringify(w));
+  await page.evaluate(() => { KIT.goLine('c29a-001', { jump: true }); for (let i = 0; i < 40 && KIT.s.lineId !== 'c29a-003'; i++) KIT.next(); KIT.goLine('c29a-001', { jump: true }); });
+  await press('既読SKIP');
+  await page.waitForFunction(() => KIT.s.choicesVisible, null, { timeout: 15000 }).catch(() => {});
+  w = await still(1200);
+  check('選択待ちで既読SKIP が止まると、送りタイマーは0本で、AUTO・既読SKIP は押せない表示', w.moved === 0 && w.b.timers === 0 && (await page.evaluate(() => document.querySelector('.kit-bar-buttons').children[1].disabled)), JSON.stringify(w));
+  await page.locator('.kit-choice').first().click();
+  await page.evaluate(() => KIT.goLine('c13-001', { jump: true }));
+  await press('既読SKIP');
+  await press('タイトル');
+  await page.waitForFunction(() => KIT.s.screen === 'title');
+  check('既読SKIP 中にタイトルへ移ると、送りタイマーは0本', (await st()).timers === 0);
+  await press('つづきから');
+  await page.waitForFunction(() => KIT.s.screen === 'play');
+  w = await still(1200);
+  check('つづきから（読込）のあと、待っても勝手に進まない', w.moved === 0 && w.b.timers === 0, JSON.stringify(w));
+  await press('既読SKIP');
+  await page.setViewportSize({ width: viewport.height, height: viewport.width });
+  await page.waitForTimeout(200);
+  check('既読SKIP 中に縦向きにすると、送りタイマーは0本', (await st()).timers === 0 && !(await st()).skip);
+  await page.setViewportSize(viewport);
+  w = await still(1200);
+  check('横向きに戻しても、勝手に進まない', w.moved === 0, JSON.stringify(w));
+  await ctx.close();
+}
+
+// 大山の通常の練習着・試合用ユニフォーム（docs/portrait-staging.md）：帽子の上の透明な余白の分だけ小さく見えていたので、通常の104%にした。
+// 基準の2場面（新庄との接触 c13-018、河本の証言 c11s-001）ほかで、頭と肩が相手と釣り合い、帽子が切れず、顎が本文枠の上にあることを確かめる。
+async function oyamaScaleCheck(browser, viewport) {
+  const size = viewport.width + '×' + viewport.height;
+  section('大山の表示倍率（' + size + '）');
+  const ctx = await browser.newContext({ viewport });
+  const page = await openGame(ctx, { speedZero: true });
+  await clickText(page, 'はじめから');
+  await settled(page);
+  const goTo = async (id) => {
+    await page.evaluate(([key, at]) => { const raw = JSON.parse(localStorage.getItem(key)); raw.auto.at = at; localStorage.setItem(key, JSON.stringify(raw)); }, [SAVE_KEY, id]);
+    await resumeHere(page);
+  };
+  // 描かれた範囲（元画像の上端・下端）：大山の通常2枚は 77〜1264px、相手は新庄 17・河本 21・中田 33・田原 25・美空 28px から
+  const TOP = { oyama: 77, shinjo: 17, kawamoto: 21, nakata: 33, tahara: 25, misora: 28 };
+  for (const [id, partner] of [['c13-018', 'shinjo'], ['c11s-001', 'kawamoto'], ['c04-036', 'misora'], ['c18-pre-c', 'nakata'], ['c26-003', 'tahara'], ['c32i-004', 'tahara']]) {
+    await goTo(id);
+    const ls = await layoutNow(page);
+    const o = ls.find((l) => /^oyama-(practice|game-uniform)-normal/.test(l.file));
+    const q = ls.find((l) => l.file.startsWith(partner + '-'));
+    const ratio = o && q ? o.height / q.height : 0;
+    const headO = o && o.top + TOP.oyama / 1280 * o.height, headQ = q && q.top + TOP[partner] / 1280 * q.height;
+    check(id + '：大山（' + (o && o.file) + '）は相手（' + partner + '）の約104%の大きさ', ratio > 1.03 && ratio < 1.06, ratio.toFixed(3));
+    check(id + '：大山の帽子は画面内で、顎（元画像の上から約240px）は本文枠の上、頭の高さは相手と大きく違わない（画面の高さの6%以内）', o && headO >= 0 && o.top + 240 / 1280 * o.height <= o.dialogueTop && Math.abs(headO - headQ) <= o.vh * 0.06, JSON.stringify({ headO, headQ, chin: o && o.top + 240 / 1280 * o.height, frame: o && o.dialogueTop }));
+    // 画像の枠は透明な余白を含むので、高さの小さい画面では枠同士は重なる。顔の範囲（元画像の横 330〜530px）が重ならないことを確かめる
+    const face = (l) => [l.left + 330 / 859 * l.width, l.left + 530 / 859 * l.width];
+    const fo = o && face(o), fq = q && face(q);
+    check(id + '：大山と相手の顔は重ならない', fo && fq && (fo[1] <= fq[0] || fq[1] <= fo[0]), JSON.stringify({ fo, fq }));
+  }
+  // 専用の構図の差分（怒り）・冬の制服・松葉杖は一律に拡大しない
+  await goTo('c10-022');
+  const angry = (await layoutNow(page)).find((l) => l.file === 'oyama-practice-angry.webp');
+  await goTo('c01-014');
+  const winter = (await layoutNow(page)).find((l) => l.file === 'oyama-school-winter-normal.webp');
+  const base = viewport.height <= 500 ? 1.65 : 0.78;
+  check('冬の制服の大山は従来の大きさのまま（拡大しない）', winter && Math.abs(winter.height / winter.vh - base) < 0.01, winter && (winter.height / winter.vh).toFixed(3));
+  check('怒りの大山は専用の大きさのまま（通常の104%を当てない）', angry && Math.abs(angry.height / angry.vh - (viewport.height <= 500 ? 1.2 : 0.78)) < 0.01, angry && (angry.height / angry.vh).toFixed(3));
+  await ctx.close();
+}
+
 async function main() {
   const server = await serve(ROOT, 0, PREFIX);
   const origin = 'http://127.0.0.1:' + server.address().port;
@@ -2770,6 +2903,10 @@ async function main() {
     for (const vp of [SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE, DESKTOP]) await hiyoriOutfitFlow(browser, vp);
     for (const vp of [SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE, DESKTOP]) await uiStateFlow(browser, vp);
     await uiTouchFlow(browser);
+    for (const vp of [SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE, DESKTOP]) await skipTimerFlow(browser, vp, 'マウス');
+    await skipTimerFlow(browser, LANDSCAPE, 'タッチ');
+    await skipTimerFlow(browser, DESKTOP, 'キーボード');
+    for (const vp of [SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE, DESKTOP]) await oyamaScaleCheck(browser, vp);
     for (const vp of [SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE, DESKTOP]) await batch03InPlay(browser, vp);
     await expressionsInPlay(browser, LANDSCAPE, '844×390');
     await expressionsInPlay(browser, WIDE_LANDSCAPE, '956×440');
