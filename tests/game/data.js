@@ -795,14 +795,14 @@ const portraitCsv = read('assets/portraits/portraits-list.csv').replace(/^﻿/, 
 check('素材一覧の見出しは ファイル名・人物・衣装・差分・使用予定場面', portraitCsv[0] === 'ファイル名,人物,衣装,差分,使用予定場面', portraitCsv[0]);
 const listedPortraits = portraitCsv.slice(1).map((row) => row.split(',')[0]);
 const portraitFiles = fs.readdirSync(path.join(ROOT, 'assets', 'portraits')).filter((f) => f !== 'portraits-list.csv').sort();
-check('素材一覧は48件（通常35＋表情差分13）で、重複がない', listedPortraits.length === 48 && new Set(listedPortraits).size === 48, String(listedPortraits.length));
+check('素材一覧は50件（通常37＋表情差分13）で、重複がない', listedPortraits.length === 50 && new Set(listedPortraits).size === 50, String(listedPortraits.length));
 check('素材一覧に Magnific の管理IDを書かない', !/magnific/i.test(read('assets/portraits/portraits-list.csv')));
 check('素材一覧と assets/portraits の実ファイルが1対1で一致する（一覧以外のファイルがない）',
   JSON.stringify([...listedPortraits].sort()) === JSON.stringify(portraitFiles),
   portraitFiles.filter((f) => !listedPortraits.includes(f)).concat(listedPortraits.filter((f) => !portraitFiles.includes(f))).join(','));
 const registered = Object.entries(G.assets.portraits).flatMap(([char, exprs]) => Object.entries(exprs).map(([expr, file]) => ({ char, expr, file })));
-check('48枚すべてが assets.portraits に一度ずつ登録されている',
-  registered.length === 48 && JSON.stringify(registered.map((r) => r.file).sort()) === JSON.stringify(listedPortraits.map((f) => 'assets/portraits/' + f).sort()));
+check('50枚すべてが assets.portraits に一度ずつ登録されている',
+  registered.length === 50 && JSON.stringify(registered.map((r) => r.file).sort()) === JSON.stringify(listedPortraits.map((f) => 'assets/portraits/' + f).sort()));
 check('登録のキーは「人物-衣装と差分.webp」のファイル名から作り、人物のキーは話者と同じ',
   registered.every((r) => r.file === 'assets/portraits/' + r.char + '-' + r.expr + '.webp' && Object.prototype.hasOwnProperty.call(G.speakers, r.char)),
   registered.filter((r) => r.file !== 'assets/portraits/' + r.char + '-' + r.expr + '.webp' || !G.speakers[r.char]).map((r) => r.file).join(','));
@@ -941,7 +941,7 @@ check('全' + allIds.length + '行で、復元される立ち絵がその場面�
 const shownAt = (id) => { const p = V.stateAt(G, id).portraits; return [p.left, p.right].filter(Boolean).map((x) => x.char + '/' + x.expr).join(',') || '-'; };
 const usedPortraits = new Set(allIds.flatMap((id) => { const p = V.stateAt(G, id).portraits; return [p.left, p.right].filter(Boolean).map(charOf); }));
 check('使う立ち絵（衣装・差分）は次のとおり。部屋着のデフォルメ、ベンチコート、パンツスーツ、日和の体操服・冬服、新庄の制服は、合う場面がないので使わない',
-  [...usedPortraits].sort().join(',') === ['gen/casual-normal', 'hiyori/jersey-normal', 'hiyori/school-summer-bench', 'hiyori/school-summer-normal', 'kawamoto/casual-angry', 'kawamoto/casual-normal', 'kawamoto/casual-shock',
+  [...usedPortraits].sort().join(',') === ['gen/casual-normal', 'hiyori/jersey-cap-normal', 'hiyori/jersey-normal', 'hiyori/school-summer-normal', 'hiyori/school-summer-trackpants-cap-normal', 'hiyori/school-summer-trackpants-normal', 'kawamoto/casual-angry', 'kawamoto/casual-normal', 'kawamoto/casual-shock',
     'komiya/game-uniform-normal', 'komiya/practice-normal', 'misora/game-uniform-angry', 'misora/game-uniform-flustered-chibi', 'misora/game-uniform-hush', 'misora/game-uniform-normal', 'misora/game-uniform-pale',
     'misora/outing-normal', 'misora/pantsuit-first-day', 'misora/windbreaker-normal', 'muto/game-uniform-normal', 'nakata/game-uniform-normal', 'nakata/practice-bashful', 'nakata/practice-confronting', 'nakata/practice-normal',
     'nakata/practice-rage', 'nakata/practice-shock', 'nohara/game-uniform-normal', 'oyama/game-uniform-normal', 'oyama/practice-angry', 'oyama/practice-frustrated', 'oyama/practice-normal', 'oyama/school-summer-injured',
@@ -975,6 +975,23 @@ check('田原・小宮の分岐：美空は通り過ぎるまで（c26a-007〜00
 check('前日の映像確認（c26e-001-p1〜p30）では、映像の中の新庄を出さない', sceneLines('rookies-teirei').filter((id) => /^c26e-001-p/.test(id)).every((id) => !shownAt(id).includes('shinjo')) && shownAt('c26e-004') === 'komiya/game-uniform-normal,shinjo/game-uniform-normal');
 check('美空の大きな笑顔・喜び（c35-019〜c36-020）は合う差分がないので出さない', allIds.filter((id) => /^c3(5-(019|02[01])|6-)/.test(id)).every((id) => !shownAt(id).includes('misora')));
 check('名前のない人物・龍成選手・北陵監督・記者・保護者・インタビュアーは別人の素材で代用しない（使う人物は登録した12人だけ）', [...usedPortraits].every((x) => ['oyama', 'hiyori', 'nakata', 'sasaki', 'tahara', 'komiya', 'shinjo', 'muto', 'nohara', 'tsuyoshi', 'kawamoto', 'gen', 'misora'].includes(x.split('/')[0])));
+// 日和の服装（第6便。docs/portrait-staging.md）：背景（場所）と活動で決める。ベンチは屋根があっても屋外、屋内コンコースは帽子なし
+{
+  const hiyoriLines = allIds.map((id) => [id, V.stateAt(G, id)]).filter(([, st]) => [st.portraits.left, st.portraits.right].some((p) => p && p.char === 'hiyori'));
+  const exprOf = (st) => [st.portraits.left, st.portraits.right].find((p) => p && p.char === 'hiyori').expr;
+  const want = (id, bg) => {
+    if (/^(c14-|c30-|c32b-00[1-6]|c33[d-g]-|clastout-|c34-|c36-)/.test(id) && /dugout/.test(bg)) return 'school-summer-trackpants-cap-normal'; // 大会のベンチ・決勝後の同日
+    if (/^cbus-/.test(id)) return 'school-summer-trackpants-cap-normal'; // 校門での集合
+    if (/concourse|hospital/.test(bg) || /^cblank-/.test(id)) return 'school-summer-trackpants-normal'; // 屋内コンコース・病院・大会後の片づけ
+    if (/^(csummer|c22)-/.test(id)) return 'school-summer-normal'; // 夏の名簿の部室・引退後の引き継ぎ
+    if (/lodging|clubroom/.test(bg)) return 'jersey-normal'; // 部室・冬の章間・進級後・宿
+    if (/hosho-field/.test(bg)) return 'jersey-cap-normal'; // 日常の屋外練習
+    return '?';
+  };
+  const bad = hiyoriLines.filter(([id, st]) => exprOf(st) !== want(id, st.bg)).map(([id, st]) => id + '=' + exprOf(st) + '（' + st.bg + '）');
+  check('日和の服装は場所と活動で決まる（日常の屋外はジャージ＋帽子、屋内はジャージ、夏の部室と引き継ぎは夏制服、大会のベンチと集合は夏制服＋ジャージのズボン＋帽子、コンコース・病院・片づけは帽子なし）', bad.length === 0 && hiyoriLines.length > 0, bad.slice(0, 5).join(' '));
+  check('旧素材 hiyori-school-summer-bench への参照・ファイル・登録が残っていない', !/school-summer-bench/.test(read('game.js') + read('game.css') + read('index.html') + read('assets/portraits/portraits-list.csv')) && !fs.existsSync(path.join(ROOT, 'assets', 'portraits', 'hiyori-school-summer-bench.webp')));
+}
 const portraitSpans = [
   ['c01-013', '-'], ['c01-014', 'oyama/school-winter-normal'], ['c01-020', 'oyama/school-winter-normal'], ['c01-021', '-'], ['c01-023', '-'],
   ['c04-004', '-'], ['c04-005', 'misora/game-uniform-normal'], ['c04-034', 'misora/game-uniform-normal'],
@@ -987,8 +1004,8 @@ const portraitSpans = [
   ['c08-040', 'misora/game-uniform-normal'], ['c08-041', 'nakata/practice-shock,misora/game-uniform-normal'], ['c08-043', 'nakata/practice-shock,misora/game-uniform-normal'],
   ['c04-019', 'misora/game-uniform-normal'], ['c04-022', 'nakata/practice-bashful,misora/game-uniform-normal'], ['c04-023', 'misora/game-uniform-normal'],
   ['c07-016', 'nakata/practice-normal,misora/game-uniform-flustered-chibi'], ['c07-017', 'nakata/practice-bashful'], ['c07-018', 'nakata/practice-bashful'], ['c07-019', '-'],
-  ['c08b-001', 'hiyori/jersey-normal'], ['c09-001', '-'], ['c09-002', 'hiyori/jersey-normal'],
-  ['c09d-002', 'sasaki/practice-normal,hiyori/jersey-normal'], ['c09d-010', '-'], ['c09t-001', 'hiyori/jersey-normal'], ['c09t-004', 'sasaki/practice-normal,hiyori/jersey-normal'],
+  ['c08b-001', 'hiyori/jersey-normal'], ['c09-001', '-'], ['c09-002', 'hiyori/jersey-cap-normal'],
+  ['c09d-002', 'sasaki/practice-normal,hiyori/jersey-cap-normal'], ['c09d-010', '-'], ['c09t-001', 'hiyori/jersey-cap-normal'], ['c09t-004', 'sasaki/practice-normal,hiyori/jersey-cap-normal'],
   ['c09e-001', 'sasaki/practice-normal'], ['c09e-006', 'hiyori/jersey-normal'], ['c09e-007', 'misora/game-uniform-normal,hiyori/jersey-normal'], ['c09e-014', '-'],
   ['c10-001', '-'], ['c10-002', 'kawamoto/casual-normal'], ['c10-008', 'misora/game-uniform-normal,kawamoto/casual-normal'], ['c10-020', 'misora/game-uniform-normal,kawamoto/casual-shock'],
   ['c10-021', 'kawamoto/casual-shock'], ['c10-030', 'kawamoto/casual-angry'], ['c10-031', 'kawamoto/casual-normal'],
@@ -998,38 +1015,38 @@ const portraitSpans = [
   ['c12-001', 'misora/game-uniform-normal'], ['c12-002', 'misora/game-uniform-normal,kawamoto/casual-normal'], ['c12-016', 'misora/game-uniform-normal'],
   ['c12-020', 'misora/game-uniform-normal'], ['c13-001', '-'], ['c13-013', '-'],
   ['c13-014', 'oyama/game-uniform-normal,shinjo/game-uniform-normal'], ['c13-020', 'misora/game-uniform-normal,shinjo/game-uniform-normal'], ['c13-027', 'misora/game-uniform-normal,shinjo/game-uniform-normal'],
-  ['c13-028', 'misora/game-uniform-normal,hiyori/jersey-normal'], ['c13-033', 'oyama/game-uniform-normal,shinjo/game-uniform-normal'], ['c13-037', 'oyama/game-uniform-normal,shinjo/game-uniform-normal'],
+  ['c13-028', 'misora/game-uniform-normal,hiyori/jersey-cap-normal'], ['c13-033', 'oyama/game-uniform-normal,shinjo/game-uniform-normal'], ['c13-037', 'oyama/game-uniform-normal,shinjo/game-uniform-normal'],
   ['csummer-001', 'hiyori/school-summer-normal'], ['csummer-009', 'hiyori/school-summer-normal,oyama/practice-normal'], ['csummer-010', 'sasaki/practice-normal'], ['csummer-014', 'misora/game-uniform-normal'],
-  ['c14-001', '-'], ['c14-002-p1', 'hiyori/school-summer-bench,nakata/game-uniform-normal'], ['c14-002-p11', '-'], ['c14-005', 'nakata/game-uniform-normal'], ['c14-010', 'hiyori/school-summer-bench,nakata/game-uniform-normal'],
+  ['c14-001', '-'], ['c14-002-p1', 'hiyori/school-summer-trackpants-cap-normal,nakata/game-uniform-normal'], ['c14-002-p11', '-'], ['c14-005', 'nakata/game-uniform-normal'], ['c14-010', 'hiyori/school-summer-trackpants-cap-normal,nakata/game-uniform-normal'],
   ['c14-011-p1', '-'], ['c14-011-p6', 'misora/game-uniform-normal'], ['c14-011-p10', '-'],
   ['c15-002', 'misora/game-uniform-normal'], ['c15-005', 'misora/game-uniform-normal,sasaki/game-uniform-normal'], ['c15-007', '-'], ['c15-014', 'sasaki/game-uniform-normal'], ['c15-016a', 'sasaki/game-uniform-normal'],
   ['c15-025', 'misora/game-uniform-normal'], ['c15-029', 'misora/game-uniform-normal,sasaki/game-uniform-normal'], ['c16-001', '-'], ['c16-015', 'sasaki/game-uniform-normal'], ['c16-016', 'sasaki/game-uniform-normal'],
   ['c16-023', 'misora/game-uniform-normal'], ['cnews-001', '-'], ['cnews-005', 'oyama/practice-normal'], ['cnews-012', 'oyama/practice-normal'],
   ['c17-002', 'misora/game-uniform-normal'], ['c17-005', '-'], ['c17-024', '-'], ['c18-pre-c', 'nakata/practice-normal,oyama/practice-normal'], ['c18-pre-f', '-'], ['c18-001-p4', 'nakata/game-uniform-normal'],
-  ['c18-001-p7', 'oyama/game-uniform-normal'], ['c18-012', '-'], ['c18-017', 'hiyori/school-summer-bench'], ['c18-027', 'hiyori/school-summer-bench,oyama/school-summer-injured'],
+  ['c18-001-p7', 'oyama/game-uniform-normal'], ['c18-012', '-'], ['c18-017', 'hiyori/school-summer-trackpants-normal'], ['c18-027', 'hiyori/school-summer-trackpants-normal,oyama/school-summer-injured'],
   ['c19-001', '-'], ['c19-004', 'misora/game-uniform-normal'], ['c19-010', 'nakata/game-uniform-normal,misora/game-uniform-normal'], ['c19-014', 'nohara/game-uniform-normal'], ['c19-019', 'muto/game-uniform-normal'], ['c19-022', '-'],
   ['c19-025', 'nakata/game-uniform-normal,misora/game-uniform-normal'], ['c20-004', '-'], ['c20-005h', 'nohara/game-uniform-normal'], ['c20-008', 'oyama/school-summer-injured'], ['c20-010', '-'], ['c20-014', '-'],
-  ['cblank-006', 'hiyori/school-summer-normal'], ['cblank-012', '-'], ['c21-005', 'oyama/practice-normal'], ['c21-022a', 'oyama/practice-normal'],
+  ['cblank-006', 'hiyori/school-summer-trackpants-normal'], ['cblank-012', '-'], ['c21-005', 'oyama/practice-normal'], ['c21-022a', 'oyama/practice-normal'],
   ['c22-009', 'nakata/practice-normal'], ['c22-016', 'hiyori/school-summer-normal'], ['c23-001', 'misora/windbreaker-normal'], ['c23-012', 'gen/casual-normal'],
   ['c24-003', 'misora/outing-normal,tsuyoshi/formal-suit-normal'], ['c24a-002', '-'], ['c24a-007a', 'tsuyoshi/formal-suit-normal'], ['c24b-003', 'misora/outing-normal,tsuyoshi/formal-suit-normal'], ['c24b-006', '-'], ['c24e-001', '-'],
   ['c25-014', 'misora/windbreaker-normal'], ['cwinter-010', 'hiyori/jersey-normal,oyama/practice-normal'], ['cwinter-030', '-'], ['csecond-003', 'hiyori/jersey-normal'], ['csecond-012', 'oyama/practice-normal'],
   ['c26-003', 'oyama/practice-normal,tahara/practice-normal'], ['c26-006', 'komiya/practice-normal'], ['c26-009', '-'],
   ['c26a-002', 'oyama/practice-normal,tahara/practice-normal'], ['c26a-008', 'misora/windbreaker-normal,tahara/practice-normal'], ['c26a-009b', 'oyama/practice-angry,tahara/practice-normal'], ['c26a-010', 'tahara/practice-normal'],
   ['c26b-002', 'oyama/practice-normal,komiya/practice-normal'], ['c26b-008', 'misora/windbreaker-normal,komiya/practice-normal'], ['c26b-009', 'komiya/practice-normal'],
-  ['c26e-001-p2', 'hiyori/jersey-normal'], ['c26e-001', '-'], ['c26e-005', 'komiya/game-uniform-normal,shinjo/game-uniform-normal'], ['c26e-009', 'komiya/game-uniform-normal'], ['c26e-010', '-'],
-  ['c27-005', 'komiya/practice-normal'], ['c27-009', 'hiyori/school-summer-bench,misora/game-uniform-normal'], ['c27-016', 'komiya/practice-normal'], ['c27-025', 'gen/casual-normal'], ['c28-015', 'nohara/game-uniform-normal'],
-  ['c29a-003', 'hiyori/school-summer-bench'], ['c29b-001', '-'], ['c29c-001', '-'], ['c29d-005', 'muto/game-uniform-normal,nohara/game-uniform-normal'], ['c29d-008-p2', 'oyama/game-uniform-normal'],
+  ['c26e-001-p2', 'hiyori/jersey-cap-normal'], ['c26e-001', '-'], ['c26e-005', 'komiya/game-uniform-normal,shinjo/game-uniform-normal'], ['c26e-009', 'komiya/game-uniform-normal'], ['c26e-010', '-'],
+  ['c27-005', 'komiya/practice-normal'], ['c27-009', 'hiyori/jersey-cap-normal,misora/game-uniform-normal'], ['c27-016', 'komiya/practice-normal'], ['c27-025', 'gen/casual-normal'], ['c28-015', 'nohara/game-uniform-normal'],
+  ['c29a-003', 'hiyori/school-summer-trackpants-normal'], ['c29b-001', '-'], ['c29c-001', '-'], ['c29d-005', 'muto/game-uniform-normal,nohara/game-uniform-normal'], ['c29d-008-p2', 'oyama/game-uniform-normal'],
   ['c29f-002', 'tahara/game-uniform-normal'], ['c29g-001', 'tahara/game-uniform-normal'], ['c29h-003', 'misora/game-uniform-normal'], ['c29h-007', 'nohara/game-uniform-normal'], ['c29h-012', '-'], ['c29h-013', '-'],
   ['c29i-003', 'oyama/game-uniform-normal'], ['c29j-001', '-'], ['c29k-003', 'oyama/game-uniform-normal,misora/game-uniform-normal'], ['c29k-004', '-'],
-  ['cbus-001', 'hiyori/school-summer-normal'], ['cbus-003a', '-'], ['cbus-008', '-'], ['c30-001-p2', 'hiyori/school-summer-bench'], ['c30-004', 'komiya/game-uniform-normal'], ['c30-015', 'oyama/game-uniform-normal'],
-  ['c30-025-p4', 'hiyori/jersey-normal'], ['c31a-004', '-'], ['c31a-007', 'hiyori/jersey-normal'], ['c31d-002', 'hiyori/school-summer-bench'], ['c31h-001', '-'], ['c31k-003', '-'],
-  ['c32b-005', 'hiyori/school-summer-bench'], ['c32c-002', 'hiyori/jersey-normal'], ['c32d-001', 'hiyori/jersey-normal'], ['c32e-001-p4', 'tahara/game-uniform-normal'], ['c32e-002c', 'oyama/game-uniform-normal'],
+  ['cbus-001', 'hiyori/school-summer-trackpants-cap-normal'], ['cbus-003a', '-'], ['cbus-008', '-'], ['c30-001-p2', 'hiyori/school-summer-trackpants-cap-normal'], ['c30-004', 'komiya/game-uniform-normal'], ['c30-015', 'oyama/game-uniform-normal'],
+  ['c30-025-p4', 'hiyori/jersey-normal'], ['c31a-004', '-'], ['c31a-007', 'hiyori/jersey-normal'], ['c31d-002', 'hiyori/school-summer-trackpants-normal'], ['c31h-001', '-'], ['c31k-003', '-'],
+  ['c32b-005', 'hiyori/school-summer-trackpants-cap-normal'], ['c32c-002', 'hiyori/jersey-normal'], ['c32d-001', 'hiyori/jersey-normal'], ['c32e-001-p4', 'tahara/game-uniform-normal'], ['c32e-002c', 'oyama/game-uniform-normal'],
   ['c32g-002', 'tahara/game-uniform-normal'], ['c32h-003', '-'], ['c32i-004', 'oyama/game-uniform-normal,tahara/game-uniform-normal'], ['c32l-001', '-'], ['c32m-003', '-'],
-  ['c33a-001-p6', 'hiyori/school-summer-bench,komiya/game-uniform-normal'], ['c33a-001-p11', 'hiyori/school-summer-bench,oyama/game-uniform-normal'], ['c33c-001', 'hiyori/school-summer-bench'],
-  ['c33d-001i', 'gen/casual-normal'], ['c33d-001k', 'kawamoto/casual-normal'], ['c33d-001n', 'hiyori/school-summer-bench'], ['c33d-001r', '-'], ['c33f-002', 'hiyori/school-summer-bench,tahara/game-uniform-normal'],
+  ['c33a-001-p6', 'hiyori/school-summer-trackpants-normal,komiya/game-uniform-normal'], ['c33a-001-p11', 'hiyori/school-summer-trackpants-normal,oyama/game-uniform-normal'], ['c33c-001', 'hiyori/school-summer-trackpants-normal'],
+  ['c33d-001i', 'gen/casual-normal'], ['c33d-001k', 'kawamoto/casual-normal'], ['c33d-001n', 'hiyori/school-summer-trackpants-cap-normal'], ['c33d-001r', '-'], ['c33f-002', 'hiyori/school-summer-trackpants-cap-normal,tahara/game-uniform-normal'],
   ['c33i-004', 'tahara/game-uniform-normal'], ['c33k-001n', '-'], ['c33l-002', 'misora/game-uniform-normal,shinjo/game-uniform-normal'], ['c33l-005', 'shinjo/game-uniform-normal'], ['c33l-008', 'oyama/game-uniform-normal'],
-  ['clastout-002', '-'], ['clastout-005', 'hiyori/school-summer-bench'], ['c34-003', '-'], ['c34-014', 'hiyori/school-summer-bench'], ['c35-009', 'misora/game-uniform-normal,oyama/game-uniform-normal'],
-  ['c35-017', 'shinjo/game-uniform-normal'], ['c35-020', '-'], ['c36-001', '-'], ['c36-002', '-'], ['c36-015', 'gen/casual-normal'], ['c36-021', '-'], ['c36-019', 'hiyori/school-summer-bench'],
+  ['clastout-002', '-'], ['clastout-005', 'hiyori/school-summer-trackpants-cap-normal'], ['c34-003', '-'], ['c34-014', 'hiyori/school-summer-trackpants-cap-normal'], ['c35-009', 'misora/game-uniform-normal,oyama/game-uniform-normal'],
+  ['c35-017', 'shinjo/game-uniform-normal'], ['c35-020', '-'], ['c36-001', '-'], ['c36-002', '-'], ['c36-015', 'gen/casual-normal'], ['c36-021', '-'], ['c36-019', 'hiyori/school-summer-trackpants-cap-normal'],
 ];
 check('行ごとの立ち絵（左,右）：登場・退場・分岐・回想の主な行',
   portraitSpans.every(([id, want]) => shownAt(id) === want), portraitSpans.filter(([id, want]) => shownAt(id) !== want).map(([id]) => id + '=' + shownAt(id)).join(' '));
@@ -1046,7 +1063,7 @@ check('c08-021〜c08-023 は作者決定の確定文（形状の説明はせず�
 check('激怒の区間の本文に、硬球の形状や表情を説明し直す文がない', ['c08-021', 'c08-022', 'c08-023'].every((id) => !/ひしゃげ|縫い目|鬼の形相/.test(lineText(id))));
 check('c08-009 の給水のボトルの音は変えない', lineText('c08-009').startsWith('給水台のほうから、空のボトルをカゴに入れる音がした。'));
 check('game.css の表情差分の専用表示は、表情差分の画像名だけを対象にする（ほかの立ち絵の大きさを一括で変えない）',
-  (read('game.css').match(/\[src\$="([^"]+)"\]/g) || []).every((s) => /(?:nakata-practice-(?:rage|bashful|shock|confronting)|misora-game-uniform-(?:flustered-chibi|hush)|oyama-practice-angry|kawamoto-casual-shock|hirano-field-visit-vision)\.webp/.test(s)));
+  (read('game.css').match(/\[src\$="([^"]+)"\]/g) || []).every((s) => /(?:nakata-practice-(?:rage|bashful|shock|confronting)|misora-game-uniform-(?:flustered-chibi|hush)|oyama-practice-angry|kawamoto-casual-shock|hirano-field-visit-vision|hiyori-(?:jersey-normal|jersey-cap-normal|school-summer-normal|school-summer-trackpants-cap-normal|school-summer-trackpants-normal))\.webp/.test(s)));
 check('game.css の一枚絵の調整は、平野の朝練見学だけを対象にする（新聞・白無垢の一枚絵には適用しない）', !/cnews-oyama-tears-newspaper|cbus-oyama-daydream-bride/.test(read('game.css')));
 
 section('相対パス（公開先 /adv02/ の下で動く）');

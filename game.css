@@ -106,6 +106,23 @@
   .kit-portrait-img[src$="misora-game-uniform-flustered-chibi.webp"] { height: 120%; max-width: none; }
 }
 
+/* 日和（第6便の5枚。docs/portrait-staging.md）。小柄に見えるよう、従来の表示倍率（キットの既定）の約9割にする。5枚は共通の尺度と配置で、衣装の切り替えで体が跳ねない。
+   高さのある画面：画面の高さの 78% → 70%（下端そろえはキットの既定のまま。頭が低くなり、隣の人物より小柄に見える）。
+   高さの小さい画面：165% → 148%。上端そろえのままだと頭の高さが他の人物と同じになるので、少し下げる（顔と顎は本文枠の上）。
+   全身を本文枠の上に収めるための縮小はしない。画像の縦横比・頭身は変えない。 */
+.kit-portrait-img[src$="hiyori-jersey-normal.webp"],
+.kit-portrait-img[src$="hiyori-jersey-cap-normal.webp"],
+.kit-portrait-img[src$="hiyori-school-summer-normal.webp"],
+.kit-portrait-img[src$="hiyori-school-summer-trackpants-cap-normal.webp"],
+.kit-portrait-img[src$="hiyori-school-summer-trackpants-normal.webp"] { height: 70%; }
+@media (max-height: 500px) {
+.kit-portrait-img[src$="hiyori-jersey-normal.webp"],
+.kit-portrait-img[src$="hiyori-jersey-cap-normal.webp"],
+.kit-portrait-img[src$="hiyori-school-summer-normal.webp"],
+.kit-portrait-img[src$="hiyori-school-summer-trackpants-cap-normal.webp"],
+.kit-portrait-img[src$="hiyori-school-summer-trackpants-normal.webp"] { height: 148%; max-width: none; margin-top: 6vh; }
+}
+
 /* 一枚絵（docs/cg-staging.md）。どれもキットの既定どおり表示領域全体に敷く（object-fit: cover。縮小・余白なし）。
    本文枠は一枚絵の表示中も通常と同じ（位置・大きさ・下地を変えない）。
    平野の朝練見学だけは、横長の画面で下側（グラブと球）を見せる（上の空を切る）。 */
