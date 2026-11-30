@@ -628,7 +628,7 @@ async function portraitsLater(browser, viewport, label, pick) {
     const got = await portraitSet(page);
     check(name + '（' + lineId + '）', (await show(page)).lineId === lineId && got === want, got);
   };
-  const O = 'oyama/practice-normal', M = 'misora/game-uniform-normal', H = 'hiyori/jersey-normal', S = 'sasaki/practice-normal';
+  const O = 'oyama/practice-normal', M = 'misora/game-uniform-normal', H = 'hiyori/jersey-normal', HC = 'hiyori/jersey-cap-normal', S = 'sasaki/practice-normal';
   const K = 'kawamoto/casual-normal', F = 'misora/pantsuit-first-day';
 
   // 5-5：大山との会話。分岐（大山に聞く／先輩に聞く）と合流
@@ -640,11 +640,11 @@ async function portraitsLater(browser, viewport, label, pick) {
 
   // 5-9：日和の両分岐と合流
   check('5-9 の最初の行（c09-001）でつづきから：まだ誰もいない', await resumeAt('c09-001') && await portraitSet(page) === '-,-', await portraitSet(page));
-  await expectAt('c09-002', '-,' + H, 'ベンチの前の日和（ジャージ）');
+  await expectAt('c09-002', '-,' + HC, 'ベンチの前の日和（屋外なのでジャージ＋帽子）');
   const side = pick === 0 ? 'c09d-002' : 'c09t-004';
-  await expectAt(side, S + ',' + H, pick === 0 ? '分岐「飲み物」：佐々木にいちご牛乳を差し出す' : '分岐「用具」：佐々木が戻ってくる');
+  await expectAt(side, S + ',' + HC, pick === 0 ? '分岐「飲み物」：佐々木にいちご牛乳を差し出す' : '分岐「用具」：佐々木が戻ってくる');
   await resumeHere(page);
-  check('分岐の途中でリロードし、つづきからで日和と佐々木が戻る', (await show(page)).lineId === side && await portraitSet(page) === S + ',' + H, await portraitSet(page));
+  check('分岐の途中でリロードし、つづきからで日和と佐々木が戻る', (await show(page)).lineId === side && await portraitSet(page) === S + ',' + HC, await portraitSet(page));
   await expectAt('c09e-001', '-,' + S, '合流：翌日、自販機の前の佐々木（日和は残らない）');
   await expectAt('c09e-007', M + ',' + H, '部室で日和の隣に座る監督');
   await expectAt('c09e-014', '-,-', '平野が部室を出る');
@@ -796,7 +796,7 @@ async function rookiesHomeGround(browser, viewport, label, pick) {
   check('合流（' + G.scenes['rookies-teirei'].lines[0].id + '）で鳳翔のベンチに切り替わる', (await show(page)).lineId === G.scenes['rookies-teirei'].lines[0].id && r.ok, JSON.stringify(r.got));
   await waitPortraitLoaded(page);
   const merged = (await portraitNow(page)).map((p) => p.file || p).join(',');
-  check('合流（前日の映像確認）では日和（ジャージ）だけを出し、分岐の大山・田原・小宮・美空を残さない', /hiyori-jersey-normal/.test(merged) && (await portraitNow(page)).length === 1 && !/oyama|tahara|komiya|misora/.test(merged), merged);
+  check('合流（前日の映像確認）では日和（ジャージ＋帽子）だけを出し、分岐の大山・田原・小宮・美空を残さない', /hiyori-jersey-cap-normal/.test(merged) && (await portraitNow(page)).length === 1 && !/oyama|tahara|komiya|misora/.test(merged), merged);
   await advanceToPicking(page, 'c26e-006', pick);
   await resumeHere(page);
   r = await bgIs(page, 'hosho-field-bench');
