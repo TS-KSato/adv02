@@ -55,6 +55,33 @@
 }
 .kit-choice { background: rgba(12, 12, 18, 0.9); padding: 10px 12px; line-height: 1.5; }
 
+/* 操作の状態（docs/ui-frame.md、game-ui.js）。
+   選択肢：通常時は金色の枠線を出さず、暗い下地と余白でボタンと分かる表示にする（枠は透明にして幅を残すので、寸法と文字の位置は変わらない）。
+   どちらの選択肢も同じ見た目にし、推奨・正解に見える差を付けない。ホバー（マウスなど、ホバーできる入力だけ）・押下・キーボードのフォーカスを区別する。
+   タッチ後にホバーの強調が残らないよう、ホバーは (hover: hover) の入力に限り、ブラウザのタップ強調色は消して押下の表示で代える。 */
+.kit-choice { border-color: transparent; -webkit-tap-highlight-color: transparent; }
+@media (hover: hover) {
+  .kit-choice:hover { background: rgba(38, 38, 50, 0.94); border-color: rgba(255, 255, 255, 0.35); }
+}
+.kit-choice:active { background: rgba(58, 58, 74, 0.96); border-color: rgba(255, 255, 255, 0.5); }
+.kit-choice:focus-visible { outline: 2px solid var(--kit-accent); outline-offset: 2px; }
+
+/* 下の操作ボタン：ホバー・押下・キーボードのフォーカス・作動中・押せない状態を区別する。
+   作動中（AUTO・既読SKIP が動いているとき。aria-pressed="true"）は、色に加えて、明るい下地と下辺の太い線で示す（寸法は変えない）。
+   押せない状態（選択待ちの AUTO・既読SKIP）は薄くし、ホバー・押下の強調も出さない。 */
+.kit-bar .kit-btn, .kit-bar .kit-sound, .kit-dialogue { -webkit-tap-highlight-color: transparent; }
+@media (hover: hover) {
+  .kit-bar .kit-btn:not(:disabled):hover, .kit-bar .kit-sound:hover { border-color: rgba(255, 255, 255, 0.45); }
+}
+.kit-bar .kit-btn:not(:disabled):active, .kit-bar .kit-sound:active { background: rgba(58, 58, 74, 0.96); }
+.kit-bar .kit-btn:focus-visible, .kit-bar .kit-sound:focus-visible, .kit-dialogue:focus-visible { outline: 2px solid var(--kit-accent); outline-offset: 2px; }
+/* 作動中も暗い下地を残し（明るい背景でも金色の文字が読める）、その上に金色を薄く重ねる */
+.kit-bar .kit-btn[aria-pressed="true"] { background: linear-gradient(rgba(232, 199, 122, 0.22), rgba(232, 199, 122, 0.22)), rgba(12, 12, 18, 0.92); box-shadow: inset 0 -3px 0 var(--kit-accent); }
+.kit-bar .kit-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+/* 選択待ち：本文枠は押しても進まない（案内は「選択肢を選んでください」。三角は出さない） */
+.kit-play.game-choice-wait .kit-dialogue { cursor: default; }
+
 
 /* 下の操作ボタンは、立ち絵（白いユニフォームなど）の上でも文字が読めるように、場面名と同じ暗い下地を敷く。 */
 .kit-bar .kit-btn, .kit-bar .kit-sound { background: rgba(12, 12, 18, 0.85); }
@@ -197,3 +224,7 @@
    touch-action: manipulation は、ダブルタップによる拡大だけを止め、ピンチによる拡大とスクロールは残す（拡大の全面禁止はしない。
    viewport の user-scalable / maximum-scale は変えない）。タップ・クリックのイベントはそのまま届くので、送り・選択肢・ボタンは変わらない。 */
 .kit-root { touch-action: manipulation; }
+
+/* 通知（「つづきから再開しました。」など）。キットの既定は画面の下端から24pxで、横向きのスマホでは操作ボタンの列に重なる。
+   画面の上端寄りに出し、本文枠・操作ボタン・選択肢の操作を隠さない（通知は押せない表示で、数秒で消える）。 */
+.kit-toast { top: 12px; bottom: auto; max-width: calc(100vw - 32px); box-sizing: border-box; }
