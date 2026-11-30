@@ -45,6 +45,22 @@
   var originalShowTitle = kit.showTitle;
   kit.showTitle = function () { if (state.waiting) setWaiting(false); return originalShowTitle.apply(this, arguments); };
 
+  // AUTO と既読SKIP の切り替え（docs/ui-frame.md）。キットの toggleAuto は AUTO を入れるとき skip_on を下ろすが、既読SKIP の送りタイマー
+  // （160ms ごとの setInterval）を止めない。そのタイマーは skip_on を見ないので、AUTO を切ったあとも既読の行を送り続けた。
+  // さらに既読SKIP を入れ直すと、新しいタイマーの ID で古い ID が上書きされ、2本が同時に動いて速くなり、止めても古い1本が残った。
+  // ここでは、AUTO を入れるとき・既読SKIP を入れるときに、残っている既読SKIP のタイマーを必ず止める（送りタイマーは同時に1本だけ）。
+  function clearSkipTimer() { clearInterval(kit.s.skipTimer); kit.s.skipTimer = null; }
+  var originalToggleAuto = kit.toggleAuto;
+  kit.toggleAuto = function () {
+    if (this.s.screen === 'play' && !this.s.auto_on) clearSkipTimer(); // AUTO を入れる：既読SKIP の送りを止めてから
+    return originalToggleAuto.apply(this, arguments);
+  };
+  var originalToggleSkip = kit.toggleSkip;
+  kit.toggleSkip = function () {
+    if (this.s.screen === 'play' && !this.s.skip_on) clearSkipTimer(); // 既読SKIP を入れる：残っている古いタイマーを止めてから1本だけ作る
+    return originalToggleSkip.apply(this, arguments);
+  };
+
   // キーボード：本文枠以外のボタン（選択肢・操作ボタン）は、ボタン本来の操作にする。window の捕捉段階で、キットの document の処理より先に受ける
   window.addEventListener('keydown', function (e) {
     lastInput = 'key';

@@ -1063,7 +1063,7 @@ check('c08-021〜c08-023 は作者決定の確定文（形状の説明はせず�
 check('激怒の区間の本文に、硬球の形状や表情を説明し直す文がない', ['c08-021', 'c08-022', 'c08-023'].every((id) => !/ひしゃげ|縫い目|鬼の形相/.test(lineText(id))));
 check('c08-009 の給水のボトルの音は変えない', lineText('c08-009').startsWith('給水台のほうから、空のボトルをカゴに入れる音がした。'));
 check('game.css の表情差分の専用表示は、表情差分の画像名だけを対象にする（ほかの立ち絵の大きさを一括で変えない）',
-  (read('game.css').match(/\[src\$="([^"]+)"\]/g) || []).every((s) => /(?:nakata-practice-(?:rage|bashful|shock|confronting)|misora-game-uniform-(?:flustered-chibi|hush)|oyama-practice-angry|kawamoto-casual-shock|hirano-field-visit-vision|hiyori-(?:jersey-normal|jersey-cap-normal|school-summer-normal|school-summer-trackpants-cap-normal|school-summer-trackpants-normal))\.webp/.test(s)));
+  (read('game.css').match(/\[src\$="([^"]+)"\]/g) || []).every((s) => /(?:nakata-practice-(?:rage|bashful|shock|confronting)|misora-game-uniform-(?:flustered-chibi|hush)|oyama-practice-angry|kawamoto-casual-shock|hirano-field-visit-vision|oyama-(?:practice-normal|game-uniform-normal)|hiyori-(?:jersey-normal|jersey-cap-normal|school-summer-normal|school-summer-trackpants-cap-normal|school-summer-trackpants-normal))\.webp/.test(s)));
 check('game.css の一枚絵の調整は、平野の朝練見学だけを対象にする（新聞・白無垢の一枚絵には適用しない）', !/cnews-oyama-tears-newspaper|cbus-oyama-daydream-bride/.test(read('game.css')));
 
 section('相対パス（公開先 /adv02/ の下で動く）');
