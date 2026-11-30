@@ -1214,6 +1214,7 @@ check('一枚絵の区間は通常の立ち絵を重ねない', allIds.filter(id
   const sameName = (re) => new Set(Object.keys(G.scenes).filter((k) => re.test(k) && k !== 'aotake-no-tomorrow' && k !== 'teirei-champion-shinjo').map((k) => G.scenes[k].title)).size === 1;
   check('同じ試合の場面は、経路（準備・立て直し・勝利・敗退）が違っても同じ場面名', G.scenes['sasaki-called'].title === G.scenes['sasaki-home-run'].title && [/^ryusei-(rematch|prepared|unprepared|middle|recovery|recovered|unrecovered|late|win|loss)/, /^konan-(?!return)/, /^aotake-/, /^teirei-/].every(sameName) && G.scenes['last-out'].title === G.scenes['teirei-final'].title);
   const idxRefs = [...read('index.html').matchAll(/src="([^"]+)"/g)].map((m) => m[1]);
+  check('index.html は「次の選択肢まで」game-nextchoice.js を最後（game-flashback.js の後）に読む', idxRefs.indexOf('./game-nextchoice.js') > idxRefs.indexOf('./game-flashback.js') && idxRefs[idxRefs.length - 1] === './game-nextchoice.js');
   check('index.html は回想の識別 game-flashback.js を game-ui.js の後に読む', idxRefs.indexOf('./game-flashback.js') > idxRefs.indexOf('./game-ui.js') && idxRefs.indexOf('./game-ui.js') >= 0);
   check('回想の場面（美空の就任初日）は場面名に「回想｜」を付ける', G.scenes['testimony-memory'].title === '回想｜美空の就任初日');
 }

@@ -2979,6 +2979,179 @@ async function flashbackFlow(browser, viewport, withTimers) {
   await ctx.close();
 }
 
+// 「次の選択肢まで」（docs/ui-frame.md、game-nextchoice.js）。既読の行だけを進め、未読の行・選択肢・作品の最後の行で止まる
+const NC = '次の選択肢まで（既読の文章だけを進めます）';
+const ncPress = (page) => page.getByRole('button', { name: NC, exact: true }).click({ force: true });
+const ncState = (page) => settled(page).then(() => page.evaluate(() => {
+  const s = KIT.s; const key = (id) => { const l = KIT.byId.get(id).line; return id + '#' + KitValidate.hashLine(l); };
+  const st = KitValidate.stateAt(KIT_GAME, s.lineId); const ap = KIT_STAGE.applied || {};
+  const pp = (p) => (p ? p.char + '/' + p.expr : '');
+  return { line: s.lineId, screen: s.screen, choices: s.choicesVisible, auto: s.auto_on, skip: s.skip_on, skipTimer: !!s.skipTimer, disabled: KIT.ui.nextChoiceBtn.disabled,
+    flags: JSON.stringify(s.flags), gallery: Object.keys(s.gallery).filter((k) => s.gallery[k]).sort().join(','), saved: JSON.parse(localStorage.getItem('kit:novelgame02-koshien:v1')).auto,
+    prose: document.querySelector('.kit-prose').textContent, text: KIT.byId.get(s.lineId).line.text, readNow: s.seen.has(key(s.lineId)), runs: GAME_NEXT_CHOICE.runs,
+    shownOk: !KIT_STAGE.pending && (ap.bg || null) === (st.bg || null) && (ap.cg || null) === (st.cg || null) && pp(ap.portraits && ap.portraits.left) === pp(st.portraits.left) && pp(ap.portraits && ap.portraits.right) === pp(st.portraits.right),
+    reveal: GAME_REVEAL.phase, revealHidden: KIT.ui.play.classList.contains('game-reveal-hidden'), flashback: KIT.host.classList.contains('game-flashback'), scene: document.querySelector('.kit-scene').textContent };
+}));
+// 指定の範囲（行 ID の並び順）を既読にする。all のときは全行
+const markRead = (page, from, to, only) => page.evaluate(([a, b, o]) => {
+  const ids = [...KIT.byId.keys()];
+  if (o) KIT.s.seen = new Set(); const i = a ? ids.indexOf(a) : 0; const j = b ? ids.indexOf(b) : ids.length - 1;
+  for (const id of ids.slice(i, j + 1)) KIT.s.seen.add(id + '#' + KitValidate.hashLine(KIT.byId.get(id).line));
+  KIT.persist();
+}, [from, to, !!only]);
+async function nextChoiceFlow(browser, viewport, full) {
+  const size = viewport.width + '×' + viewport.height;
+  section('次の選択肢まで（' + size + '）');
+  const ctx = await browser.newContext({ viewport });
+  const page = await openGame(ctx, { speedZero: true });
+  await clickText(page, 'はじめから');
+  await settled(page);
+  const goTo = async (id, flags) => {
+    await page.evaluate(([key, at, f]) => { const raw = JSON.parse(localStorage.getItem(key)); raw.auto.at = at; if (f) raw.auto.flags = f; localStorage.setItem(key, JSON.stringify(raw)); }, [SAVE_KEY, id, flags || null]);
+    await resumeHere(page);
+  };
+  // 配置：操作ボタンの列に収まり、本文枠・ほかのボタン・ページ表示に重ならない。横スクロールなし
+  const lay = await page.evaluate(() => {
+    const R = (e) => e.getBoundingClientRect();
+    const b = R(KIT.ui.nextChoiceBtn), bar = R(document.querySelector('.kit-bar')), d = R(document.querySelector('.kit-dialogue')), pg = R(document.querySelector('.kit-page'));
+    const others = [...document.querySelectorAll('.kit-bar-buttons > *')].filter((e) => e !== KIT.ui.nextChoiceBtn).map(R);
+    const hit = (a, c) => a.left < c.right - 0.5 && c.left < a.right - 0.5 && a.top < c.bottom - 0.5 && c.top < a.bottom - 0.5;
+    return { inside: b.left >= 0 && b.right <= innerWidth && b.top >= bar.top - 0.5 && b.bottom <= bar.bottom + 0.5 && b.bottom <= innerHeight, h: b.height, fits: KIT.ui.nextChoiceBtn.scrollWidth <= KIT.ui.nextChoiceBtn.clientWidth + 1,
+      overlap: others.some((o) => hit(b, o)) || hit(b, pg) || hit(b, d), noHScroll: document.documentElement.scrollWidth <= innerWidth, order: [...document.querySelectorAll('.kit-bar-buttons > *')].map((e) => e.textContent).join('|'), dialogueH: d.height, leftOfButtons: b.left >= pg.right && b.right < R(document.querySelector('.kit-bar-buttons')).left };
+  });
+  check(size + '：「次の選択肢まで」は下の列の左（ページ表示の右）に収まり、文字が切れず、ほかの表示に重ならない。右の操作ボタンの列は元のまま', lay.inside && lay.fits && !lay.overlap && lay.noHScroll && lay.h >= 36 && /^AUTO\|既読SKIP\|セーブ\|タイトル\|/.test(lay.order) && lay.leftOfButtons, JSON.stringify(lay));
+  // 既読がない：押せない。押しても進まない
+  let s = await ncState(page);
+  check(size + '：既読がない最初の行では押せない状態', s.line === 'c01-001' && s.disabled, JSON.stringify(s));
+  await advance(page); await ncPress(page); await page.waitForTimeout(300); s = await ncState(page);
+  check(size + '：既読がないまま押しても読み飛ばさない（c01-002 のまま）', s.line === 'c01-002' && s.runs === 0, JSON.stringify(s));
+  // 未読の行で止まる：c01-001〜c01-010 を既読にして c01-003 から
+  await markRead(page, 'c01-001', 'c01-010');
+  await goTo('c01-003'); s = await ncState(page);
+  check(size + '：既読の行（c01-003）では押せる', !s.disabled, JSON.stringify(s));
+  await ncPress(page); s = await ncState(page);
+  check(size + '：最初の未読の行（c01-011）で止まり、通常どおり本文を表示する', s.line === 'c01-011' && s.prose === s.text && s.shownOk && !s.choices, JSON.stringify(s));
+  check(size + '：止まった未読の行では押せない状態。次の未読（c01-012）は既読にしない', s.disabled && !(await page.evaluate(() => KIT.s.seen.has('c01-012#' + KitValidate.hashLine(KIT.byId.get('c01-012').line)))), JSON.stringify(s));
+  check(size + '：止まった位置を保存する（つづきからの位置）', s.saved && s.saved.at === 'c01-011', JSON.stringify(s.saved));
+  await page.waitForTimeout(1500);
+  check(size + '：止まったあと、自動では進まない', (await ncState(page)).line === 'c01-011');
+  // 連打・ダブルクリック・キーの押しっぱなし：1回分だけ。未読の行（c01-011）の前後を既読にして、止まった未読の行を2回目で飛ばさないことを確かめる
+  const sandwich = async () => { await markRead(page, 'c01-001', 'c01-020', true); await page.evaluate(() => { KIT.s.seen = new Set([...KIT.s.seen].filter((k) => !k.startsWith('c01-011#'))); KIT.persist(); }); };
+  await sandwich();
+  await goTo('c01-003');
+  await page.getByRole('button', { name: NC, exact: true }).dblclick();
+  await page.getByRole('button', { name: NC, exact: true }).click({ force: true }).catch(() => {});
+  await page.waitForTimeout(200); s = await ncState(page);
+  check(size + '：ダブルクリック・連打でも未読の行（c01-011）で止まり、後ろの既読の行へ進まない（実行は1回。止まった未読の行では押せない）', s.line === 'c01-011' && s.runs === 1 && s.disabled, JSON.stringify(s));
+  await sandwich();
+  await goTo('c01-003');
+  await page.getByRole('button', { name: NC, exact: true }).focus();
+  for (let i = 0; i < 6; i++) await page.keyboard.down('Enter'); // 2回目以降は押しっぱなし（repeat）
+  await page.keyboard.up('Enter');
+  await page.waitForTimeout(200); s = await ncState(page);
+  check(size + '：キーボード（フォーカスして Enter の押しっぱなし）でも1回だけ実行し、c01-011 で止まる', s.line === 'c01-011' && s.runs === 1, JSON.stringify(s));
+  // 選択肢で止まる（自動では選ばない）
+  await markRead(page, 'c01-001', 'c02-017');
+  await goTo('c01-005');
+  const flags0 = (await ncState(page)).flags;
+  await ncPress(page); s = await ncState(page);
+  check(size + '：次の選択肢（練習へ交ざる）で止まり、選択肢を出す', s.line === 'c02-017' && s.choices && s.disabled, JSON.stringify(s));
+  await page.waitForTimeout(1500); s = await ncState(page);
+  check(size + '：選択肢は自動で選ばない（待っても選択待ちのまま、フラグも変わらない）', s.choices && s.flags === flags0 && s.line === 'c02-017', JSON.stringify(s));
+  await page.locator('.kit-choice').first().click(); s = await ncState(page);
+  check(size + '：止まったあとの選択肢は通常どおり選べる', !s.choices && s.line !== 'c02-017', JSON.stringify(s));
+  // AUTO・既読SKIP の作動中に押すと、両方を止める（そのあと自動で進まない）
+  await markRead(page, 'c01-001', 'c01-010', true);
+  await goTo('c01-003');
+  await clickText(page, 'AUTO');
+  await ncPress(page); s = await ncState(page);
+  await page.waitForTimeout(2500);
+  check(size + '：AUTO の作動中に押すと AUTO を止め、止まった行から自動で進まない', s.line === 'c01-011' && !s.auto && (await ncState(page)).line === 'c01-011', JSON.stringify(s));
+  await markRead(page, 'c01-001', 'c01-010', true);
+  await goTo('c01-003');
+  await clickText(page, '既読SKIP');
+  await ncPress(page).catch(() => {});
+  await page.waitForTimeout(1200); s = await ncState(page);
+  check(size + '：既読SKIP の作動中に押しても、送りが重ならず未読の行（c01-011）で止まり、既読SKIP は止まる', s.line === 'c01-011' && !s.skip && !s.skipTimer, JSON.stringify(s));
+  if (full) {
+    // 作品の最後：最後の行で止まり、終わりの処理（タイトルへ）はしない
+    await markRead(page, 'c36-001', null);
+    await goTo('c36-003'); await ncPress(page); s = await ncState(page);
+    const lastId = await page.evaluate(() => [...KIT.byId.keys()].pop());
+    await page.waitForTimeout(800);
+    check(size + '：作品の最後の行（' + lastId + '）で止まり、タイトルへは移らない。最後の行では押せない', s.line === lastId && s.screen === 'play' && s.disabled && (await ncState(page)).screen === 'play', JSON.stringify(s));
+    // 一枚絵の導入：未読なら導入を省かずに止まる。既読なら通り抜けて、隠した状態を残さない
+    await page.evaluate(() => { KIT.s.seen = new Set([...KIT.s.seen].filter((k) => !k.startsWith('c20-004#'))); KIT.persist(); });
+    await markRead(page, 'c20-001', 'c20-003');
+    await goTo('c20-001'); await ncPress(page);
+    await page.waitForFunction(() => GAME_REVEAL.phase === 'hidden', null, { timeout: 8000 }).catch(() => {});
+    s = await ncState(page);
+    check(size + '：未読の一枚絵の導入（c20-004）で止まり、導入（本文枠を隠して絵を見せる）を省かない', s.line === 'c20-004' && s.reveal === 'hidden' && s.revealHidden && s.disabled && !s.readNow, JSON.stringify(s));
+    await page.evaluate(() => KIT.next()); s = await ncState(page);
+    check(size + '：導入のあと、次の入力で同じ行の本文を出す（通常の送りと同じ）', s.line === 'c20-004' && s.reveal === 'none' && s.prose === s.text, JSON.stringify(s));
+    await markRead(page, 'c20-001', 'c20-020');
+    await goTo('c20-002'); await ncPress(page); s = await ncState(page);
+    check(size + '：既読の一枚絵の導入は通り抜け、止まった行（' + s.line + '）に隠した状態・タイマーを残さない', s.reveal === 'none' && !s.revealHidden && s.shownOk && s.line !== 'c20-004', JSON.stringify(s));
+    // 回想：通り抜けたあと現在の行で止まると、札と色調を残さない。回想の途中で止まると回想の表示
+    await page.evaluate(() => { KIT.s.seen = new Set([...KIT.s.seen].filter((k) => !/^c15-(010|014)#/.test(k))); KIT.persist(); });
+    await markRead(page, 'c15-001', 'c15-009');
+    await goTo('c15-003'); await ncPress(page); s = await ncState(page);
+    check(size + '：回想の途中の未読の行（c15-010）で止まると、回想の表示', s.line === 'c15-010' && s.flashback && s.scene === '回想｜夏の名簿', JSON.stringify(s));
+    await markRead(page, 'c15-010', 'c15-013');
+    await goTo('c15-009'); await ncPress(page); s = await ncState(page);
+    check(size + '：回想を通り抜けて現在の未読の行（c15-014）で止まると、札と色調を残さない', s.line === 'c15-014' && !s.flashback && !/^回想/.test(s.scene) && s.shownOk, JSON.stringify(s));
+  }
+  await ctx.close();
+}
+
+// 経路（フラグ）ごとに、通常の送りと同じ位置・フラグ・一枚絵の解放になる
+async function nextChoiceRoutes(browser, viewport) {
+  section('次の選択肢まで：経路と通常の送りの比較（' + viewport.width + '×' + viewport.height + '）');
+  const cases = [
+    ['ryusei-prepared の先頭（準備あり）', 'ryusei-prepared', { ryuseiPrep: true }],
+    ['ryusei-unprepared の先頭（準備なし → 立て直しの選択）', 'ryusei-unprepared', {}],
+    ['ryusei-recovered の先頭（立て直しあり）', 'ryusei-recovered', { ryuseiRecovery: true }],
+    ['ryusei-unrecovered の先頭（どちらもなし → 敗退の経路）', 'ryusei-unrecovered', {}],
+    ['aotake-unprepared の先頭（準決勝の立て直しの選択へ）', 'aotake-unprepared', { ryuseiPrep: true, konanPrep: true }],
+    ['teirei-recovered の先頭（決勝・立て直しあり）', 'teirei-recovered', { ryuseiPrep: true, konanPrep: true, aotakePrep: true, teireiRecovery: true }],
+  ];
+  for (const [name, scene, flags] of cases) {
+    const results = [];
+    for (const mode of ['next-choice', 'normal']) {
+      const ctx = await browser.newContext({ viewport });
+      const page = await openGame(ctx, { speedZero: true });
+      await clickText(page, 'はじめから'); await settled(page);
+      await markRead(page, null, null);
+      await page.evaluate(([key, sc, f]) => { const raw = JSON.parse(localStorage.getItem(key)); raw.auto.at = KIT_GAME.scenes[sc].lines[0].id; raw.auto.flags = Object.assign({}, raw.auto.flags, f); raw.gallery = {}; localStorage.setItem(key, JSON.stringify(raw)); }, [SAVE_KEY, scene, flags]);
+      await resumeHere(page);
+      if (mode === 'next-choice') { await ncPress(page); }
+      else {
+        // 通常の送り：1行ずつ next。一枚絵の導入（既読でも通常の送りでは一拍ある）は、絵が出るのを待ってから同じ入力で本文を出す
+        await page.evaluate(async () => {
+          let last = KIT.s.lineId;
+          for (let i = 0; i < 20000 && KIT.s.screen === 'play' && !KIT.s.choicesVisible; i++) {
+            while (GAME_REVEAL.phase === 'waiting' || KIT_STAGE.pending) await new Promise((r) => setTimeout(r, 20));
+            if (GAME_REVEAL.phase === 'none') last = KIT.s.lineId;
+            KIT.next();
+          }
+          window.__last = KIT.s.screen === 'play' ? KIT.s.lineId : last;
+        });
+        if (await page.evaluate(() => KIT.s.screen !== 'play')) await page.evaluate(() => KIT.goLine(window.__last, { jump: true, instant: true }));
+      }
+      const s = await ncState(page);
+      results.push(s);
+      if (mode === 'next-choice') {
+        await resumeHere(page);
+        const r = await ncState(page);
+        check(name + '：止まった位置で保存され、つづきから同じ行・フラグで再開する', r.line === s.line && r.flags === s.flags, s.line + ' / ' + r.line);
+      }
+      await ctx.close();
+    }
+    const [a, b] = results;
+    check(name + '：通常の送りと同じ位置（' + a.line + (a.choices ? '・選択肢' : '') + '）・フラグ・一枚絵の解放・画面の状態', a.line === b.line && a.choices === b.choices && a.flags === b.flags && a.gallery === b.gallery && a.shownOk, JSON.stringify({ a: [a.line, a.choices, a.flags, a.gallery], b: [b.line, b.choices, b.flags, b.gallery] }));
+  }
+}
+
 async function main() {
   const server = await serve(ROOT, 0, PREFIX);
   const origin = 'http://127.0.0.1:' + server.address().port;
@@ -3040,6 +3213,8 @@ async function main() {
     for (const vp of [SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE, DESKTOP]) await oyamaScaleCheck(browser, vp);
     for (const vp of [SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE, DESKTOP]) await batch07Flow(browser, vp);
     for (const vp of [SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE, DESKTOP]) await flashbackFlow(browser, vp, vp === SMALL_LANDSCAPE || vp === DESKTOP);
+    for (const vp of [SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE, DESKTOP]) await nextChoiceFlow(browser, vp, vp === SMALL_LANDSCAPE || vp === DESKTOP);
+    await nextChoiceRoutes(browser, LANDSCAPE);
     for (const vp of [SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE, DESKTOP]) await batch03InPlay(browser, vp);
     await expressionsInPlay(browser, LANDSCAPE, '844×390');
     await expressionsInPlay(browser, WIDE_LANDSCAPE, '956×440');
