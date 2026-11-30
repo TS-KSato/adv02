@@ -1,6 +1,6 @@
 // 『きみのための甲子園』の作品データ。冒頭から優勝エンド「本当の約束」までの初稿。
 // 本文は docs/ の各場面の本文 と一致させる（tests/game/data.js で確かめる）。
-// 背景32枚と挿絵2枚、立ち絵48枚、一枚絵9枚。音素材は未登録。
+// 背景32枚と挿絵2枚、立ち絵50枚、一枚絵9枚。音素材は未登録。
 window.KIT_GAME = {
   id: 'novelgame02-koshien',
   title: 'きみのための甲子園',
@@ -77,7 +77,9 @@ window.KIT_GAME = {
         'jersey-normal': 'assets/portraits/hiyori-jersey-normal.webp',
         'gym-normal': 'assets/portraits/hiyori-gym-normal.webp',
         'school-summer-normal': 'assets/portraits/hiyori-school-summer-normal.webp',
-        'school-summer-bench': 'assets/portraits/hiyori-school-summer-bench.webp',
+        'jersey-cap-normal': 'assets/portraits/hiyori-jersey-cap-normal.webp', // 第6便：ジャージ＋帽子（髪は下ろす）。日常の練習・屋外
+        'school-summer-trackpants-cap-normal': 'assets/portraits/hiyori-school-summer-trackpants-cap-normal.webp', // 第6便：夏制服＋ジャージのズボン＋帽子（髪は下ろす）。大会の日・屋外（ベンチを含む）
+        'school-summer-trackpants-normal': 'assets/portraits/hiyori-school-summer-trackpants-normal.webp', // 第6便：夏制服＋ジャージのズボン（帽子なし、髪は下ろす）。大会の日・屋内（通路・病院）
       },
       nakata: {
         'practice-normal': 'assets/portraits/nakata-practice-normal.webp',
@@ -2776,14 +2778,14 @@ window.KIT_GAME = {
     { at: 'c08b-001', portrait: { slot: 'right', char: 'hiyori', expr: 'jersey-normal' } }, // 幕間：部室の机の端を空けてくれる日和
     { at: 'c09-001', portrait: { slot: 'left', clear: true } }, // 場面の始まり（日和との日常）：左を明示して消す
     { at: 'c09-001', portrait: { slot: 'right', clear: true } }, // 場面の始まり（日和との日常）：右を明示して消す
-    { at: 'c09-002', portrait: { slot: 'right', char: 'hiyori', expr: 'jersey-normal' } }, // 5-9：ベンチの前でクーラーボックスと用具カゴを持つ日和
+    { at: 'c09-002', portrait: { slot: 'right', char: 'hiyori', expr: 'jersey-cap-normal' } }, // 5-9：ベンチの前でクーラーボックスと用具カゴを持つ日和
     { at: 'c09d-001', portrait: { slot: 'left', clear: true } }, // 場面の始まり（日和との日常）：左を明示して消す
-    { at: 'c09d-001', portrait: { slot: 'right', char: 'hiyori', expr: 'jersey-normal' } }, // 分岐：飲み物
+    { at: 'c09d-001', portrait: { slot: 'right', char: 'hiyori', expr: 'jersey-cap-normal' } }, // 分岐：飲み物
     { at: 'c09d-002', portrait: { slot: 'left', char: 'sasaki', expr: 'practice-normal' } }, // 紐を結んでいた佐々木にいちご牛乳を差し出す
     { at: 'c09d-010', portrait: { slot: 'left', clear: true } }, // 平野が先に部室へ運ぶ
     { at: 'c09d-010', portrait: { slot: 'right', clear: true } }, // （同じ）
     { at: 'c09t-001', portrait: { slot: 'left', clear: true } }, // 場面の始まり（日和との日常）：左を明示して消す
-    { at: 'c09t-001', portrait: { slot: 'right', char: 'hiyori', expr: 'jersey-normal' } }, // 分岐：用具
+    { at: 'c09t-001', portrait: { slot: 'right', char: 'hiyori', expr: 'jersey-cap-normal' } }, // 分岐：用具
     { at: 'c09t-004', portrait: { slot: 'left', char: 'sasaki', expr: 'practice-normal' } }, // 佐々木が戻ってくる
     { at: 'c09e-001', portrait: { slot: 'left', clear: true } }, // 場面の始まり（日和との日常）：左を明示して消す
     { at: 'c09e-001', portrait: { slot: 'right', char: 'sasaki', expr: 'practice-normal' } }, // 合流：翌日、自販機の前の佐々木
@@ -2830,7 +2832,7 @@ window.KIT_GAME = {
     { at: 'c13-014', portrait: { slot: 'left', char: 'oyama', expr: 'game-uniform-normal' } }, // 5-13 試合後：ベンチで靴ひもを解く大山（練習試合のユニフォーム）
     { at: 'c13-014', portrait: { slot: 'right', char: 'shinjo', expr: 'game-uniform-normal' } }, // ネットの脇まで来た新庄
     { at: 'c13-020', portrait: { slot: 'left', char: 'misora', expr: 'game-uniform-normal' } }, // 奥から出てきた監督。新庄は言葉を失い、道を空けて挨拶する
-    { at: 'c13-028', portrait: { slot: 'right', char: 'hiyori', expr: 'jersey-normal' } }, // 少し離れたところで、監督が日和に声をかける（新庄は画面から外す）
+    { at: 'c13-028', portrait: { slot: 'right', char: 'hiyori', expr: 'jersey-cap-normal' } }, // 少し離れたところで、監督が日和に声をかける（新庄は画面から外す）
     { at: 'c13-033', portrait: { slot: 'left', char: 'oyama', expr: 'game-uniform-normal' } }, // 監督が校門へ去ったあと、新庄と大山へ焦点が戻る
     { at: 'c13-033', portrait: { slot: 'right', char: 'shinjo', expr: 'game-uniform-normal' } }, // （同じ）
     { at: 'csummer-001', portrait: { slot: 'left', char: 'hiyori', expr: 'school-summer-normal' } }, // 章間「夏の名簿」：部室で組み合わせ表を貼る日和
@@ -2842,12 +2844,12 @@ window.KIT_GAME = {
     { at: 'csummer-016', portrait: { slot: 'right', clear: true } }, // 名簿を読む平野。名簿の「佐々木」は本人を出さない
     { at: 'c14-001', portrait: { slot: 'left', clear: true } }, // 5-14 北陵戦の朝：場面の始まり
     { at: 'c14-001', portrait: { slot: 'right', clear: true } }, // （同じ）
-    { at: 'c14-002-p1', portrait: { slot: 'left', char: 'hiyori', expr: 'school-summer-bench' } }, // 試合前：北陵の結果を広げる日和
+    { at: 'c14-002-p1', portrait: { slot: 'left', char: 'hiyori', expr: 'school-summer-trackpants-cap-normal' } }, // 試合前：北陵の結果を広げる日和
     { at: 'c14-002-p1', portrait: { slot: 'right', char: 'nakata', expr: 'game-uniform-normal' } }, // のぞき込む中田（試合用ユニフォーム）
     { at: 'c14-002-p11', portrait: { slot: 'left', clear: true } }, // 中田が素振りの場所へ離れる
     { at: 'c14-002-p11', portrait: { slot: 'right', clear: true } }, // （同じ）
     { at: 'c14-005', portrait: { slot: 'right', char: 'nakata', expr: 'game-uniform-normal' } }, // 打球を捕られてベンチへ戻った中田
-    { at: 'c14-009', portrait: { slot: 'left', char: 'hiyori', expr: 'school-summer-bench' } }, // 水を渡す日和（中田の問いは日和へ）
+    { at: 'c14-009', portrait: { slot: 'left', char: 'hiyori', expr: 'school-summer-trackpants-cap-normal' } }, // 水を渡す日和（中田の問いは日和へ）
     { at: 'c14-011-p1', portrait: { slot: 'left', clear: true } }, // 中田は守備へ出る（ベンチに残さない）
     { at: 'c14-011-p1', portrait: { slot: 'right', clear: true } }, // （同じ）
     { at: 'c14-011-p5', portrait: { slot: 'right', char: 'misora', expr: 'game-uniform-normal' } }, // 打順表を持って平野へ体を寄せる監督
@@ -2885,7 +2887,7 @@ window.KIT_GAME = {
     { at: 'c18-001-p4', portrait: { slot: 'right', char: 'nakata', expr: 'game-uniform-normal' } }, // 準決勝：アウトを数えろと言う中田
     { at: 'c18-001-p6', portrait: { slot: 'right', char: 'oyama', expr: 'game-uniform-normal' } }, // センターの先輩を呼び止める大山
     { at: 'c18-001-p8', portrait: { slot: 'right', clear: true } }, // 大山がライトへ走る。以降の守備・負傷・担架は背景で進める
-    { at: 'c18-017', portrait: { slot: 'left', char: 'hiyori', expr: 'school-summer-bench' } }, // 病院の待合室：大山の帽子を膝に置く日和（ベンチから来た服装）
+    { at: 'c18-017', portrait: { slot: 'left', char: 'hiyori', expr: 'school-summer-trackpants-normal' } }, // 病院の待合室：大山の帽子を膝に置く日和（ベンチから来た服装）
     { at: 'c18-020', portrait: { slot: 'right', char: 'oyama', expr: 'school-summer-injured' } }, // 診察のあと：足首を固定した大山（診察中は出さない）
     { at: 'c19-001', portrait: { slot: 'left', clear: true } }, // 決勝の朝：病院の人物を残さない
     { at: 'c19-001', portrait: { slot: 'right', clear: true } }, // （同じ）
@@ -2906,7 +2908,7 @@ window.KIT_GAME = {
     { at: 'c20-009', portrait: { slot: 'right', clear: true } }, // 泣く中田へ焦点が移る
     { at: 'cblank-001', portrait: { slot: 'left', clear: true } }, // 章間「空いた一行」：場面の始まり
     { at: 'cblank-001', portrait: { slot: 'right', clear: true } }, // （同じ）
-    { at: 'cblank-005', portrait: { slot: 'right', char: 'hiyori', expr: 'school-summer-normal' } }, // 机の向かいでボトルを片づける日和
+    { at: 'cblank-005', portrait: { slot: 'right', char: 'hiyori', expr: 'school-summer-trackpants-normal' } }, // 机の向かいでボトルを片づける日和
     { at: 'cblank-009', portrait: { slot: 'right', clear: true } }, // 部室を出る
     { at: 'c21-001', portrait: { slot: 'left', clear: true } }, // 5-21：場面の始まり
     { at: 'c21-001', portrait: { slot: 'right', clear: true } }, // （同じ）
@@ -2959,7 +2961,7 @@ window.KIT_GAME = {
     { at: 'c26b-001', portrait: { slot: 'right', char: 'komiya', expr: 'practice-normal' } }, // 球を拾い集める小宮
     { at: 'c26b-006', portrait: { slot: 'left', char: 'misora', expr: 'windbreaker-normal' } }, // 足元に転がった球で立ち止まる監督
     { at: 'c26b-009', portrait: { slot: 'left', clear: true } }, // 監督が歩いていったあと（小宮は残る）
-    { at: 'c26e-001-p1', portrait: { slot: 'left', char: 'hiyori', expr: 'jersey-normal' } }, // 合流：前日の練習後、映像を探す日和（映像の新庄は出さない）
+    { at: 'c26e-001-p1', portrait: { slot: 'left', char: 'hiyori', expr: 'jersey-cap-normal' } }, // 合流：前日の練習後、映像を探す日和（映像の新庄は出さない）
     { at: 'c26e-001-p1', portrait: { slot: 'right', clear: true } }, // 場面の始まり
     { at: 'c26e-001', portrait: { slot: 'left', clear: true } }, // 翌日の練習試合（試合の経過は背景で進める）
     { at: 'c26e-003', portrait: { slot: 'left', char: 'komiya', expr: 'game-uniform-normal' } }, // 試合後：新庄に挨拶する小宮
@@ -2968,7 +2970,7 @@ window.KIT_GAME = {
     { at: 'c26e-010', portrait: { slot: 'left', clear: true } }, // 記録を書く平野
     { at: 'c27-004', portrait: { slot: 'right', char: 'komiya', expr: 'practice-normal' } }, // 「もうちょっと、でしたね」と返す小宮
     { at: 'c27-007', portrait: { slot: 'right', clear: true } }, // 平野の振り返り
-    { at: 'c27-008', portrait: { slot: 'left', char: 'hiyori', expr: 'school-summer-bench' } }, // ベンチでボールのカゴを引き寄せる日和
+    { at: 'c27-008', portrait: { slot: 'left', char: 'hiyori', expr: 'jersey-cap-normal' } }, // ベンチでボールのカゴを引き寄せる日和
     { at: 'c27-008', portrait: { slot: 'right', char: 'misora', expr: 'game-uniform-normal' } }, // 組み合わせ表を広げる監督
     { at: 'c27-015', portrait: { slot: 'left', clear: true } }, // 1塁の先輩と小宮の話へ
     { at: 'c27-015', portrait: { slot: 'right', char: 'komiya', expr: 'practice-normal' } }, // （同じ）
@@ -2976,7 +2978,7 @@ window.KIT_GAME = {
     { at: 'c27-018', portrait: { slot: 'left', char: 'gen', expr: 'casual-normal' } }, // 神条家の居間：記録を並べる厳（美空は部屋着の通常の立ち絵がないので出さない）
     { at: 'c28-001', portrait: { slot: 'left', clear: true } }, // 龍成の部室：場面の始まり
     { at: 'c28-001', portrait: { slot: 'right', char: 'nohara', expr: 'game-uniform-normal' } }, // 映像を見返す野原（龍成選手は立ち絵なし）
-    { at: 'c29a-001', portrait: { slot: 'left', char: 'hiyori', expr: 'school-summer-bench' } }, // 決勝の日の通路：長机の日和
+    { at: 'c29a-001', portrait: { slot: 'left', char: 'hiyori', expr: 'school-summer-trackpants-normal' } }, // 決勝の日の通路：長机の日和
     { at: 'c29a-001', portrait: { slot: 'right', clear: true } }, // 場面の始まり
     { at: 'c29b-001', portrait: { slot: 'left', clear: true } }, // 分岐：ファイルを開く平野
     { at: 'c29c-001', portrait: { slot: 'left', clear: true } }, // 分岐：ベンチへ（ベンチの奥の先輩は出さない）
@@ -3005,12 +3007,12 @@ window.KIT_GAME = {
     { at: 'c29k-003', portrait: { slot: 'left', char: 'oyama', expr: 'game-uniform-normal' } }, // 「俺が、ふがいないばっかりに」の大山
     { at: 'c29k-004', portrait: { slot: 'left', clear: true } }, // 翌日の部室
     { at: 'c29k-004', portrait: { slot: 'right', clear: true } }, // （同じ）
-    { at: 'cbus-001', portrait: { slot: 'left', char: 'hiyori', expr: 'school-summer-normal' } }, // 行きのバス：入口で名簿に印をつける日和（移動中の服装は制服）
+    { at: 'cbus-001', portrait: { slot: 'left', char: 'hiyori', expr: 'school-summer-trackpants-cap-normal' } }, // 行きのバス：入口で名簿に印をつける日和（移動中の服装は制服）
     { at: 'cbus-001', portrait: { slot: 'right', clear: true } }, // 場面の始まり（敗戦の経路の人物を残さない）
     { at: 'cbus-002', portrait: { slot: 'left', clear: true } }, // 車内：大山・美空は移動中の服装の立ち絵がないので出さない
     { at: 'c30-001', portrait: { slot: 'left', clear: true } }, // 甲子園のベンチ：場面の始まり
     { at: 'c30-001', portrait: { slot: 'right', clear: true } }, // （同じ）
-    { at: 'c30-001-p1', portrait: { slot: 'left', char: 'hiyori', expr: 'school-summer-bench' } }, // 星浜の打順表を貼る日和
+    { at: 'c30-001-p1', portrait: { slot: 'left', char: 'hiyori', expr: 'school-summer-trackpants-cap-normal' } }, // 星浜の打順表を貼る日和
     { at: 'c30-002', portrait: { slot: 'left', clear: true } }, // 1回表のあと
     { at: 'c30-002', portrait: { slot: 'right', char: 'komiya', expr: 'game-uniform-normal' } }, // 先輩に聞かれる小宮
     { at: 'c30-006', portrait: { slot: 'right', clear: true } }, // 試合の経過
@@ -3024,7 +3026,7 @@ window.KIT_GAME = {
     { at: 'c31c-001', portrait: { slot: 'left', clear: true } }, // 分岐：廊下で質問に答える
     { at: 'c31d-001', portrait: { slot: 'left', clear: true } }, // 試合当日の通路
     { at: 'c31d-001', portrait: { slot: 'right', clear: true } }, // （同じ）
-    { at: 'c31d-002', portrait: { slot: 'left', char: 'hiyori', expr: 'school-summer-bench' } }, // 面会の案内を申し出る日和
+    { at: 'c31d-002', portrait: { slot: 'left', char: 'hiyori', expr: 'school-summer-trackpants-normal' } }, // 面会の案内を申し出る日和
     { at: 'c31e-001', portrait: { slot: 'left', clear: true } }, // 分岐：グラウンドへ出る
     { at: 'c31f-001', portrait: { slot: 'left', clear: true } }, // 分岐：面会の案内
     { at: 'c31g-001', portrait: { slot: 'left', clear: true } }, // 3塁コーチへの伝達（名前のない先輩は出さない）
@@ -3036,7 +3038,7 @@ window.KIT_GAME = {
     { at: 'c31k-001', portrait: { slot: 'right', clear: true } }, // （同じ）
     { at: 'c32a-001', portrait: { slot: 'left', clear: true } }, // 3回戦：場面の始まり（敗戦の経路の人物を残さない）
     { at: 'c32a-001', portrait: { slot: 'right', clear: true } }, // （同じ）
-    { at: 'c32b-003', portrait: { slot: 'left', char: 'hiyori', expr: 'school-summer-bench' } }, // 先輩捕手に答える日和
+    { at: 'c32b-003', portrait: { slot: 'left', char: 'hiyori', expr: 'school-summer-trackpants-cap-normal' } }, // 先輩捕手に答える日和
     { at: 'c32b-007', portrait: { slot: 'left', char: 'hiyori', expr: 'jersey-normal' } }, // 宿の食堂：映像を出す日和
     { at: 'c32c-001', portrait: { slot: 'left', char: 'hiyori', expr: 'jersey-normal' } }, // 分岐：映像を止めてくれる日和
     { at: 'c32d-001', portrait: { slot: 'left', char: 'hiyori', expr: 'jersey-normal' } }, // 分岐：映像を閉じる日和
@@ -3059,27 +3061,27 @@ window.KIT_GAME = {
     { at: 'c32k-001', portrait: { slot: 'left', clear: true } }, // 勝利の経路
     { at: 'c32l-001', portrait: { slot: 'left', clear: true } }, // 敗戦の経路
     { at: 'c32m-001', portrait: { slot: 'left', clear: true } }, // 決勝の日のスタンド（監督の服装は分からないので出さない）
-    { at: 'c33a-001', portrait: { slot: 'left', char: 'hiyori', expr: 'school-summer-bench' } }, // 決勝の朝：通路の長机でタブレットを開く日和
+    { at: 'c33a-001', portrait: { slot: 'left', char: 'hiyori', expr: 'school-summer-trackpants-normal' } }, // 決勝の朝：通路の長机でタブレットを開く日和
     { at: 'c33a-001', portrait: { slot: 'right', clear: true } }, // 場面の始まり（敗戦の経路の人物を残さない）
     { at: 'c33a-001-p5', portrait: { slot: 'right', char: 'komiya', expr: 'game-uniform-normal' } }, // 春の2番を覚えている小宮
     { at: 'c33a-001-p7', portrait: { slot: 'right', clear: true } }, // 先輩が画面を見る
     { at: 'c33a-001-p10', portrait: { slot: 'right', char: 'oyama', expr: 'game-uniform-normal' } }, // 通りかかる大山
     { at: 'c33a-002', portrait: { slot: 'right', clear: true } }, // 大山と田原が通路を出たあと
-    { at: 'c33b-001', portrait: { slot: 'left', char: 'hiyori', expr: 'school-summer-bench' } }, // 分岐：映像を見比べる（日和は隣）
-    { at: 'c33c-001', portrait: { slot: 'left', char: 'hiyori', expr: 'school-summer-bench' } }, // 分岐：投手の資料を分ける
+    { at: 'c33b-001', portrait: { slot: 'left', char: 'hiyori', expr: 'school-summer-trackpants-normal' } }, // 分岐：映像を見比べる（日和は隣）
+    { at: 'c33c-001', portrait: { slot: 'left', char: 'hiyori', expr: 'school-summer-trackpants-normal' } }, // 分岐：投手の資料を分ける
     { at: 'c33d-001', portrait: { slot: 'left', clear: true } }, // 決勝：試合の経過
     { at: 'c33d-001', portrait: { slot: 'right', clear: true } }, // （同じ）
     { at: 'c33d-001h', portrait: { slot: 'left', char: 'gen', expr: 'casual-normal' } }, // スタンド：少し離れた席の厳
     { at: 'c33d-001j', portrait: { slot: 'left', clear: true } }, // 別の列へ視点が移る（厳と河本は並べない）
     { at: 'c33d-001j', portrait: { slot: 'right', char: 'kawamoto', expr: 'casual-normal' } }, // 身を乗り出す河本
     { at: 'c33d-001l', portrait: { slot: 'right', clear: true } }, // 鳳翔ベンチへ戻る
-    { at: 'c33d-001m', portrait: { slot: 'left', char: 'hiyori', expr: 'school-summer-bench' } }, // ホームを見る日和
+    { at: 'c33d-001m', portrait: { slot: 'left', char: 'hiyori', expr: 'school-summer-trackpants-cap-normal' } }, // ホームを見る日和
     { at: 'c33d-001p', portrait: { slot: 'left', clear: true } }, // 8回裏の経過
-    { at: 'c33e-001', portrait: { slot: 'left', char: 'hiyori', expr: 'school-summer-bench' } }, // 9回に回りそうな走者を確かめる日和
+    { at: 'c33e-001', portrait: { slot: 'left', char: 'hiyori', expr: 'school-summer-trackpants-cap-normal' } }, // 9回に回りそうな走者を確かめる日和
     { at: 'c33e-001', portrait: { slot: 'right', char: 'tahara', expr: 'game-uniform-normal' } }, // 隣で水を飲む田原
-    { at: 'c33f-001', portrait: { slot: 'left', char: 'hiyori', expr: 'school-summer-bench' } }, // 分岐：田原と話す
+    { at: 'c33f-001', portrait: { slot: 'left', char: 'hiyori', expr: 'school-summer-trackpants-cap-normal' } }, // 分岐：田原と話す
     { at: 'c33f-001', portrait: { slot: 'right', char: 'tahara', expr: 'game-uniform-normal' } }, // （同じ）
-    { at: 'c33g-001', portrait: { slot: 'left', char: 'hiyori', expr: 'school-summer-bench' } }, // 分岐：日和と代走を確かめ、田原に声をかける
+    { at: 'c33g-001', portrait: { slot: 'left', char: 'hiyori', expr: 'school-summer-trackpants-cap-normal' } }, // 分岐：日和と代走を確かめ、田原に声をかける
     { at: 'c33g-001', portrait: { slot: 'right', char: 'tahara', expr: 'game-uniform-normal' } }, // （同じ）
     { at: 'c33h-001', portrait: { slot: 'left', clear: true } }, // 9回表の経過
     { at: 'c33h-001', portrait: { slot: 'right', clear: true } }, // （同じ）
@@ -3094,9 +3096,9 @@ window.KIT_GAME = {
     { at: 'c33l-009', portrait: { slot: 'right', clear: true } }, // 帰りのバス
     { at: 'clastout-001', portrait: { slot: 'left', clear: true } }, // 最後のアウト：場面の始まり（敗戦の経路の人物を残さない）
     { at: 'clastout-001', portrait: { slot: 'right', clear: true } }, // （同じ）
-    { at: 'clastout-005', portrait: { slot: 'left', char: 'hiyori', expr: 'school-summer-bench' } }, // 平野の袖をつかむ日和
+    { at: 'clastout-005', portrait: { slot: 'left', char: 'hiyori', expr: 'school-summer-trackpants-cap-normal' } }, // 平野の袖をつかむ日和
     { at: 'c34-001', portrait: { slot: 'left', clear: true } }, // マウンドとグラウンドの歓喜（大山の笑顔の差分がないので背景で進める）
-    { at: 'c34-006', portrait: { slot: 'left', char: 'hiyori', expr: 'school-summer-bench' } }, // 袖を離す日和
+    { at: 'c34-006', portrait: { slot: 'left', char: 'hiyori', expr: 'school-summer-trackpants-cap-normal' } }, // 袖を離す日和
     { at: 'c34-015', portrait: { slot: 'left', clear: true } }, // 優勝校の放送
     { at: 'c35-001', portrait: { slot: 'right', char: 'oyama', expr: 'game-uniform-normal' } }, // ベンチ前に呼ばれた大山
     { at: 'c35-002', portrait: { slot: 'left', char: 'misora', expr: 'game-uniform-normal' } }, // 少し先でインタビューを待つ監督
@@ -3110,7 +3112,7 @@ window.KIT_GAME = {
     { at: 'c36-010', portrait: { slot: 'left', char: 'gen', expr: 'casual-normal' } }, // 応援席の厳
     { at: 'c36-012', portrait: { slot: 'left', clear: true } }, // ベンチへ戻る（大山の驚きは差分がないので出さない）
     { at: 'c36-013', portrait: { slot: 'left', char: 'gen', expr: 'casual-normal' } }, // 応援席の厳（言葉に詰まる。厳の差分は通常のみ）
-    { at: 'c36-019', portrait: { slot: 'left', char: 'hiyori', expr: 'school-summer-bench' } }, // ベンチの出口で平野のほうを向く日和
+    { at: 'c36-019', portrait: { slot: 'left', char: 'hiyori', expr: 'school-summer-trackpants-cap-normal' } }, // ベンチの出口で平野のほうを向く日和
     { at: 'c36-020', portrait: { slot: 'left', clear: true } }, // 幕切れの一枚絵（c36-020〜c36-021）は立ち絵を重ねない
     // 章間「新聞と記録」：一枚絵は区間内だけ表示する。
     { at: 'cnews-010', cg: { id: 'cnews-oyama-tears-newspaper', until: 'cnews-011c' } },

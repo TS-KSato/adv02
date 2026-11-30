@@ -628,7 +628,7 @@ async function portraitsLater(browser, viewport, label, pick) {
     const got = await portraitSet(page);
     check(name + '（' + lineId + '）', (await show(page)).lineId === lineId && got === want, got);
   };
-  const O = 'oyama/practice-normal', M = 'misora/game-uniform-normal', H = 'hiyori/jersey-normal', S = 'sasaki/practice-normal';
+  const O = 'oyama/practice-normal', M = 'misora/game-uniform-normal', H = 'hiyori/jersey-normal', HC = 'hiyori/jersey-cap-normal', S = 'sasaki/practice-normal';
   const K = 'kawamoto/casual-normal', F = 'misora/pantsuit-first-day';
 
   // 5-5：大山との会話。分岐（大山に聞く／先輩に聞く）と合流
@@ -640,11 +640,11 @@ async function portraitsLater(browser, viewport, label, pick) {
 
   // 5-9：日和の両分岐と合流
   check('5-9 の最初の行（c09-001）でつづきから：まだ誰もいない', await resumeAt('c09-001') && await portraitSet(page) === '-,-', await portraitSet(page));
-  await expectAt('c09-002', '-,' + H, 'ベンチの前の日和（ジャージ）');
+  await expectAt('c09-002', '-,' + HC, 'ベンチの前の日和（屋外なのでジャージ＋帽子）');
   const side = pick === 0 ? 'c09d-002' : 'c09t-004';
-  await expectAt(side, S + ',' + H, pick === 0 ? '分岐「飲み物」：佐々木にいちご牛乳を差し出す' : '分岐「用具」：佐々木が戻ってくる');
+  await expectAt(side, S + ',' + HC, pick === 0 ? '分岐「飲み物」：佐々木にいちご牛乳を差し出す' : '分岐「用具」：佐々木が戻ってくる');
   await resumeHere(page);
-  check('分岐の途中でリロードし、つづきからで日和と佐々木が戻る', (await show(page)).lineId === side && await portraitSet(page) === S + ',' + H, await portraitSet(page));
+  check('分岐の途中でリロードし、つづきからで日和と佐々木が戻る', (await show(page)).lineId === side && await portraitSet(page) === S + ',' + HC, await portraitSet(page));
   await expectAt('c09e-001', '-,' + S, '合流：翌日、自販機の前の佐々木（日和は残らない）');
   await expectAt('c09e-007', M + ',' + H, '部室で日和の隣に座る監督');
   await expectAt('c09e-014', '-,-', '平野が部室を出る');
@@ -796,7 +796,7 @@ async function rookiesHomeGround(browser, viewport, label, pick) {
   check('合流（' + G.scenes['rookies-teirei'].lines[0].id + '）で鳳翔のベンチに切り替わる', (await show(page)).lineId === G.scenes['rookies-teirei'].lines[0].id && r.ok, JSON.stringify(r.got));
   await waitPortraitLoaded(page);
   const merged = (await portraitNow(page)).map((p) => p.file || p).join(',');
-  check('合流（前日の映像確認）では日和（ジャージ）だけを出し、分岐の大山・田原・小宮・美空を残さない', /hiyori-jersey-normal/.test(merged) && (await portraitNow(page)).length === 1 && !/oyama|tahara|komiya|misora/.test(merged), merged);
+  check('合流（前日の映像確認）では日和（ジャージ＋帽子）だけを出し、分岐の大山・田原・小宮・美空を残さない', /hiyori-jersey-cap-normal/.test(merged) && (await portraitNow(page)).length === 1 && !/oyama|tahara|komiya|misora/.test(merged), merged);
   await advanceToPicking(page, 'c26e-006', pick);
   await resumeHere(page);
   r = await bgIs(page, 'hosho-field-bench');
@@ -2455,6 +2455,67 @@ async function doubleTapGuard(browser, viewport) {
   await ctx.close();
 }
 
+// 日和の立ち絵第6便（docs/portrait-staging.md）：5-9 の両分岐と合流、大会の日の移動（ベンチ → 病院 → 片づけ）を実際に送り、
+// 服装が指定どおりで、衣装の切り替えで体の位置・大きさが跳ねないこと、再開・既読SKIP で正しい服装が戻ること、旧素材を読み込まないことを確かめる。
+async function hiyoriOutfitFlow(browser, viewport) {
+  const size = viewport.width + '×' + viewport.height;
+  section('日和の服装（第6便、' + size + '）');
+  const ctx = await browser.newContext({ viewport });
+  const old = [];
+  ctx.on('request', (r) => { if (/hiyori-school-summer-bench/.test(r.url())) old.push(r.url()); });
+  const page = await openGame(ctx, { speedZero: true });
+  await clickText(page, 'はじめから');
+  await settled(page);
+  const goTo = async (id) => {
+    await page.evaluate(([key, at]) => { const raw = JSON.parse(localStorage.getItem(key)); raw.auto.at = at; localStorage.setItem(key, JSON.stringify(raw)); }, [SAVE_KEY, id]);
+    await resumeHere(page);
+  };
+  const hiyori = () => layoutNow(page).then((ls) => ls.find((l) => /^hiyori-/.test(l.file)));
+  const shownState = () => page.evaluate(() => [...document.querySelectorAll('.kit-portrait img')].map((p) => p.getAttribute('src').split('/').pop()).join('+'));
+  const want = (id) => page.evaluate((id) => { const st = KitValidate.stateAt(KIT_GAME, id); return ['left', 'right'].map((s) => st.portraits[s]).filter(Boolean).map((p) => KIT_GAME.assets.portraits[p.char][p.expr].split('/').pop()).join('+'); }, id);
+  for (const pick of [0, 1]) {
+    await goTo('c09-001');
+    const wrong = []; const seen = [];
+    for (let i = 0; i < 60; i++) {
+      await settled(page); await waitPortraitLoaded(page);
+      const id = (await show(page)).lineId; seen.push(id);
+      if ((await shownState()) !== (await want(id))) wrong.push(id + ' ' + (await shownState()));
+      if (id === 'c09e-008') break;
+      if ((await show(page)).choices) await page.locator('.kit-choice').nth(pick).click(); else await advance(page);
+    }
+    check('5-9（' + (pick === 0 ? '飲み物' : '用具') + 'の分岐）：屋外はジャージ＋帽子、翌日の部室（c09e）はジャージ（ポニーテール）に切り替わる', seen.includes('c09e-008') && wrong.length === 0, wrong.slice(0, 3).join(' / '));
+  }
+  // 衣装の切り替えで体が跳ねない：同じ枠の5枚は同じ位置・大きさ
+  const rects = [];
+  for (const [id, file] of [['c14-009', 'hiyori-school-summer-trackpants-cap-normal.webp'], ['c18-017', 'hiyori-school-summer-trackpants-normal.webp'], ['cwinter-010', 'hiyori-jersey-normal.webp'], ['c27-009', 'hiyori-jersey-cap-normal.webp'], ['c22-016', 'hiyori-school-summer-normal.webp']]) {
+    await goTo(id);
+    const h = await hiyori();
+    check(id + ' の保存から「つづきから」で、日和は ' + file + '（服装が戻る）', h && h.file === file, JSON.stringify(h && h.file));
+    if (h) rects.push([id, h.slot, Math.round(h.left), Math.round(h.top), Math.round(h.width), Math.round(h.height), h]);
+  }
+  const lefts = rects.filter((r) => r[1] === 'left');
+  check('日和の5枚は同じ枠で同じ位置・大きさ（衣装の切り替えで体が跳ねない）', lefts.length >= 4 && lefts.every((r) => r.slice(2, 6).join() === lefts[0].slice(2, 6).join()), JSON.stringify(rects.map((r) => r.slice(0, 6))));
+  const h0 = lefts[0] && lefts[0][6];
+  check('日和の顔と顎（元画像の上から約295pxまで）は本文枠の上、頭は画面内、足元は本文枠の後ろか画面の下', h0 && h0.top + 295 / 1280 * h0.height <= h0.dialogueTop && h0.top + 57 / 1280 * h0.height >= 0 && h0.top + 1246 / 1280 * h0.height >= h0.dialogueTop - 2, JSON.stringify(h0));
+  // 大会の日：ベンチ（帽子あり）→ 病院（帽子なし）。髪は下ろしたまま
+  await goTo('c18-016');
+  const seq = [];
+  for (let i = 0; i < 4; i++) { await advance(page); await settled(page); await waitPortraitLoaded(page); seq.push((await show(page)).lineId + ':' + ((await hiyori()) || {}).file); }
+  check('大会の日の病院（c18-017〜）は、夏制服＋ジャージのズボン・帽子なし', seq.filter((x) => /c18-01[7-9]/.test(x)).every((x) => x.endsWith('hiyori-school-summer-trackpants-normal.webp')), seq.join(' '));
+  // 既読SKIP：c14-002-p1〜c14-011 を読んで送り抜けても、止まった行の服装が指定どおり
+  await goTo('c14-002-p1');
+  for (let i = 0; i < 12; i++) await advance(page);
+  await goTo('c14-002-p1');
+  await clickText(page, '既読SKIP');
+  await page.waitForFunction(() => !KIT.s.skip_on, null, { timeout: 30000 }).catch(() => {});
+  if (await page.evaluate(() => KIT.s.skip_on)) await clickText(page, '既読SKIP');
+  await settled(page); await waitPortraitLoaded(page);
+  const end = (await show(page)).lineId;
+  check('既読SKIP で送り抜けたあとも、止まった行（' + end + '）の立ち絵と服装が指定どおり', (await shownState()) === (await want(end)), await shownState());
+  check('旧素材 hiyori-school-summer-bench.webp の読み込み要求がない', old.length === 0, old.join(' '));
+  await ctx.close();
+}
+
 async function main() {
   const server = await serve(ROOT, 0, PREFIX);
   const origin = 'http://127.0.0.1:' + server.address().port;
@@ -2507,6 +2568,7 @@ async function main() {
     for (const vp of [SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE, DESKTOP]) await revealFlow(browser, vp);
     await revealLoadFailure(browser);
     for (const vp of [SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE]) await doubleTapGuard(browser, vp);
+    for (const vp of [SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE, DESKTOP]) await hiyoriOutfitFlow(browser, vp);
     for (const vp of [SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE, DESKTOP]) await batch03InPlay(browser, vp);
     await expressionsInPlay(browser, LANDSCAPE, '844×390');
     await expressionsInPlay(browser, WIDE_LANDSCAPE, '956×440');
