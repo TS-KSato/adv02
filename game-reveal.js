@@ -1,6 +1,6 @@
-// 一枚絵の導入で、最初に本文枠を隠して絵を見せる（docs/ui-frame.md、docs/cg-staging.md）。第5便の試作。
+// 一枚絵の導入で、最初に本文枠を隠して絵を見せる（docs/ui-frame.md、docs/cg-staging.md）。第5便の試作（第7便で c04-005 を追加）。
 // 固定キットは変えず、作品側でキットの showLine・next・goLine などを包む。対象は次の3行だけ（ほかの一枚絵には適用しない）。
-//   c20-004（美空の涙）、c29h-012（野原から見た美空の笑み）、c35-019（美空の満面の笑み）
+//   c04-005（美空の登場）、c20-004（美空の涙）、c29h-012（野原から見た美空の笑み）、c35-019（美空の満面の笑み）
 // 通常送り：一枚絵の読み込みとデコードが済んで画面に出たら、本文枠（話者名・本文・「タップで進む」）と場面名の札を隠す。
 //   次のタップ・送りキーで、同じ行の本文枠を戻して文字の表示を始める（その入力では次の行へ進まない）。強制の待ち時間はない。
 //   本文枠を隠している間は、本文を表示せず、既読にもしない（キットの文字表示は、本文枠を戻したときに始める）。
@@ -13,7 +13,7 @@
   var kit = window.KIT, game = window.KIT_GAME, V = window.KitValidate, stage = window.KIT_STAGE;
   if (!kit || !game || !V || typeof kit.showLine !== 'function' || typeof kit.next !== 'function' || typeof kit.goLine !== 'function') return;
 
-  var REVEAL = { 'c20-004': 'c20-misora-tears', 'c29h-012': 'c29h-misora-shadowed-smile', 'c35-019': 'c35-misora-full-smile' };
+  var REVEAL = { 'c04-005': 'c04-misora-arrival', 'c20-004': 'c20-misora-tears', 'c29h-012': 'c29h-misora-shadowed-smile', 'c35-019': 'c35-misora-full-smile' };
   var AUTO_DELAY = 1000; // 絵が出てから本文枠を戻すまで（AUTO のとき）
   var WAIT_LIMIT = 10000; // 絵の準備がこれより長くかかったら、一拍を省いて本文を出す（進行不能にしない）
 

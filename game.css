@@ -239,3 +239,13 @@
   .kit-portrait-img[src$="oyama-practice-normal.webp"],
   .kit-portrait-img[src$="oyama-game-uniform-normal.webp"] { height: 172%; max-width: none; margin-top: -4vh; }
 }
+
+/* 美空の部屋着（第7便、通常頭身。docs/portrait-staging.md）。この2枚は人物が画像の中で大きく描かれている（上端の結び目から足元まで 12〜1264px、
+   頭も大きめ）ので、通常の美空と同じ倍率では頭と肩が大きく見える。通常の美空の頭と肩の見かけの大きさを基準に、通常の 94% にする
+   （高さのある画面：78% → 73%、下端そろえ。高さの小さい画面：165% → 155%、上端そろえ）。夏と冬は共通の倍率・位置。猫背の頭の低さは打ち消さない。 */
+.kit-portrait-img[src$="misora-loungewear-summer-normal.webp"],
+.kit-portrait-img[src$="misora-loungewear-winter-normal.webp"] { height: 73%; }
+@media (max-height: 500px) {
+  .kit-portrait-img[src$="misora-loungewear-summer-normal.webp"],
+  .kit-portrait-img[src$="misora-loungewear-winter-normal.webp"] { height: 155%; max-width: none; }
+}
