@@ -2170,14 +2170,14 @@ async function sasakiDaydreamFlow(browser, viewport) {
   const order = await page.evaluate(() => Object.values(KIT_GAME.scenes).flatMap((s) => s.lines.map((l) => l.id)));
   const leak = sk.filter((k) => { const [id, cg, ports] = k.split('|'); return (cg.includes('c16-sasaki') && id !== 'c16-004') || (ports.includes('daydream') && id !== 'c16-004a'); });
   check('既読SKIP で c16-007 より先まで送り抜けても、一枚絵・陶酔の差分が後の行に残らない', order.indexOf(end) >= order.indexOf('c16-007') && leak.length === 0 && !(await shownState()).includes('daydream') && !(await shownState()).includes('c16-sasaki'), end + ' ' + leak.slice(0, 3).join(' / '));
-  // CG 鑑賞：4枚。佐々木の花嫁は「一度だけの本塁打」として解放され、陶酔の差分は登録しない
+  // CG 鑑賞：佐々木の花嫁は場面名「北陵戦・終盤」として解放され（docs/scene-titles.md）、陶酔の差分は登録しない
   await clickText(page, 'タイトル');
   await page.waitForFunction(() => KIT.s.screen === 'title');
   await clickText(page, 'CG鑑賞');
   const cards = await page.evaluate(() => [...document.querySelectorAll('.kit-cg-card')].map((b) => ({ open: !b.classList.contains('locked'), text: b.getAttribute('aria-label') || '' })));
   const ids = await page.evaluate(() => Object.keys(KIT_GAME.assets.cgs));
   const i16 = ids.indexOf('c16-sasaki-daydream-bride');
-  check('CG 鑑賞は10項目で、佐々木の花嫁は「一度だけの本塁打」として解放済み。陶酔の差分は項目にない', cards.length === 10 && i16 >= 0 && cards[i16].open && /一度だけの本塁打/.test(cards[i16].text) && !ids.some((x) => /daydream$/.test(x) && /sasaki-game/.test(x)), JSON.stringify(cards));
+  check('CG 鑑賞は10項目で、佐々木の花嫁は「北陵戦・終盤」として解放済み。陶酔の差分は項目にない', cards.length === 10 && i16 >= 0 && cards[i16].open && /北陵戦・終盤/.test(cards[i16].text) && !ids.some((x) => /daydream$/.test(x) && /sasaki-game/.test(x)), JSON.stringify(cards));
   await clickText(page, '閉じる');
   await ctx.close();
 }
@@ -2328,7 +2328,7 @@ async function revealFlow(browser, viewport) {
   // CG 鑑賞：10枚。ここで通った一枚絵は解放されている
   await clickText(page, 'CG鑑賞');
   const cards = await page.evaluate(() => [...document.querySelectorAll('.kit-cg-card')].map((b) => (b.classList.contains('locked') ? '-' : '+') + b.getAttribute('aria-label')));
-  check('CG 鑑賞は10項目で、通った第5便の一枚絵（涙・剛・影の笑み・満面の笑み・幕切れ）は解放されている', cards.length === 10 && ['一人の涙、別々の意味', '剛の目撃', '龍成との再戦', '公開求婚', '本当の約束'].every((t) => cards.includes('+' + t)), cards.join(' '));
+  check('CG 鑑賞は10項目で、通った第5便の一枚絵（涙・剛・影の笑み・満面の笑み・幕切れ）は解放されている', cards.length === 10 && ['決勝のあと', '休日の駅前', '龍成との再戦'].every((t) => cards.includes('+' + t)) && cards.filter((t) => t === '+優勝インタビュー').length === 2, cards.join(' '));
   await clickText(page, '閉じる');
   await ctx.close();
 }
@@ -2905,6 +2905,80 @@ async function batch07Flow(browser, viewport) {
   await ctx.close();
 }
 
+// 回想の識別（docs/ui-frame.md、game-flashback.js）。入る・途中・現在へ戻るを実際に送り、場面名の札と背景の色調だけが切り替わることを確かめる
+async function flashbackFlow(browser, viewport, withTimers) {
+  const size = viewport.width + '×' + viewport.height;
+  section('回想の識別（' + size + '）');
+  const ctx = await browser.newContext({ viewport });
+  const page = await openGame(ctx, { speedZero: true });
+  await clickText(page, 'はじめから');
+  await settled(page);
+  const goTo = async (id) => {
+    await page.evaluate(([key, at]) => { const raw = JSON.parse(localStorage.getItem(key)); raw.auto.at = at; localStorage.setItem(key, JSON.stringify(raw)); }, [SAVE_KEY, id]);
+    await resumeHere(page);
+  };
+  const fb = () => settled(page).then(() => page.waitForTimeout(60)).then(() => page.evaluate(() => {
+    const R = (el) => { const r = el.getBoundingClientRect(); return { left: r.left, top: r.top, right: r.right, bottom: r.bottom }; };
+    const sc = document.querySelector('.kit-scene'), d = document.querySelector('.kit-dialogue');
+    const imgs = [...document.querySelectorAll('.kit-portrait img, .kit-cg, .kit-dialogue, .kit-bar')].map((e) => getComputedStyle(e).filter);
+    return { line: KIT.s.lineId, label: sc.textContent, on: KIT.host.classList.contains('game-flashback'), bgFilter: getComputedStyle(document.querySelector('.kit-bg')).filter,
+      othersPlain: imgs.every((f) => f === 'none'), scene: R(sc), dialogue: R(d), fits: sc.scrollWidth <= sc.clientWidth + 1, vw: innerWidth };
+  }));
+  const okOn = (s, label) => s.on && s.label === label && s.bgFilter !== 'none' && s.othersPlain && s.fits && s.scene.left >= 0 && s.scene.right <= s.vw && s.scene.top >= 0 && s.scene.bottom <= s.dialogue.top + 1;
+  const okOff = (s) => !s.on && !/^回想/.test(s.label) && s.bgFilter === 'none';
+  // 廊下の回想（c15-008〜c15-013）：入る→途中→戻る
+  await goTo('c15-007');
+  let s = await fb();
+  check(size + '：c15-007（回想の前）は通常の表示', okOff(s) && s.label === '北陵戦・終盤', JSON.stringify(s));
+  await advance(page); s = await fb();
+  check(size + '：c15-008 で回想に入る（札「回想｜夏の名簿」、背景だけ色調。立ち絵・本文枠・ボタンは変えない。札は切れず、本文枠に重ならない）', s.line === 'c15-008' && okOn(s, '回想｜夏の名簿'), JSON.stringify(s));
+  for (let i = 0; i < 3; i++) await advance(page);
+  s = await fb();
+  check(size + '：回想の途中（' + s.line + '）も同じ表示', s.line === 'c15-011' && okOn(s, '回想｜夏の名簿'), JSON.stringify(s));
+  await advance(page); await advance(page); await advance(page); s = await fb();
+  check(size + '：c15-014 で現在へ戻ると、札と色調を残さない', s.line === 'c15-014' && okOff(s) && s.label === '北陵戦・終盤', JSON.stringify(s));
+  // 回想の途中から再開・セーブ一覧
+  await goTo('c15-010');
+  s = await fb();
+  check(size + '：回想の途中（c15-010）の保存から「つづきから」で、回想の表示が戻る', s.line === 'c15-010' && okOn(s, '回想｜夏の名簿'), JSON.stringify(s));
+  check(size + '：セーブ一覧の場面名も「回想｜夏の名簿」', (await page.evaluate(() => KIT.describe({ at: 'c15-010' }))) === '回想｜夏の名簿（10行目）' && (await page.evaluate(() => KIT.describe({ at: 'c15-014' }))) === '北陵戦・終盤（14行目）');
+  await clickText(page, 'タイトル');
+  await page.waitForFunction(() => KIT.s.screen === 'title');
+  check(size + '：回想の途中でタイトルへ戻ると、色調を残さない', !(await page.evaluate(() => KIT.host.classList.contains('game-flashback'))));
+  await clickText(page, 'はじめから'); await settled(page); await page.waitForTimeout(100);
+  s = await fb();
+  check(size + '：はじめからで、回想の表示を残さない', s.line === 'c01-001' && okOff(s), JSON.stringify(s));
+  // 場面全体の回想（美空の就任初日）と、ベンチの回想（北陵戦）
+  await goTo('c11m-010'); s = await fb();
+  check(size + '：美空の就任初日（c11m-010）は回想の表示', okOn(s, '回想｜美空の就任初日'), JSON.stringify(s));
+  await goTo('c11m-029'); await advance(page); s = await fb();
+  check(size + '：c11m-029 の次（' + s.line + '）で現在へ戻る', s.line === 'c11p-001' && okOff(s), JSON.stringify(s));
+  await goTo('c17-001'); s = await fb();
+  check(size + '：c17-001 は通常の表示', okOff(s), JSON.stringify(s));
+  await advance(page); s = await fb();
+  check(size + '：c17-002 で回想（北陵戦）に入る', s.line === 'c17-002' && okOn(s, '回想｜北陵戦'), JSON.stringify(s));
+  if (withTimers) {
+    // AUTO：回想に入り、現在へ戻るまで自動で送る
+    await goTo('c17-001');
+    await clickText(page, 'AUTO');
+    await page.waitForFunction(() => KIT.s.lineId === 'c17-004', null, { timeout: 30000 }).catch(() => {});
+    s = await fb();
+    check(size + '：AUTO で回想の途中（c17-004）も回想の表示', s.line === 'c17-004' && okOn(s, '回想｜北陵戦'), JSON.stringify(s));
+    await page.waitForFunction(() => KIT.s.lineId === 'c17-007', null, { timeout: 30000 }).catch(() => {});
+    await clickText(page, 'AUTO');
+    s = await fb();
+    check(size + '：AUTO で現在へ戻ると（c17-007）、札と色調を残さない', s.line === 'c17-007' && okOff(s), JSON.stringify(s));
+    // 既読SKIP：既読の回想を通り抜け、未読で止まる。途中で残らない
+    await page.evaluate(() => { KIT.goLine('c17-001', { jump: true }); for (let i = 0; i < 12; i++) KIT.next(); KIT.goLine('c17-001', { jump: true }); });
+    await settled(page);
+    await clickText(page, '既読SKIP');
+    await page.waitForFunction(() => !KIT.s.skip_on, null, { timeout: 15000 }).catch(() => {});
+    s = await fb();
+    check(size + '：既読SKIP で回想を通り抜けて止まると（' + s.line + '）、札と色調を残さない', !(await page.evaluate(() => KIT.s.skip_on)) && okOff(s), JSON.stringify(s));
+  }
+  await ctx.close();
+}
+
 async function main() {
   const server = await serve(ROOT, 0, PREFIX);
   const origin = 'http://127.0.0.1:' + server.address().port;
@@ -2965,6 +3039,7 @@ async function main() {
     await skipTimerFlow(browser, DESKTOP, 'キーボード');
     for (const vp of [SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE, DESKTOP]) await oyamaScaleCheck(browser, vp);
     for (const vp of [SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE, DESKTOP]) await batch07Flow(browser, vp);
+    for (const vp of [SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE, DESKTOP]) await flashbackFlow(browser, vp, vp === SMALL_LANDSCAPE || vp === DESKTOP);
     for (const vp of [SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE, DESKTOP]) await batch03InPlay(browser, vp);
     await expressionsInPlay(browser, LANDSCAPE, '844×390');
     await expressionsInPlay(browser, WIDE_LANDSCAPE, '956×440');

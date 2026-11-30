@@ -1161,5 +1161,62 @@ function refsAll() { return [...read('index.html').matchAll(/(?:src|href)="([^"]
 check('一枚絵の区間は通常の立ち絵を重ねない', allIds.filter(id => V.stateAt(G,id).cg).every(id => shownAt(id) === '-'));
 
 
+// 場面名のネタバレ防止（docs/scene-titles.md）。場面名は時期・場所・対戦相手・その時点で分かっている状況で示す。内部の場面 ID は変えない
+{
+  const RENAMED = {
+  'coach-arrival': '試合形式の練習',
+  'marriage-start': '練習の終わり',
+  'after-ten-more': '居残り練習',
+  'coaching-start': 'バント守備の練習',
+  'fifty-laps': '練習の合間',
+  'convenient-scorer': '監督の紙',
+  'kawamoto-visit': '練習後の来客',
+  'kawamoto-results': '河本の報告',
+  'shinjo-first-meeting': '帝嶺との練習試合',
+  'regional-quarterfinal': '地方予選・北陵戦',
+  'sasaki-called': '北陵戦・終盤',
+  'sasaki-home-run': '北陵戦・終盤',
+  'what-her-face-means': '準決勝の前',
+  'oyama-injury': '準決勝・清峰戦',
+  'ryusei-defeat': '地方予選決勝・龍成戦',
+  'tears-after-the-final': '決勝のあと',
+  'blank-line': '大会のあと',
+  'oyama-return': '夏休みの終わり',
+  'nakata-handover': '3年生の引退',
+  'gen-reads-the-records': '秋の放課後',
+  'tsuyoshi-sighting': '休日の駅前',
+  'parents-and-press': '秋の練習試合のあと',
+  'tahara-and-komiya': '新入生',
+  'rookies-teirei': '帝嶺との練習試合',
+  'finish-it-this-year': '夏の大会前',
+  'nohara-reanalysis': '龍成の部室',
+  'ryusei-summer': '決勝のあと',
+  'national-opponents': '甲子園・1回戦',
+  'konan-press': '甲子園・2回戦',
+  'aotake-round-three': '甲子園・3回戦から準決勝',
+  'aotake-no-tomorrow': '決勝の日のスタンド',
+  'teirei-champion-shinjo': '表彰のあと',
+  'last-out': '帝嶺学院との決勝',
+  'first-koshien-title': '決勝のあと',
+  'public-proposal': '優勝インタビュー',
+  'real-promise': '優勝インタビュー',
+  'testimony-memory': '回想｜美空の就任初日',
+  };
+  const wrongTitle = Object.entries(RENAMED).filter(([k, t]) => !G.scenes[k] || G.scenes[k].title !== t).map(([k]) => k);
+  check('見直した場面名（' + Object.keys(RENAMED).length + ' 場面）が docs/scene-titles.md のとおり', wrongTitle.length === 0, wrongTitle.join(','));
+  check('場面の数と内部 ID は変えない（111 場面）', Object.keys(G.scenes).length === 111);
+  const SPOILER = /本塁打|負傷|敗退|決戦|涙|求婚|約束|結婚|初優勝|最後のアウト|優勝したのは|決意|復帰|目撃|再分析|指名|今年こそ|空いた一行|実績では|便利な部員|指導の出所|外周50周|あと10本|美空の登場|新庄との接触|河本の来校|剛の|田原と小宮/;
+  const leaks = Object.entries(G.scenes).filter(([, s]) => SPOILER.test(s.title)).map(([k, s]) => k + ':' + s.title);
+  check('場面名に、先の出来事・結果・本心・オチを示す語を使わない', leaks.length === 0, leaks.join(' '));
+  const sceneTitles = new Set(Object.values(G.scenes).map((s) => s.title));
+  const titleMismatch = Object.entries(G.assets.cgs).filter(([id, c]) => { const at = G.cues.find((q) => q.cg && q.cg.id === id).at; const t = G.scenes[sceneOfLine.get(at)].title; return !(c.title === t || t.includes(c.title)) || SPOILER.test(c.title); }).map(([id, c]) => id + ':' + c.title);
+  check('CG 鑑賞の題名は、その一枚絵が出る場面の場面名（解放前に開いても、先の出来事を示さない）', titleMismatch.length === 0 && sceneTitles.size > 0, titleMismatch.join(' '));
+  const sameName = (re) => new Set(Object.keys(G.scenes).filter((k) => re.test(k) && k !== 'aotake-no-tomorrow' && k !== 'teirei-champion-shinjo').map((k) => G.scenes[k].title)).size === 1;
+  check('同じ試合の場面は、経路（準備・立て直し・勝利・敗退）が違っても同じ場面名', G.scenes['sasaki-called'].title === G.scenes['sasaki-home-run'].title && [/^ryusei-(rematch|prepared|unprepared|middle|recovery|recovered|unrecovered|late|win|loss)/, /^konan-(?!return)/, /^aotake-/, /^teirei-/].every(sameName) && G.scenes['last-out'].title === G.scenes['teirei-final'].title);
+  const idxRefs = [...read('index.html').matchAll(/src="([^"]+)"/g)].map((m) => m[1]);
+  check('index.html は回想の識別 game-flashback.js を game-ui.js の後に読む', idxRefs.indexOf('./game-flashback.js') > idxRefs.indexOf('./game-ui.js') && idxRefs.indexOf('./game-ui.js') >= 0);
+  check('回想の場面（美空の就任初日）は場面名に「回想｜」を付ける', G.scenes['testimony-memory'].title === '回想｜美空の就任初日');
+}
+
 
 process.exitCode = summary() ? 1 : 0;

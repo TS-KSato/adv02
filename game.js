@@ -144,14 +144,14 @@ window.KIT_GAME = {
       'cnews-oyama-tears-newspaper': { src: 'assets/cg/cnews-oyama-tears-newspaper.webp', title: '新聞と記録' },
       // 第2便
       'hirano-field-visit-vision': { src: 'assets/cg/hirano-field-visit-vision.webp', title: '春のグラウンド' },
-      'c04-misora-arrival': { src: 'assets/cg/c04-misora-arrival.webp', title: '美空の登場' },
-      'c16-sasaki-daydream-bride': { src: 'assets/cg/c16-sasaki-daydream-bride.webp', title: '一度だけの本塁打' },
-      'c20-misora-tears': { src: 'assets/cg/c20-misora-tears.webp', title: '一人の涙、別々の意味' },
-      'c24-tsuyoshi-looming': { src: 'assets/cg/c24-tsuyoshi-looming.webp', title: '剛の目撃' },
+      'c04-misora-arrival': { src: 'assets/cg/c04-misora-arrival.webp', title: '試合形式の練習' },
+      'c16-sasaki-daydream-bride': { src: 'assets/cg/c16-sasaki-daydream-bride.webp', title: '北陵戦・終盤' },
+      'c20-misora-tears': { src: 'assets/cg/c20-misora-tears.webp', title: '決勝のあと' },
+      'c24-tsuyoshi-looming': { src: 'assets/cg/c24-tsuyoshi-looming.webp', title: '休日の駅前' },
       'c29h-misora-shadowed-smile': { src: 'assets/cg/c29h-misora-shadowed-smile.webp', title: '龍成との再戦' },
       'cbus-oyama-daydream-bride': { src: 'assets/cg/cbus-oyama-daydream-bride.webp', title: '行きのバス' },
-      'c35-misora-full-smile': { src: 'assets/cg/c35-misora-full-smile.webp', title: '公開求婚' },
-      'c36-ending-leap': { src: 'assets/cg/c36-ending-leap.webp', title: '本当の約束' },
+      'c35-misora-full-smile': { src: 'assets/cg/c35-misora-full-smile.webp', title: '優勝インタビュー' },
+      'c36-ending-leap': { src: 'assets/cg/c36-ending-leap.webp', title: '優勝インタビュー' },
     },
     bgm: {},
     ambience: {},
@@ -377,7 +377,7 @@ window.KIT_GAME = {
       next: 'coach-arrival',
     },
     'coach-arrival': {
-      title: '美空の登場',
+      title: '試合形式の練習',
       lines: [
         { id: 'c04-001', text: "試合形式の練習は3回で切り上げた。\n残りの時間で内野の守備をもう一度やることになり、\n俺はベンチに残って3回の記録を埋めていた。" },
         { id: 'c04-002', text: "3回の最後の欄を埋めたとき、グラウンドの声がふっと途切れた。" },
@@ -421,7 +421,7 @@ window.KIT_GAME = {
       next: 'marriage-start',
     },
     'marriage-start': {
-      title: '優勝と結婚',
+      title: '練習の終わり',
       lines: [
         { id: 'c05-001', text: "練習の終わりまで、スコアブックは3回のところを開いておいた。" },
         { id: 'c05-002', text: "もう一度見せろと言われるかと思ったけれど、監督は先に帰った。\nページを閉じて、挟んでいた鉛筆を鞄の横のポケットに戻した。" },
@@ -457,7 +457,7 @@ window.KIT_GAME = {
       ],
     },
     'marriage-oyama': {
-      title: '優勝と結婚',
+      title: '練習の終わり',
       lines: [
         { id: 'c05o-001', text: "大山は、バットの向きを揃えようとしていた。\n自分のを手前に置き直すまで待って、声をかけた。" },
         { id: 'c05o-002', speaker: 'hirano', text: "噂じゃないなら、いつからそう思ってたの。" },
@@ -476,7 +476,7 @@ window.KIT_GAME = {
       next: 'marriage-end',
     },
     'marriage-senpai': {
-      title: '優勝と結婚',
+      title: '練習の終わり',
       lines: [
         { id: 'c05s-001', text: "先輩は、途中になっていた紐をほどき直していた。俺は声を落とした。" },
         { id: 'c05s-002', speaker: 'hirano', text: "あの話、先輩たちはいつ知ったんですか。" },
@@ -496,7 +496,7 @@ window.KIT_GAME = {
       next: 'marriage-end',
     },
     'marriage-end': {
-      title: '優勝と結婚',
+      title: '練習の終わり',
       lines: [
         { id: 'c05e-001', text: "鞄に手をかけたところで、スパイクを袋に入れた先輩が大山を呼んだ。" },
         { id: 'c05e-002', speaker: 'senpai', text: "大山。明日、投げ足りなかったら呼べ。打席に立ってやる。" },
@@ -516,7 +516,7 @@ window.KIT_GAME = {
       next: 'after-ten-more',
     },
     'after-ten-more': {
-      title: 'あと10本',
+      title: '居残り練習',
       lines: [
         { id: 'c05b-001', text: "翌日の練習が終わった。\n先輩たちに何球も投げたはずの大山が、まだバットを片づけていなかった。" },
         { id: 'c05b-002', text: "ネットの前の台に球を載せて、一度振る。\n跳ね返った球が足元まで戻ってくるあいだに、次の球を台に載せた。" },
@@ -527,7 +527,7 @@ window.KIT_GAME = {
       next: 'coaching-start',
     },
     'coaching-start': {
-      title: '指導の出所',
+      title: 'バント守備の練習',
       lines: [
         { id: 'c06-001', text: "何日かして、1塁に走者を置いてバントの守備を練習した。" },
         { id: 'c06-002', text: "俺はベンチから、打球を拾った選手と送球先を書いていた。\n見慣れない練習は、部室の古い資料を見ておくと、\n誰がどこへ動くのか追いやすい。" },
@@ -548,7 +548,7 @@ window.KIT_GAME = {
       ],
     },
     'coaching-ask': {
-      title: '指導の出所',
+      title: 'バント守備の練習',
       lines: [
         { id: 'c06a-001', text: "次の組が守備に就くまで、監督はベンチの端にいた。\n俺はスコアブックを開いたまま、横から声をかけた。" },
         { id: 'c06a-002', speaker: 'hirano', text: "監督。2塁で間に合いそうな球でも、1塁ですか？" },
@@ -562,7 +562,7 @@ window.KIT_GAME = {
       next: 'coaching-end',
     },
     'coaching-notes': {
-      title: '指導の出所',
+      title: 'バント守備の練習',
       lines: [
         { id: 'c06b-001', text: "ベンチの脇の棚から、去年の練習資料を抜いた。\n守備のページは何枚かまとまっていて、\nバントだけでも走者の位置ごとに分かれていた。" },
         { id: 'c06b-002', text: "その間に、色の違う紙が1枚混じっていた。前の監督の名前が入っている。\n去年の人が、古い資料からこのページだけ一緒に綴じたらしい。" },
@@ -574,7 +574,7 @@ window.KIT_GAME = {
       next: 'coaching-end',
     },
     'coaching-end': {
-      title: '指導の出所',
+      title: 'バント守備の練習',
       lines: [
         { id: 'c06e-001', text: "給水に入ると、さっきまでベンチの前にいた選手たちが、\nボトルの置いてあるほうへ行った。\n監督だけが、同じところに立っていた。" },
         { id: 'c06e-002', speaker: 'hirano', text: "あの、監督。さっきのバント守備ですけど。" },
@@ -592,7 +592,7 @@ window.KIT_GAME = {
       next: 'fifty-laps',
     },
     'fifty-laps': {
-      title: '外周50周',
+      title: '練習の合間',
       lines: [
         { id: 'c07-001', speaker: 'misora', text: "その話、ここでするな。" },
         { id: 'c07-002', text: "さっきまでグラウンドに届いていた声が、\n急に俺にしか聞こえない大きさになった。" },
@@ -632,7 +632,7 @@ window.KIT_GAME = {
       next: 'convenient-scorer',
     },
     'convenient-scorer': {
-      title: '便利な部員、特別な相手',
+      title: '監督の紙',
       lines: [
         { id: 'c08-001', text: "監督は、俺が戻ってきたのを確かめると、\nベンチの端に置いてあった紙を引き寄せた。" },
         { id: 'c08-002', text: "白い紙だった。\n何を見せられるのかと思っていたら、そのまま俺の前へ押してきた。" },
@@ -762,7 +762,7 @@ window.KIT_GAME = {
       next: 'kawamoto-visit',
     },
     'kawamoto-visit': {
-      title: '河本の来校',
+      title: '練習後の来客',
       lines: [
         { id: 'c10-001', text: "練習が終わって、俺はベンチの下に転がった球を拾っていた。\nあと1球、腰掛けの脚に引っかかっている。" },
         { id: 'c10-002', text: "グラウンドの入口に男が立っていた。\n茶色のチェックの上着で、シャツの襟にサングラスを掛けている。\nすぐそばを部員が通ったのに、声をかけず、ベンチの奥まで見回していた。" },
@@ -812,7 +812,7 @@ window.KIT_GAME = {
       next: 'testimony-memory',
     },
     'testimony-memory': {
-      title: '美空の就任初日',
+      title: '回想｜美空の就任初日',
       lines: [
         { id: 'c11m-001', text: "新しい監督が来るというので、部員はグラウンドに並んでいた。\n前の列から後ろまで、まだ好き勝手な話をしていた。" },
         { id: 'c11m-001a', speaker: 'member', text: "神条監督、解雇だってよ。" },
@@ -905,7 +905,7 @@ window.KIT_GAME = {
       next: 'kawamoto-results',
     },
     'kawamoto-results': {
-      title: '実績では伝わらない',
+      title: '河本の報告',
       lines: [
         { id: 'c12-001', text: "ベンチの奥で、鞄の口が少し開いていた。\n監督は練習メニューを膝に置いたまま、\n内ポケットのファスナーを開けたり閉めたりしていた。" },
         { id: 'c12-002', text: "河本さんが腰掛けの端まで来て立ち止まる。監督は顔を上げなかった。\n先輩がボールカゴを置いても、グラウンドから金属バットの音がしても、\n河本さんはそこで待っていた。" },
@@ -931,7 +931,7 @@ window.KIT_GAME = {
       next: 'shinjo-first-meeting',
     },
     'shinjo-first-meeting': {
-      title: '新庄との接触',
+      title: '帝嶺との練習試合',
       lines: [
         { id: 'c13-001', text: "5月。帝嶺学院との練習試合で、俺は相手の打順表をスコアブックの下に敷いた。\n風が吹くたび、スコアブックからはみ出した紙の端がばたついた。" },
         { id: 'c13-002', text: "1番、センター、新庄柔斗。2年。\n相手ベンチから最初に名前を呼ばれた選手は、打席の土をならしながら、\n鳳翔のマウンドを見ていた。" },
@@ -999,7 +999,7 @@ window.KIT_GAME = {
       next: 'regional-quarterfinal',
     },
     'regional-quarterfinal': {
-      title: '地方予選',
+      title: '地方予選・北陵戦',
       lines: [
         { id: 'c14-001', text: "準々決勝の朝、日和がベンチに冷えたボトルを並べた。\n試合が始まるころには、\nボトルの下にできた水の輪が、ひとつずつつながっていた。" },
         { id: 'c14-002', text: "相手は北陵高校。\n組み合わせが決まった日に中田先輩が、\n「毎年、この辺まで来るとあいつらがいる」と言った学校だ。" },
@@ -1052,7 +1052,7 @@ window.KIT_GAME = {
       next: 'sasaki-called',
     },
     'sasaki-called': {
-      title: '佐々木の指名',
+      title: '北陵戦・終盤',
       lines: [
         { id: 'c15-001', text: "打席へ出かけた先輩が、バットを持ったまま通路の手前で待っていた。\n監督はその横を通り、球審のほうに顔を向けた。" },
         { id: 'c15-002', speaker: 'misora', text: "次、バッター交代。佐々木。" },
@@ -1089,7 +1089,7 @@ window.KIT_GAME = {
       next: 'sasaki-home-run',
     },
     'sasaki-home-run': {
-      title: '一度だけの本塁打',
+      title: '北陵戦・終盤',
       lines: [
         { id: 'c16-001', text: "監督はベンチに座り直し、膝に置いた打順表を畳んだ。\nグラウンドでは、佐々木先輩が打席の手前で素振りをした。" },
         { id: 'c16-001a', text: "バットはいつもの高さを通った。練習で見慣れた振りだった。\n佐々木先輩はそこで白線をまたいだ。" },
@@ -1152,7 +1152,7 @@ window.KIT_GAME = {
       next: 'what-her-face-means',
     },
     'what-her-face-means': {
-      title: '表情が意味を持つ',
+      title: '準決勝の前',
       lines: [
         { id: 'c17-001', text: "北陵戦のスコアを清書していて、\n試合の途中で美空監督が笑ったのを思い出した。" },
         { id: 'c17-002', text: "まだ負けていた。味方が1人、凡退して戻ってきたところだった。\n監督は膝の上で何か指を折っていて、\n最後の指を折ると、口元がほんの少し緩んだ。" },
@@ -1183,7 +1183,7 @@ window.KIT_GAME = {
       next: 'oyama-injury',
     },
     'oyama-injury': {
-      title: '大山の負傷',
+      title: '準決勝・清峰戦',
       lines: [
         { id: 'c18-pre-a', text: "準決勝までの数日、大山は全体練習が終わってからも走っていた。\n外野のポールから反対側のポールまで。\n俺が用具を倉庫へ運ぶあいだに、何度も目の前を横切った。" },
         { id: 'c18-pre-b', text: "試合の前日、俺が倉庫の鍵を閉めたときも、まだ走っていた。\n帰り支度を済ませた中田先輩が、グラウンドの出口で声を張った。" },
@@ -1241,7 +1241,7 @@ window.KIT_GAME = {
       next: 'ryusei-defeat',
     },
     'ryusei-defeat': {
-      title: '龍成との決戦、敗退',
+      title: '地方予選決勝・龍成戦',
       lines: [
         { id: 'c19-001', text: "決勝の朝。日和が貼った打順表に、大山の名前はなかった。\nライトの欄には昨日、代わりに入った先輩の名前があった。" },
         { id: 'c19-002', text: "試合前のノックで、その先輩は右中間の打球に回り込んだ。\n大山なら直接捕れたはずの球が、先輩の手前で跳ねた。\n先輩は無理に手を出さず、跳ねた球を拾って、振り返りざまに中継へ返した。\n走者がいたら、少なくとも余計な塁は与えない返球だった。" },
@@ -1280,7 +1280,7 @@ window.KIT_GAME = {
       next: 'tears-after-the-final',
     },
     'tears-after-the-final': {
-      title: '一人の涙、別々の意味',
+      title: '決勝のあと',
       lines: [
         { id: 'c20-001', text: "整列の声で、ようやく鉛筆を置いた。\n白線に並んだ鳳翔の選手は、帽子を取って頭を下げた。\n中田先輩だけが少し遅れて頭を上げた。\n帽子をかぶり直そうとして、結局、手に持ったまま列を離れた。" },
         { id: 'c20-002', text: "ベンチに戻ってきた先輩たちは、誰も荷物に手をつけなかった。\n中田先輩は腰掛けの前で膝に手を置いた。\n隣には、試合中ずっとヘルメットを用意していた控えの先輩が立っていた。" },
@@ -1312,7 +1312,7 @@ window.KIT_GAME = {
       next: 'blank-line',
     },
     'blank-line': {
-      title: '空いた一行',
+      title: '大会のあと',
       lines: [
         { id: 'cblank-001', text: "学校へ戻ると、先輩たちは使った道具を棚に戻して帰っていった。\n最後の1人が戸を引くまで、誰も次の試合の話をしなかった。" },
         { id: 'cblank-002', text: "日和が空のボトルを片づける横で、俺は机にスコアブックを開いた。\n9回裏の終わりまで、走者がどこまで進んだかも、\n誰が打ったかも書いてある。\n最後の打球を捕ったのがライトだということも、覚えていた。" },
@@ -1332,7 +1332,7 @@ window.KIT_GAME = {
       next: 'oyama-return',
     },
     'oyama-return': {
-      title: '大山の復帰',
+      title: '夏休みの終わり',
       lines: [
         { id: 'c21-001', text: "グラブを持ってグラウンドへ行くと、大山が外野のフェンス際にいた。\n片手で球を放り上げ、落ちてきたところを素手で取っていた。" },
         { id: 'c21-002', text: "こっちに気づくと、大山は右足から踏み出した。\nかばう様子もなく、土の上をまっすぐ歩いてくる。\n松葉杖は見当たらなかった。" },
@@ -1363,7 +1363,7 @@ window.KIT_GAME = {
       next: 'nakata-handover',
     },
     'nakata-handover': {
-      title: '世代交代',
+      title: '3年生の引退',
       lines: [
         { id: 'c22-001', text: "3年の先輩たちが、部室の棚から私物を引き上げに来た。\nいつもは奥まで詰まっている棚から、予備のスパイクや着替えが出ていく。\n中田先輩の場所には、名前を書いたテープと、分厚いファイルが1冊残った。" },
         { id: 'c22-002', text: "俺がファイルに手を伸ばすより先に、中田先輩が取った。\n持って帰るのかと思ったら、机に置いて開いた。" },
@@ -1390,7 +1390,7 @@ window.KIT_GAME = {
       next: 'gen-reads-the-records',
     },
     'gen-reads-the-records': {
-      title: '厳が語る娘の決意',
+      title: '秋の放課後',
       lines: [
         { id: 'c23-001', text: "秋になって、部室の窓を開けていると、練習が終わるころには寒くなった。\n俺が窓を閉めて振り返ると、机の端に重ねてあったファイルを、\n監督が上から1冊ずつ持ち上げていた。" },
         { id: 'c23-002', speaker: 'hirano', text: "引退した先輩たちからです。監督に読んでほしいって。" },
@@ -1420,7 +1420,7 @@ window.KIT_GAME = {
       next: 'tsuyoshi-sighting',
     },
     'tsuyoshi-sighting': {
-      title: '剛の目撃',
+      title: '休日の駅前',
       lines: [
         { id: 'c24-001', text: "休日、買い物を済ませて駅前の広場を歩いていると、\nベンチのそばに美空監督がいた。\n隣の男に声をかけながら、手に持っていた紙袋をベンチに置いた。" },
         { id: 'c24-002', text: "男は黒いスーツで、大きな箱を抱えていた。上着の肩が張っていた。\n俺が通りかかったとき、2人の話がすぐそばで聞こえた。" },
@@ -1448,7 +1448,7 @@ window.KIT_GAME = {
       ],
     },
     'tsuyoshi-tell': {
-      title: '剛の目撃',
+      title: '休日の駅前',
       lines: [
         { id: 'c24a-001', text: "紙袋を手に取ったところで、大山が俺の目の前まで突っ込んできた。\n思わずベンチに膝の裏が当たるまで後ずさった。\n先輩もすぐ横に来たが、俺より先に駅の入口を見た。" },
         { id: 'c24a-001a', speaker: 'hirano', text: "うわっ。ちょ、ちょっと、どこから来たの？" },
@@ -1464,7 +1464,7 @@ window.KIT_GAME = {
       next: 'tsuyoshi-end',
     },
     'tsuyoshi-return-bag': {
-      title: '剛の目撃',
+      title: '休日の駅前',
       lines: [
         { id: 'c24b-001', text: "紙袋をつかんで駅の入口まで走った。\n美空と剛は中に入る手前で、案内板を見ていた。\n2人に追いついたところで、後ろから来ていた足音が止まった。" },
         { id: 'c24b-002', speaker: 'hirano', text: "監督。これ、ベンチにありました。" },
@@ -1481,7 +1481,7 @@ window.KIT_GAME = {
       next: 'tsuyoshi-end',
     },
     'tsuyoshi-end': {
-      title: '剛の目撃',
+      title: '休日の駅前',
       lines: [
         { id: 'c24e-001', text: "駅の入口から、向こうの出口へ歩いていく2人の背中が見えた。\n美空が立ち止まって看板を探すたび、剛も箱と紙袋を抱えたまま足を止めた。" },
         { id: 'c24e-002', text: "隣では、大山がまだその背中を見ていた。" },
@@ -1489,7 +1489,7 @@ window.KIT_GAME = {
       next: 'parents-and-press',
     },
     'parents-and-press': {
-      title: '父親たちと取材',
+      title: '秋の練習試合のあと',
       lines: [
         { id: 'c25-001', text: "秋の練習試合が終わると、日和に頼まれて、\n俺は球場の記録係にスコアの写しを届けに行った。\n戻ってくる途中、スタンド下の通路で、美空監督が記者につかまっていた。" },
         { id: 'c25-002', text: "記者は取材を始める前に、\nちょうど通りかかった鳳翔の保護者にも話を聞いていた。" },
@@ -1573,7 +1573,7 @@ window.KIT_GAME = {
       next: 'tahara-and-komiya',
     },
     'tahara-and-komiya': {
-      title: '田原と小宮',
+      title: '新入生',
       lines: [
         { id: 'c26-001', text: "大山は、大柄な新入生の前で足を止めた。\n見上げるほどではないが、横に並ぶと、大山より肩幅があった。\n顔つきは穏やかで、急に前に立たれても、\nミットを拾ってからゆっくり顔を上げた。" },
         { id: 'c26-002', speaker: 'oyama', text: "それ、お前のか。俺の球、受けてみろよ。" },
@@ -1599,7 +1599,7 @@ window.KIT_GAME = {
       ],
     },
     'tahara-catching': {
-      title: '田原と小宮',
+      title: '新入生',
       lines: [
         { id: 'c26a-001', text: "俺がブルペンの横に着くと、大山の1球目が低く来た。\n先輩捕手でも受ければミットが下がるあたりだ。\n田原は手首を少し返しただけで捕り、その位置でミットを止めた。" },
         { id: 'c26a-002', speaker: 'oyama', text: "おっ。俺の球、いきなり捕れるとはな。" },
@@ -1620,7 +1620,7 @@ window.KIT_GAME = {
       next: 'rookies-teirei',
     },
     'komiya-fielding': {
-      title: '田原と小宮',
+      title: '新入生',
       lines: [
         { id: 'c26b-001', text: "小宮がノック用の球を拾い集めていたので、\n俺は空いたカゴを持ってそばへ行った。\n内野では、大山がバットを手に取ったところだった。" },
         { id: 'c26b-002', speaker: 'komiya', text: "大山先輩、1本お願いしてもいいですか。思いきり打ってください。" },
@@ -1636,7 +1636,7 @@ window.KIT_GAME = {
       next: 'rookies-teirei',
     },
     'rookies-teirei': {
-      title: '田原と小宮',
+      title: '帝嶺との練習試合',
       lines: [
         { id: 'c26e-001-p1', text: "5月。帝嶺学院との練習試合を翌日に控えた日の、練習のあと。\nベンチの端で、日和がタブレットの画面を送っては戻していた。" },
         { id: 'c26e-001-p2', speaker: 'hiyori', text: "帝嶺、去年の春にうちとやったときの映像しかないの。\n秋の試合がどこにも見つからなくて。" },
@@ -1683,7 +1683,7 @@ window.KIT_GAME = {
       next: 'finish-it-this-year',
     },
     'finish-it-this-year': {
-      title: '今年こそ終わらせる',
+      title: '夏の大会前',
       lines: [
         { id: 'c27-001', text: "夏の大会が近づくと、練習の終わりに、\n走者を置いて1打席ずつ勝負するようになった。\n今日は大山が投げ、小宮がショートに入った。\n俺はベンチの前で、走者役を待ちながら見ていた。" },
         { id: 'c27-002', text: "1塁にいた先輩がスタートを切った。\n打者が振り遅れて、球が田原のミットに入った。\n田原は立ち上がる勢いのまま2塁へ投げた。" },
@@ -1723,7 +1723,7 @@ window.KIT_GAME = {
       next: 'nohara-reanalysis',
     },
     'nohara-reanalysis': {
-      title: '野原の再分析',
+      title: '龍成の部室',
       lines: [
         { id: 'c28-001', text: "龍成の部室では、窓の外が暗くなっても、テレビの明かりがついていた。\n野原はリモコンを手に、去年の決勝を見返していた。\n画面には、まだ2対2の掲示板が映っている。" },
         { id: 'c28-002', text: "鳳翔の内野が前へ出たところで映像を止めた。\n机の上にあった古いノートを開く。\n同じように内野が前へ出た場面に、日付が2つ書いてあった。\nどちらも厳がまだ鳳翔の監督だった年だ。" },
@@ -1885,7 +1885,7 @@ window.KIT_GAME = {
       next: 'ryusei-summer',
     },
     'ryusei-summer': {
-      title: '龍成の夏',
+      title: '決勝のあと',
       lines: [
         { id: 'c29k-001', text: "整列が終わっても、大山は打席の土を見ていた。\n美空はベンチで鞄を開け、\n求人の紙が見えると、その上から予約控えをかぶせた。" },
         { id: 'c29k-002', speaker: 'misora', text: "全然終わらないよ……早く終わらせたい……。" },
@@ -1916,7 +1916,7 @@ window.KIT_GAME = {
       next: 'national-opponents',
     },
     'national-opponents': {
-      title: '全国の相手',
+      title: '甲子園・1回戦',
       lines: [
         { id: 'c30-001', text: "甲子園のベンチから見上げると、外野席のいちばん上まで人がいた。\n日和に「平野くん、打順表」と言われて、\n俺は手に持っていた紙をようやく渡した。" },
         { id: 'c30-001-p1', text: "試合前のノックが終わり、選手がベンチの前に戻ってきた。\n日和は星浜の打順表をベンチの壁に貼り、上から指でなぞった。" },
@@ -1979,7 +1979,7 @@ window.KIT_GAME = {
       next: 'konan-press',
     },
     'konan-press': {
-      title: '取材と準備',
+      title: '甲子園・2回戦',
       lines: [
         { id: 'c31a-001', text: "1回戦の翌日、宿の食堂を出ると、廊下の長椅子に記者が2人座っていた。\n俺が通ると、先に立った記者が「平野くんだね」と手帳を開いた。" },
         { id: 'c31a-002', speaker: 'reporter', text: "昨日は最後まで、みんな監督のほうを見てたね。\n普段からよく声を掛けてもらうの？" },
@@ -1998,7 +1998,7 @@ window.KIT_GAME = {
       ],
     },
     'konan-prepared': {
-      title: '取材と準備',
+      title: '甲子園・2回戦',
       lines: [
         { id: 'c31b-001', text: "俺は試合の記録について答え、\n普段の練習については日和に代わってもらった。\nそのあいだに、食堂の端で映像を見直した。" },
         { id: 'c31b-002', text: "1本目は、ライトの前で高く跳ねた打球だった。\nライトは跳ね上がりに合わせて前へ出て、\n足を止めずに捕り、その足で投げた。\n返球は途中の野手を越えて、捕手まで届いた。" },
@@ -2008,14 +2008,14 @@ window.KIT_GAME = {
       next: 'konan-coach-brief',
     },
     'konan-unprepared': {
-      title: '取材と準備',
+      title: '甲子園・2回戦',
       lines: [
         { id: 'c31c-001', text: "俺は日和に「映像はあとで見せて」と言って、\n廊下に残り、2人の質問に答えた。\n去年の決勝のことまで聞かれて、\n食堂に戻ったときには、次のミーティングが始まっていた。" },
       ],
       next: 'konan-recovery-choice',
     },
     'konan-recovery-choice': {
-      title: '取材と準備',
+      title: '甲子園・2回戦',
       lines: [
         { id: 'c31d-001', text: "試合当日。スタンド下の通路で、面会を申し込んでいた卒業生が待っていた。\n控えの選手を呼びに行こうとしたところで、\n外からボールがミットに収まる音が続けて聞こえた。\n港南工業の外野手が、ホームへの返球を練習している。" },
         { id: 'c31d-002', speaker: 'hiyori', text: "面会なら私が案内できるよ。外、見てくる？" },
@@ -2026,7 +2026,7 @@ window.KIT_GAME = {
       ],
     },
     'konan-recovered': {
-      title: '取材と準備',
+      title: '甲子園・2回戦',
       lines: [
         { id: 'c31e-001', text: "日和に面会を頼み、グラウンドへ出た。\nノッカーは、ライトの前でわざと高く跳ねる打球を打っていた。\nライトは跳ね上がりに合わせて前へ出て、足を止めずに捕り、\nそのままホームへ投げた。" },
         { id: 'c31e-002', text: "捕手はほとんど動かなかった。\n送球が胸の高さに届くまで、俺はライトのいた場所から目を離せなかった。" },
@@ -2034,14 +2034,14 @@ window.KIT_GAME = {
       next: 'konan-coach-brief',
     },
     'konan-unrecovered': {
-      title: '取材と準備',
+      title: '甲子園・2回戦',
       lines: [
         { id: 'c31f-001', text: "俺は卒業生を面会場所まで案内し、選手を連れて戻った。\nグラウンドへ出たときには、\n港南工業の外野手はもうベンチに引き揚げていた。" },
       ],
       next: 'konan-ninth',
     },
     'konan-coach-brief': {
-      title: '取材と準備',
+      title: '甲子園・2回戦',
       lines: [
         { id: 'c31g-001', text: "試合が始まる前に、3塁コーチを務める先輩を呼び止めた。" },
         { id: 'c31g-002', speaker: 'hirano', text: "港南のライト、肩はミーティングで見たとおりです。\nそれに、高く跳ねた球でも足を止めません。\n跳ね上がりに合わせて捕って、その足で投げてきます。" },
@@ -2050,7 +2050,7 @@ window.KIT_GAME = {
       next: 'konan-ninth',
     },
     'konan-ninth': {
-      title: '取材と準備',
+      title: '甲子園・2回戦',
       lines: [
         { id: 'c31h-001', text: "港南工業は、鳳翔に走者を出しても長打を許さなかった。\n6回の犠牲フライで1点は取れたが、9回裏に入っても1対2だった。" },
         { id: 'c31h-001-p1', text: "試合前のミーティングで、日和は港南のライトの映像を全員に見せていた。\n3塁コーチの先輩も、鳳翔の打者が右へ打つたびに、\nまずライトの足を見ていた。" },
@@ -2060,7 +2060,7 @@ window.KIT_GAME = {
       next: (f) => (f.konanPrep || f.konanRecovery) ? 'konan-win' : 'konan-loss',
     },
     'konan-win': {
-      title: '取材と準備',
+      title: '甲子園・2回戦',
       lines: [
         { id: 'c31i-001', text: "3塁コーチが両手を上げた。走者はベースを踏んだところで止まった。" },
         { id: 'c31i-002', text: "返球は途中の野手を越えて捕手に届いた。\n走者がホームへ向かっていたら、まだ線の途中だったと思う。" },
@@ -2073,7 +2073,7 @@ window.KIT_GAME = {
       next: 'aotake-round-three',
     },
     'konan-loss': {
-      title: '取材と準備',
+      title: '甲子園・2回戦',
       lines: [
         { id: 'c31j-001', text: "白球が跳ね上がったのを見て、3塁コーチの先輩は腕を回した。\n走者は3塁を蹴ってホームへ向かった。" },
         { id: 'c31j-002', text: "返球は途中の野手を越え、捕手の胸に届いた。\n捕手は球を受け、滑り込んでくる走者の腕にグラブを当てた。" },
@@ -2100,7 +2100,7 @@ window.KIT_GAME = {
       ],
     },
     'aotake-round-three': {
-      title: '連戦と準決勝',
+      title: '甲子園・3回戦から準決勝',
       lines: [
         { id: 'c32a-001', text: "3回戦の5回裏。\n南陵学園に1点を先に取られたまま、鳳翔は満塁で大山を迎えた。\n相手の捕手はベンチを見てから、外寄りに腰を落とした。\n前の打席では、大山に振らせる球をほとんど投げなかった。" },
         { id: 'c32a-002', text: "今度は歩かせれば同点になる。\n投手は外の端でストライクを取ろうとした。球が少し内に入った。\n大山の打球が左中間の芝を転がるあいだに、\n1塁にいた先輩までホームに帰ってきた。" },
@@ -2110,7 +2110,7 @@ window.KIT_GAME = {
       next: 'aotake-quarterfinal',
     },
     'aotake-quarterfinal': {
-      title: '連戦と準決勝',
+      title: '甲子園・3回戦から準決勝',
       lines: [
         { id: 'c32b-001', text: "準々決勝では、先輩投手が先発し、3年の先輩がマスクをかぶった。\n田原がベンチで見ている前で、\n先輩捕手は低い変化球を何度も土の上で止めた。\n7回まで、西都の得点は2点だった。" },
         { id: 'c32b-002', text: "8回裏、2対2。2アウトから先輩捕手に打順が回った。\n初球をセンター前に打ち返すと、\n3塁走者に続いて、2塁走者もホームへ走った。" },
@@ -2127,7 +2127,7 @@ window.KIT_GAME = {
       ],
     },
     'aotake-prepared': {
-      title: '連戦と準決勝',
+      title: '甲子園・3回戦から準決勝',
       lines: [
         { id: 'c32c-001', text: "南陵戦の映像を終盤から見直した。\n直球が高かったところを控え、同じ打者の序盤の打席と並べた。\n打たれていない球にも、構えより上へ来た直球があった。" },
         { id: 'c32c-002', speaker: 'hirano', text: "次もこうなったら、打たれる前に分かるかも。" },
@@ -2136,14 +2136,14 @@ window.KIT_GAME = {
       next: 'aotake-game',
     },
     'aotake-unprepared': {
-      title: '連戦と準決勝',
+      title: '甲子園・3回戦から準決勝',
       lines: [
         { id: 'c32d-001', text: "青岳の打順表を取った。\n打席の左右と、走者がいるときにバントをした打者を整理し、\n守備の確認に来た先輩たちに渡した。\n南陵戦の映像は、日和が閉じてくれた。" },
       ],
       next: 'aotake-game',
     },
     'aotake-game': {
-      title: '連戦と準決勝',
+      title: '甲子園・3回戦から準決勝',
       lines: [
         { id: 'c32e-001', text: "準決勝。大山は初回、青岳の先頭打者を真っすぐで三振に取った。\n打者のバットは球がミットに入ってから回った。" },
         { id: 'c32e-001-p1', text: "その最後の真っすぐのとき、青岳の応援席で続いていた太鼓が、\n大山が足を上げたところで一瞬だけ途切れた。\nミットが鳴ってから、内野席のほうで遅れてどよめきが起きた。" },
@@ -2173,7 +2173,7 @@ window.KIT_GAME = {
       next: (f) => f.aotakePrep ? 'aotake-battery-brief' : 'aotake-recovery-choice',
     },
     'aotake-recovery-choice': {
-      title: '連戦と準決勝',
+      title: '甲子園・3回戦から準決勝',
       lines: [
         { id: 'c32f-001', text: "田原がマスクを外して、俺のそばに座った。\nグラウンドでは青岳の選手が守備についていた。" },
         { id: 'c32f-002', text: "俺は7回のページを開いた。ミットが何度か上へ動いた気がする。\n田原に聞くなら、次の攻撃が始まるまでだ。\n隣では先輩が、残りの打順を知りたがっていた。" },
@@ -2184,7 +2184,7 @@ window.KIT_GAME = {
       ],
     },
     'aotake-recovered': {
-      title: '連戦と準決勝',
+      title: '甲子園・3回戦から準決勝',
       lines: [
         { id: 'c32g-001', speaker: 'hirano', text: "最後の打者のとき、ミットが上がってたよね。構えを変えた？" },
         { id: 'c32g-002', speaker: 'tahara', text: "構えたとこは同じです。真っすぐだけ、手が上へ持っていかれる感じでした。" },
@@ -2193,7 +2193,7 @@ window.KIT_GAME = {
       next: 'aotake-battery-brief',
     },
     'aotake-unrecovered': {
-      title: '連戦と準決勝',
+      title: '甲子園・3回戦から準決勝',
       lines: [
         { id: 'c32h-001', text: "俺は残りの打順を開いて、先輩に見せた。\n次の打者が呼ばれ、田原は水を飲み終えてベンチの奥へ移った。\nミットの位置を聞かないまま、鳳翔の7回裏が始まった。" },
         { id: 'c32h-002', text: "7回裏の攻撃が始まると、ベンチの奥から大山と田原の声が聞こえた。" },
@@ -2205,7 +2205,7 @@ window.KIT_GAME = {
       next: 'aotake-eighth',
     },
     'aotake-battery-brief': {
-      title: '連戦と準決勝',
+      title: '甲子園・3回戦から準決勝',
       lines: [
         { id: 'c32i-001', text: "7回裏が終わって守備へ出る前に、俺は大山と田原を呼び止めた。" },
         { id: 'c32i-002', speaker: 'hirano', text: "7回、真っすぐだけ高くなってる。低く構えても、胸の辺りまで来てた。" },
@@ -2219,7 +2219,7 @@ window.KIT_GAME = {
       next: 'aotake-eighth',
     },
     'aotake-eighth': {
-      title: '連戦と準決勝',
+      title: '甲子園・3回戦から準決勝',
       lines: [
         { id: 'c32j-001', text: "8回表。青岳は2本の安打で1・3塁とした。アウトは2つ。\n3塁の走者が帰れば、青岳が勝ち越す。" },
         { id: 'c32j-002', text: "打者が右打席に入った。\n俺は膝の上のスコアブックを開いたまま、田原がどこに構えるかを見た。" },
@@ -2227,7 +2227,7 @@ window.KIT_GAME = {
       next: (f) => (f.aotakePrep || f.aotakeRecovery) ? 'aotake-win' : 'aotake-loss',
     },
     'aotake-win': {
-      title: '連戦と準決勝',
+      title: '甲子園・3回戦から準決勝',
       lines: [
         { id: 'c32k-001', text: "田原が外寄りの低いところへミットを出した。大山が投げた。\n真っすぐより遅い球が、打者の手元で沈んだ。" },
         { id: 'c32k-002', text: "打球が地面をたたいた。小宮が前に出て捕り、1塁へ投げた。\n3塁走者はホームまで走ってきたが、先に1塁でアウトが取れた。" },
@@ -2238,7 +2238,7 @@ window.KIT_GAME = {
       next: 'teirei-final',
     },
     'aotake-loss': {
-      title: '連戦と準決勝',
+      title: '甲子園・3回戦から準決勝',
       lines: [
         { id: 'c32l-001', text: "田原が低く構えた。\n大山の真っすぐは、ミットの上を通って打者の腰の高さへ来た。" },
         { id: 'c32l-002', text: "打球は1塁手と2塁手の間を抜けた。3塁走者がホームを踏んで、2対3。" },
@@ -2248,7 +2248,7 @@ window.KIT_GAME = {
       next: 'aotake-no-tomorrow',
     },
     'aotake-no-tomorrow': {
-      title: '明日のない球場',
+      title: '決勝の日のスタンド',
       lines: [
         { id: 'c32m-001', text: "決勝の日、俺たちはスタンドの階段を上がった。\nいつもは通り過ぎるだけの売店の前で止まり、\n日和が取っておいてくれた席を探した。" },
         { id: 'c32m-002', text: "選手の名前が放送で流れた。俺は反射的に膝の上を見た。\n今日は、スコアブックを持ってきていなかった。" },
@@ -2419,7 +2419,7 @@ window.KIT_GAME = {
       next: 'teirei-champion-shinjo',
     },
     'teirei-champion-shinjo': {
-      title: '優勝したのは、彼だった',
+      title: '表彰のあと',
       lines: [
         { id: 'c33l-001', text: "表彰が終わったあと、スタンド下の通路で新庄が美空に声をかけた。\n優勝旗を運ぶ帝嶺の選手たちが、少し離れたところで待っていた。" },
         { id: 'c33l-002', speaker: 'shinjo', text: "神条監督。今日の最後の打席、見ていただけましたか。" },
@@ -2433,7 +2433,7 @@ window.KIT_GAME = {
       ],
     },
     'last-out': {
-      title: '最後のアウト',
+      title: '帝嶺学院との決勝',
       lines: [
         { id: 'clastout-001', text: "伸びきった1塁手のミットが閉じた。\n新庄はベースを駆け抜け、2歩目で肩越しに塁審を見た。" },
         { id: 'clastout-002', text: "俺も塁審を見ていた。\nボールがミットに入る音は、スタンドの声にかき消されていた。\n隣の日和が何か言った。口が動いたのは見えたが、聞き取れなかった。" },
@@ -2445,7 +2445,7 @@ window.KIT_GAME = {
       next: 'first-koshien-title',
     },
     'first-koshien-title': {
-      title: '甲子園初優勝',
+      title: '決勝のあと',
       lines: [
         { id: 'c34-001', text: "大山はマウンドを降りかけて、足を止めた。まだ1塁を見ていた。\n田原がマスクを外して走ってきて、大山の肩を両手でつかんだ。" },
         { id: 'c34-002', speaker: 'tahara', text: "大山先輩、勝ちましたよ。" },
@@ -2467,7 +2467,7 @@ window.KIT_GAME = {
       next: 'public-proposal',
     },
     'public-proposal': {
-      title: '公開求婚',
+      title: '優勝インタビュー',
       lines: [
         { id: 'c35-001', text: "歓声がようやく落ち着いてきたころ、係の人が大山をベンチ前へ呼んだ。\nマイクを持ったインタビュアーの後ろに、テレビカメラが1台ついてきた。" },
         { id: 'c35-002', text: "俺はスコアブックを抱えて、日和とベンチの出口に立った。\n監督はその少し先で、インタビューが終わるのを待っていた。" },
@@ -2494,7 +2494,7 @@ window.KIT_GAME = {
       next: 'real-promise',
     },
     'real-promise': {
-      title: '本当の約束',
+      title: '優勝インタビュー',
       lines: [
         { id: 'c36-001', text: "監督はマイクを口元まで持ち上げた。大山は、もう一歩そっちへ出た。" },
         { id: 'c36-002', speaker: 'misora', text: "やったー！　私、今日で監督辞めまーす！　引き籠れるー！" },
