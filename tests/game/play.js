@@ -81,7 +81,9 @@ const fits = (f) => f.noHScroll && f.dialogueInside && f.proseInside && f.speake
 const advance = async (page) => {
   await page.waitForFunction(() => !window.GAME_REVEAL || GAME_REVEAL.phase !== 'waiting', null, { timeout: 10000 }).catch(() => {});
   if (await page.evaluate(() => !!window.GAME_REVEAL && GAME_REVEAL.phase === 'hidden')) await page.evaluate(() => KIT.next());
-  return page.click('.kit-dialogue');
+  // 選択待ちの本文枠は押せない表示（aria-disabled）。押しても何も起きないことを確かめる試験もあるので、そのまま押す
+  const waiting = await page.evaluate(() => !!(window.KIT && KIT.s.choicesVisible));
+  return page.click('.kit-dialogue', waiting ? { force: true } : {});
 };
 const clickText = (page, name) => page.getByRole('button', { name, exact: true }).click();
 const waitFull = (page, text) => page.waitForFunction((t) => document.querySelector('.kit-prose').textContent === t, text, { timeout: 8000 });
@@ -1553,7 +1555,8 @@ async function stageSwitching(browser, viewport) {
   };
   await goTo('c01-020');
   await page.evaluate(() => { window.__rec.bad = []; window.__rec.applied = []; });
-  for (let i = 0; i < 40; i++) await page.click('.kit-dialogue', { delay: 0 });
+  // 途中で選択待ちになると本文枠は押せない表示（aria-disabled）になるが、連打する利用者と同じく押し続ける（進みすぎないことを確かめる）
+  for (let i = 0; i < 40; i++) await page.click('.kit-dialogue', { delay: 0, force: true });
   await settled(page);
   await runOrder('高速送り（40回）');
   // 既読SKIP：今読んだ区間をもう一度、既読SKIP で送る
@@ -2516,6 +2519,202 @@ async function hiyoriOutfitFlow(browser, viewport) {
   await ctx.close();
 }
 
+// 操作の状態表示と誤操作の防止（docs/ui-frame.md、game-ui.js）。全15か所の選択画面を実データから列挙し、各画面サイズで
+// 選択肢の表示 → 確定 → 本文への復帰を実際に入力して確かめる。見た目の数値だけでなく、案内と入力の結果、表示と内部状態の一致を確かめる。
+async function uiStateFlow(browser, viewport) {
+  const size = viewport.width + '×' + viewport.height;
+  const ctx = await browser.newContext({ viewport });
+  const page = await openGame(ctx, { speedZero: true });
+  await clickText(page, 'はじめから');
+  await settled(page);
+  const choicePoints = await page.evaluate(() => Object.entries(KIT_GAME.scenes).filter(([, s]) => s.choices).map(([k, s]) => ({ key: k, last: s.lines.at(-1).id, choices: s.choices.map((c) => ({ text: c.text, to: c.to })) })));
+  const ui = () => page.evaluate(() => {
+    const R = (e) => { const r = e.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom, w: r.width, h: r.height }; };
+    const auto = document.querySelector('.kit-bar-buttons').children[0], skip = document.querySelector('.kit-bar-buttons').children[1];
+    const choices = [...document.querySelectorAll('.kit-choice')];
+    return { line: KIT.s.lineId, waiting: KIT.s.choicesVisible, uiWaiting: GAME_UI.waiting, next: document.querySelector('.kit-next').textContent, label: document.querySelector('.kit-dialogue').getAttribute('aria-label'),
+      autoDisabled: auto.disabled, skipDisabled: skip.disabled, autoPressed: auto.getAttribute('aria-pressed'), skipPressed: skip.getAttribute('aria-pressed'), auto_on: KIT.s.auto_on, skip_on: KIT.s.skip_on,
+      otherEnabled: [...document.querySelectorAll('.kit-bar-buttons > *')].slice(2).every((b) => !b.disabled),
+      active: document.activeElement === document.body ? 'BODY' : (document.activeElement.className || document.activeElement.tagName),
+      choices: choices.map((c) => ({ text: c.textContent, ...R(c), clip: c.scrollWidth > c.clientWidth + 1 || c.scrollHeight > c.clientHeight + 1, style: ['backgroundColor', 'borderTopColor', 'borderTopWidth', 'color', 'outlineStyle'].map((k) => getComputedStyle(c)[k]).join('|') })),
+      box: choices.length ? R(document.querySelector('.kit-choices')) : null, dialogue: R(document.querySelector('.kit-dialogue')), scene: R(document.querySelector('.kit-scene')), bar: R(document.querySelector('.kit-bar')),
+      vw: innerWidth, vh: innerHeight, hscroll: document.documentElement.scrollWidth > innerWidth };
+  });
+  const showChoices = async (last) => {
+    await page.evaluate((id) => KIT.goLine(id, { jump: true }), last);
+    await settled(page);
+    await advance(page);
+    await page.waitForFunction(() => KIT.s.choicesVisible, null, { timeout: 5000 }).catch(() => {});
+  };
+  section('選択画面（全' + choicePoints.length + 'か所、' + size + '）');
+  check('選択画面は実データで15か所', choicePoints.length === 15, String(choicePoints.length));
+  const bad = [];
+  let i = 0;
+  for (const cp of choicePoints) {
+    await showChoices(cp.last);
+    const u = await ui();
+    const problems = [];
+    if (!u.waiting || !u.uiWaiting) problems.push('選択待ちでない');
+    if (u.next !== '選択肢を選んでください' || !/選択肢を選んでください/.test(u.label)) problems.push('案内 ' + u.next + ' / ' + u.label);
+    if (!u.autoDisabled || !u.skipDisabled || !u.otherEnabled) problems.push('操作ボタンの状態');
+    if (u.choices.map((c) => c.text).join('|') !== cp.choices.map((c) => c.text).join('|')) problems.push('文言・順序');
+    if (u.choices.some((c) => c.clip)) problems.push('文字の欠け');
+    if (new Set(u.choices.map((c) => c.style)).size !== 1) problems.push('選択肢の見た目に差 ' + u.choices.map((c) => c.style).join(' / '));
+    if (u.choices.some((c) => c.style.includes('rgb(232, 199, 122)'))) problems.push('通常時の金色の枠線');
+    if (!u.box || u.box.t < 0 || u.box.l < 0 || u.box.r > u.vw || u.box.b > u.scene.t - 4) problems.push('選択肢が画面外か、場面名・本文枠に重なる ' + JSON.stringify(u.box));
+    if (u.hscroll) problems.push('横スクロール');
+    // 選択待ちに本文枠を押しても進まず、選択も確定しない
+    await page.mouse.click(u.dialogue.l + u.dialogue.w / 2, u.dialogue.t + u.dialogue.h / 2);
+    await page.mouse.click(u.dialogue.l + u.dialogue.w / 2, u.dialogue.t + u.dialogue.h / 2);
+    const after = await ui();
+    if (after.line !== cp.last || !after.waiting) problems.push('本文枠の連打で進んだ ' + after.line);
+    // 選択肢を確定（交互に1つ目・2つ目）→ 選んだ先の最初の行で、案内と操作ボタンが戻る
+    const pick = i % 2;
+    await page.locator('.kit-choice').nth(pick).click();
+    await settled(page);
+    const back = await ui();
+    const firstOf = await page.evaluate((to) => KIT_GAME.scenes[to].lines[0].id, cp.choices[pick].to);
+    if (back.line !== firstOf || back.waiting || back.uiWaiting) problems.push('確定後の行 ' + back.line + '（期待 ' + firstOf + '）');
+    if (back.next !== 'タップで進む ▾' || back.label !== '文章を進める' || back.autoDisabled || back.skipDisabled) problems.push('確定後に案内・操作ボタンが戻らない');
+    if (problems.length) bad.push(cp.key + '：' + problems.join('、'));
+    i++;
+  }
+  check('全15か所：選択待ちの案内・操作ボタン・文言と順序・欠け・同じ見た目（金色の枠なし）・画面内で本文枠に重ならない・本文枠の連打で進まない・確定後に戻る', bad.length === 0, bad.slice(0, 3).join(' / '));
+  // 長い選択肢（「面会の案内を日和に任せ、外野の送球を見る」）
+  await showChoices('c31d-002');
+  let u = await ui();
+  const long = u.choices.find((c) => c.text === '面会の案内を日和に任せ、外野の送球を見る');
+  check('長い選択肢「面会の案内を日和に任せ、外野の送球を見る」も欠けずに画面内で、場面名・本文枠・操作ボタンに重ならない', long && !long.clip && long.l >= 0 && long.r <= u.vw && long.t >= 0 && long.b <= u.scene.t - 4, JSON.stringify(long));
+  await snap(page, 'ui-choices-' + viewport.width);
+  // 通常・ホバー・押下・キーボードのフォーカスを区別する（寸法は変えない）
+  const cstyle = (n) => page.evaluate((n) => { const c = document.querySelectorAll('.kit-choice')[n]; const cs = getComputedStyle(c); const r = c.getBoundingClientRect(); return { bg: cs.backgroundColor, border: cs.borderTopColor, outline: cs.outlineStyle + ' ' + cs.outlineColor, rect: [r.left, r.top, r.width, r.height].map(Math.round).join(',') }; }, n);
+  const normal = await cstyle(0);
+  const b0 = await page.locator('.kit-choice').nth(0).boundingBox();
+  await page.mouse.move(b0.x + 10, b0.y + 10);
+  const hover = await cstyle(0);
+  await page.mouse.down();
+  const press = await cstyle(0);
+  await page.mouse.move(2, 2); await page.mouse.up();
+  check('選択肢：通常・ホバー・押下の見た目を区別し、寸法は変わらない', normal.bg !== hover.bg && hover.bg !== press.bg && normal.rect === hover.rect && hover.rect === press.rect, JSON.stringify({ normal, hover, press }));
+  check('選択肢を押したまま外へ離すと確定しない（選択待ちのまま）', (await ui()).waiting && (await ui()).line === 'c31d-002');
+  // キーボード：本文枠で Space → 選択肢 → 最初の選択肢へフォーカス（その Space では確定しない）→ Tab → Enter で確定
+  await page.evaluate(() => KIT.goLine('c31d-002', { jump: true }));
+  await settled(page);
+  await page.focus('.kit-dialogue');
+  await page.keyboard.press('Space');
+  await page.waitForFunction(() => KIT.s.choicesVisible, null, { timeout: 5000 }).catch(() => {});
+  await page.waitForTimeout(80);
+  u = await ui();
+  const focusRing = await page.evaluate(() => { const a = document.activeElement; return a.classList.contains('kit-choice') && a.matches(':focus-visible') && getComputedStyle(a).outlineStyle !== 'none'; });
+  check('キーボードで選択肢を出すと最初の選択肢にフォーカスが移り、フォーカスの枠が見える（その入力では確定しない）', u.waiting && u.line === 'c31d-002' && focusRing, JSON.stringify({ active: u.active, waiting: u.waiting }));
+  await snap(page, 'ui-choices-focus-' + viewport.width);
+  await page.keyboard.press('Tab');
+  const second = await page.evaluate(() => document.activeElement.textContent);
+  await page.keyboard.press('Enter');
+  await settled(page);
+  u = await ui();
+  check('Tab で2つ目の選択肢へ移り、Enter で確定できる（「' + second + '」）', second === '面会を最後まで案内する' && u.line === 'c31f-001' && !u.waiting, JSON.stringify({ second, line: u.line }));
+  // 選択待ちで AUTO・既読SKIP を押しても作動しない。セーブは開け、閉じるとフォーカスが戻る
+  await showChoices('c31d-002');
+  await page.locator('.kit-bar-buttons > *').nth(1).click({ force: true }).catch(() => {});
+  await page.locator('.kit-bar-buttons > *').nth(0).click({ force: true }).catch(() => {});
+  await page.waitForTimeout(300);
+  u = await ui();
+  check('選択待ちに AUTO・既読SKIP を押しても作動せず、送りも選択も起きない', !u.auto_on && !u.skip_on && u.waiting && u.line === 'c31d-002' && u.autoPressed === 'false' && u.skipPressed === 'false', JSON.stringify(u));
+  await clickText(page, 'セーブ');
+  check('選択待ちでもセーブは開ける', await page.evaluate(() => document.querySelector('.kit-modal').open));
+  await clickText(page, '閉じる');
+  u = await ui();
+  check('セーブを閉じると、選択待ちの表示と内部状態がそのまま（フォーカスはセーブのボタンへ戻る）', u.waiting && u.uiWaiting && u.next === '選択肢を選んでください' && u.active.includes('kit-btn'), JSON.stringify({ active: u.active, waiting: u.waiting }));
+  await page.keyboard.press('Enter');
+  check('操作ボタンにフォーカスがあるとき、Enter はそのボタンを押す（本文を送らない）', await page.evaluate(() => document.querySelector('.kit-modal').open) && (await ui()).line === 'c31d-002');
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(100);
+  // 画面回転：選択待ちのまま縦向き → 横向きに戻すと、選択待ちの表示と内部状態が一致
+  await page.setViewportSize({ width: viewport.height, height: viewport.width });
+  await page.waitForTimeout(150);
+  check('縦向きにすると回転の案内が出る', await page.evaluate(() => !document.querySelector('.kit-rotate').hidden));
+  await page.setViewportSize(viewport);
+  await page.waitForTimeout(150);
+  u = await ui();
+  check('横向きに戻すと、選択待ちの表示（案内・押せないボタン）と内部状態が一致したまま', u.waiting && u.uiWaiting && u.autoDisabled && u.skipDisabled && u.next === '選択肢を選んでください' && !(await page.evaluate(() => KIT.s.rotated)), JSON.stringify(u));
+  // 保存から再開：選択肢の直前の行に戻り、案内は通常。送ると選択待ちになる
+  await resumeHere(page);
+  u = await ui();
+  check('選択待ちで保存して再開すると、最後の行から通常の案内で始まり、AUTO・既読SKIP は押せる', u.line === 'c31d-002' && !u.waiting && u.next === 'タップで進む ▾' && !u.autoDisabled && !u.skipDisabled, JSON.stringify(u));
+  await advance(page);
+  await page.waitForFunction(() => KIT.s.choicesVisible, null, { timeout: 5000 }).catch(() => {});
+  check('再開後に送ると、選択待ちの表示になる', (await ui()).uiWaiting && (await ui()).autoDisabled);
+  // タイトルへ移ると戻る
+  await clickText(page, 'タイトル');
+  await page.waitForFunction(() => KIT.s.screen === 'title');
+  u = await ui();
+  check('選択待ちからタイトルへ移ると、選択待ちの表示を残さない', !u.uiWaiting && !u.autoDisabled && u.next === 'タップで進む ▾', JSON.stringify(u));
+  await clickText(page, 'つづきから');
+  await page.waitForFunction(() => KIT.s.screen === 'play');
+  await settled(page);
+  // 通知：「つづきから再開しました。」が本文枠・操作ボタンに重ならず、画面内に出る
+  const toast = await page.evaluate(() => { const t = document.querySelector('.kit-toast').getBoundingClientRect(); const ov = (a, b) => !(a.right <= b.left || a.left >= b.right || a.bottom <= b.top || a.top >= b.bottom);
+    return { shown: document.querySelector('.kit-toast').classList.contains('show'), inside: t.left >= 0 && t.right <= innerWidth && t.top >= 0, overlap: [document.querySelector('.kit-dialogue'), ...document.querySelectorAll('.kit-bar .kit-btn, .kit-bar .kit-sound')].some((e) => ov(t, e.getBoundingClientRect())) }; });
+  check('通知（つづきから再開しました。）は画面内に出て、本文枠・操作ボタンに重ならない', toast.shown && toast.inside && !toast.overlap, JSON.stringify(toast));
+  // AUTO・既読SKIP：作動中は色に加えて下地と下辺の線で示し、選択肢で止まると見た目も停止に戻る
+  await page.evaluate(() => KIT.goLine('c29a-001', { jump: true }));
+  for (let k = 0; k < 40 && (await page.evaluate(() => KIT.s.lineId)) !== 'c29a-003'; k++) await advance(page);
+  await page.evaluate(() => KIT.goLine('c29a-001', { jump: true }));
+  await settled(page);
+  const skipBtn = page.locator('.kit-bar-buttons > *').nth(1);
+  const bstyle = () => skipBtn.evaluate((b) => { const cs = getComputedStyle(b); return { bg: cs.backgroundColor, shadow: cs.boxShadow, color: cs.color, pressed: b.getAttribute('aria-pressed'), disabled: b.disabled, opacity: cs.opacity }; });
+  const stopped = await bstyle();
+  await skipBtn.click();
+  const running = await bstyle();
+  check('既読SKIP の作動中は aria-pressed="true" で、下地と下辺の線（色以外の手掛かり）が停止中と違う', running.pressed === 'true' && running.shadow !== stopped.shadow && running.bg !== stopped.bg, JSON.stringify({ stopped, running }));
+  await page.waitForFunction(() => KIT.s.choicesVisible, null, { timeout: 15000 }).catch(() => {});
+  await page.waitForTimeout(100);
+  const halted = await bstyle();
+  u = await ui();
+  check('既読SKIP が選択肢で止まると、内部状態・aria-pressed・見た目がすべて停止（押せない状態）で、フォーカスもボタンに残らない', !u.skip_on && halted.pressed === 'false' && halted.shadow === stopped.shadow && halted.disabled && u.active === 'BODY', JSON.stringify({ halted, active: u.active }));
+  await snap(page, 'ui-wait-buttons-' + viewport.width);
+  await page.locator('.kit-choice').first().click();
+  await settled(page);
+  u = await ui();
+  check('選んだあとは AUTO・既読SKIP が押せる状態に戻る（作動はしていない）', !u.autoDisabled && !u.skipDisabled && !u.skip_on && !u.auto_on);
+  await ctx.close();
+}
+
+// タッチ操作：選択肢を出したタップのあとに連打・ダブルタップしても、選択も読み飛ばしも起きず、タップ後の強調が残らない
+async function uiTouchFlow(browser) {
+  section('選択画面のタッチ操作（844×390）');
+  const ctx = await browser.newContext({ viewport: LANDSCAPE, isMobile: true, hasTouch: true });
+  const page = await openGame(ctx, { speedZero: true });
+  await page.getByRole('button', { name: 'はじめから', exact: true }).tap();
+  await page.waitForFunction(() => KIT.s.screen === 'play');
+  await page.evaluate(() => { KIT.s.speed = 0; KIT.goLine('c29a-003', { jump: true }); });
+  await settled(page);
+  const box = await page.locator('.kit-dialogue').boundingBox();
+  const x = box.x + box.width / 2, y = box.y + box.height / 2;
+  await page.touchscreen.tap(x, y); await page.waitForTimeout(40); await page.touchscreen.tap(x, y); await page.waitForTimeout(40); await page.touchscreen.tap(x, y);
+  await page.waitForTimeout(200);
+  let k = await page.evaluate(() => ({ line: KIT.s.lineId, waiting: KIT.s.choicesVisible }));
+  check('本文枠を3回連続でタップしても、選択肢を出すだけで、選択も次の本文への移動も起きない', k.line === 'c29a-003' && k.waiting, JSON.stringify(k));
+  const c = page.locator('.kit-choice').nth(1);
+  const st = (loc) => loc.evaluate((e) => { const cs = getComputedStyle(e); return cs.backgroundColor + '|' + cs.borderTopColor + '|' + cs.webkitTapHighlightColor; });
+  const before = await st(page.locator('.kit-choice').nth(0));
+  await c.tap();
+  await settled(page);
+  k = await page.evaluate(() => ({ line: KIT.s.lineId, waiting: KIT.s.choicesVisible }));
+  check('選択肢のタップで確定し、選んだ先へ進む', k.line === 'c29c-001' && !k.waiting, JSON.stringify(k));
+  check('選択肢と操作ボタンのブラウザのタップ強調色は消してある（押下の表示で代える）', before.endsWith('rgba(0, 0, 0, 0)'), before);
+  // 既読SKIP をタップして選択肢で止まると、ボタンは停止の見た目で、フォーカス・強調が残らない
+  await page.evaluate(() => { KIT.goLine('c29a-001', { jump: true }); for (let i = 0; i < 40 && KIT.s.lineId !== 'c29a-003'; i++) KIT.next(); KIT.goLine('c29a-001', { jump: true }); });
+  await settled(page);
+  await page.getByRole('button', { name: '既読SKIP', exact: true }).tap();
+  await page.waitForFunction(() => KIT.s.choicesVisible, null, { timeout: 15000 }).catch(() => {});
+  await page.waitForTimeout(150);
+  k = await page.evaluate(() => { const b = document.querySelector('.kit-bar-buttons').children[1]; return { skip_on: KIT.s.skip_on, pressed: b.getAttribute('aria-pressed'), disabled: b.disabled, focused: document.activeElement === b, hl: getComputedStyle(b).webkitTapHighlightColor }; });
+  check('タップした既読SKIP が選択肢で止まると、停止・押せない状態で、フォーカスとタップ強調が残らない（作動中に見えない）', !k.skip_on && k.pressed === 'false' && k.disabled && !k.focused && k.hl === 'rgba(0, 0, 0, 0)', JSON.stringify(k));
+  await ctx.close();
+}
+
 async function main() {
   const server = await serve(ROOT, 0, PREFIX);
   const origin = 'http://127.0.0.1:' + server.address().port;
@@ -2569,6 +2768,8 @@ async function main() {
     await revealLoadFailure(browser);
     for (const vp of [SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE]) await doubleTapGuard(browser, vp);
     for (const vp of [SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE, DESKTOP]) await hiyoriOutfitFlow(browser, vp);
+    for (const vp of [SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE, DESKTOP]) await uiStateFlow(browser, vp);
+    await uiTouchFlow(browser);
     for (const vp of [SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE, DESKTOP]) await batch03InPlay(browser, vp);
     await expressionsInPlay(browser, LANDSCAPE, '844×390');
     await expressionsInPlay(browser, WIDE_LANDSCAPE, '956×440');
