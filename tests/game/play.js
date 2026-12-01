@@ -1139,7 +1139,7 @@ async function resumeAndManualSave(browser) {
   await page.getByRole('button', { name: '保存', exact: true }).first().click();
   await page.waitForFunction(() => KIT.s.slots[0] !== null);
   const slotText = await page.textContent('.kit-modal-body');
-  check('一枠目に、春のグラウンドの十五行目として保存される', slotText.includes('春のグラウンド（15行目）'), slotText.slice(0, 80));
+  check('一枠目に、最初の場面の案内（1年目・春の朝｜鳳翔グラウンド）の十五行目として保存される', slotText.includes('1年目・春の朝｜鳳翔グラウンド（15行目）'), slotText.slice(0, 80));
   await clickText(page, '閉じる');
   for (let i = 0; i < 3; i++) await advance(page);
   check('保存の後、十八行目（c01-018）まで進んだ', (await show(page)).lineId === 'c01-018');
@@ -2905,7 +2905,7 @@ async function batch07Flow(browser, viewport) {
   await ctx.close();
 }
 
-// 回想の識別（docs/ui-frame.md、game-flashback.js）。入る・途中・現在へ戻るを実際に送り、場面名の札と背景の色調だけが切り替わることを確かめる
+// 回想の識別（docs/ui-frame.md、game-scene-label.js）。入る・途中・現在へ戻るを実際に送り、場面名の札と背景の色調だけが切り替わることを確かめる
 async function flashbackFlow(browser, viewport, withTimers) {
   const size = viewport.width + '×' + viewport.height;
   section('回想の識別（' + size + '）');
@@ -2929,19 +2929,19 @@ async function flashbackFlow(browser, viewport, withTimers) {
   // 廊下の回想（c15-008〜c15-013）：入る→途中→戻る
   await goTo('c15-007');
   let s = await fb();
-  check(size + '：c15-007（回想の前）は通常の表示', okOff(s) && s.label === '北陵戦・終盤', JSON.stringify(s));
+  check(size + '：c15-007（回想の前）は通常の表示', okOff(s) && s.label === '1年目・夏の県大会準々決勝｜北陵戦', JSON.stringify(s));
   await advance(page); s = await fb();
-  check(size + '：c15-008 で回想に入る（札「回想｜夏の名簿」、背景だけ色調。立ち絵・本文枠・ボタンは変えない。札は切れず、本文枠に重ならない）', s.line === 'c15-008' && okOn(s, '回想｜夏の名簿'), JSON.stringify(s));
+  check(size + '：c15-008 で回想に入る（札「回想｜名簿提出の前日｜校舎の廊下」、背景だけ色調。立ち絵・本文枠・ボタンは変えない。札は切れず、本文枠に重ならない）', s.line === 'c15-008' && okOn(s, '回想｜名簿提出の前日｜校舎の廊下'), JSON.stringify(s));
   for (let i = 0; i < 3; i++) await advance(page);
   s = await fb();
-  check(size + '：回想の途中（' + s.line + '）も同じ表示', s.line === 'c15-011' && okOn(s, '回想｜夏の名簿'), JSON.stringify(s));
+  check(size + '：回想の途中（' + s.line + '）も同じ表示', s.line === 'c15-011' && okOn(s, '回想｜名簿提出の前日｜校舎の廊下'), JSON.stringify(s));
   await advance(page); await advance(page); await advance(page); s = await fb();
-  check(size + '：c15-014 で現在へ戻ると、札と色調を残さない', s.line === 'c15-014' && okOff(s) && s.label === '北陵戦・終盤', JSON.stringify(s));
+  check(size + '：c15-014 で現在へ戻ると、札と色調を残さない', s.line === 'c15-014' && okOff(s) && s.label === '1年目・夏の県大会準々決勝｜北陵戦', JSON.stringify(s));
   // 回想の途中から再開・セーブ一覧
   await goTo('c15-010');
   s = await fb();
-  check(size + '：回想の途中（c15-010）の保存から「つづきから」で、回想の表示が戻る', s.line === 'c15-010' && okOn(s, '回想｜夏の名簿'), JSON.stringify(s));
-  check(size + '：セーブ一覧の場面名も「回想｜夏の名簿」', (await page.evaluate(() => KIT.describe({ at: 'c15-010' }))) === '回想｜夏の名簿（10行目）' && (await page.evaluate(() => KIT.describe({ at: 'c15-014' }))) === '北陵戦・終盤（14行目）');
+  check(size + '：回想の途中（c15-010）の保存から「つづきから」で、回想の表示が戻る', s.line === 'c15-010' && okOn(s, '回想｜名簿提出の前日｜校舎の廊下'), JSON.stringify(s));
+  check(size + '：セーブ一覧の場面名も「回想｜名簿提出の前日｜校舎の廊下」', (await page.evaluate(() => KIT.describe({ at: 'c15-010' }))) === '回想｜名簿提出の前日｜校舎の廊下（10行目）' && (await page.evaluate(() => KIT.describe({ at: 'c15-014' }))) === '1年目・夏の県大会準々決勝｜北陵戦（14行目）');
   await clickText(page, 'タイトル');
   await page.waitForFunction(() => KIT.s.screen === 'title');
   check(size + '：回想の途中でタイトルへ戻ると、色調を残さない', !(await page.evaluate(() => KIT.host.classList.contains('game-flashback'))));
@@ -2950,20 +2950,20 @@ async function flashbackFlow(browser, viewport, withTimers) {
   check(size + '：はじめからで、回想の表示を残さない', s.line === 'c01-001' && okOff(s), JSON.stringify(s));
   // 場面全体の回想（美空の就任初日）と、ベンチの回想（北陵戦）
   await goTo('c11m-010'); s = await fb();
-  check(size + '：美空の就任初日（c11m-010）は回想の表示', okOn(s, '回想｜美空の就任初日'), JSON.stringify(s));
+  check(size + '：美空の就任初日（c11m-010）は回想の表示', okOn(s, '回想｜美空の就任初日｜河本の在学中'), JSON.stringify(s));
   await goTo('c11m-029'); await advance(page); s = await fb();
   check(size + '：c11m-029 の次（' + s.line + '）で現在へ戻る', s.line === 'c11p-001' && okOff(s), JSON.stringify(s));
   await goTo('c17-001'); s = await fb();
   check(size + '：c17-001 は通常の表示', okOff(s), JSON.stringify(s));
   await advance(page); s = await fb();
-  check(size + '：c17-002 で回想（北陵戦）に入る', s.line === 'c17-002' && okOn(s, '回想｜北陵戦'), JSON.stringify(s));
+  check(size + '：c17-002 で回想（北陵戦）に入る', s.line === 'c17-002' && okOn(s, '回想｜北陵戦のベンチ'), JSON.stringify(s));
   if (withTimers) {
     // AUTO：回想に入り、現在へ戻るまで自動で送る
     await goTo('c17-001');
     await clickText(page, 'AUTO');
     await page.waitForFunction(() => KIT.s.lineId === 'c17-004', null, { timeout: 30000 }).catch(() => {});
     s = await fb();
-    check(size + '：AUTO で回想の途中（c17-004）も回想の表示', s.line === 'c17-004' && okOn(s, '回想｜北陵戦'), JSON.stringify(s));
+    check(size + '：AUTO で回想の途中（c17-004）も回想の表示', s.line === 'c17-004' && okOn(s, '回想｜北陵戦のベンチ'), JSON.stringify(s));
     await page.waitForFunction(() => KIT.s.lineId === 'c17-007', null, { timeout: 30000 }).catch(() => {});
     await clickText(page, 'AUTO');
     s = await fb();
@@ -3096,7 +3096,7 @@ async function nextChoiceFlow(browser, viewport, full) {
     await page.evaluate(() => { KIT.s.seen = new Set([...KIT.s.seen].filter((k) => !/^c15-(010|014)#/.test(k))); KIT.persist(); });
     await markRead(page, 'c15-001', 'c15-009');
     await goTo('c15-003'); await ncPress(page); s = await ncState(page);
-    check(size + '：回想の途中の未読の行（c15-010）で止まると、回想の表示', s.line === 'c15-010' && s.flashback && s.scene === '回想｜夏の名簿', JSON.stringify(s));
+    check(size + '：回想の途中の未読の行（c15-010）で止まると、回想の表示', s.line === 'c15-010' && s.flashback && s.scene === '回想｜名簿提出の前日｜校舎の廊下', JSON.stringify(s));
     await markRead(page, 'c15-010', 'c15-013');
     await goTo('c15-009'); await ncPress(page); s = await ncState(page);
     check(size + '：回想を通り抜けて現在の未読の行（c15-014）で止まると、札と色調を残さない', s.line === 'c15-014' && !s.flashback && !/^回想/.test(s.scene) && s.shownOk, JSON.stringify(s));
@@ -3150,6 +3150,113 @@ async function nextChoiceRoutes(browser, viewport) {
     const [a, b] = results;
     check(name + '：通常の送りと同じ位置（' + a.line + (a.choices ? '・選択肢' : '') + '）・フラグ・一枚絵の解放・画面の状態', a.line === b.line && a.choices === b.choices && a.flags === b.flags && a.gallery === b.gallery && a.shownOk, JSON.stringify({ a: [a.line, a.choices, a.flags, a.gallery], b: [b.line, b.choices, b.flags, b.gallery] }));
   }
+}
+
+// 場面案内（docs/scene-titles.md、game-scene-label.js）。行ごとの案内（場面の表示名＋途中の切り替え）を、作品データから求めて画面と照らす
+const SCENE_SW = (() => { const w = { KIT_GAME: G }; new Function('window', fs.readFileSync(path.join(ROOT, 'game-scene-label.js'), 'utf8'))(w); return w.GAME_SCENE_SWITCHES; })();
+const GUIDE = (() => {
+  const at = Object.fromEntries(SCENE_SW.map((s) => [s.at, s])); const label = {}, fb = {}, prev = {};
+  let last = null;
+  for (const k of Object.keys(G.scenes)) { let lab = G.scenes[k].title, f = false; for (const l of G.scenes[k].lines) { if (at[l.id]) { lab = at[l.id].label; f = !!at[l.id].flashback; } label[l.id] = lab; fb[l.id] = f; prev[l.id] = last; last = l.id; } }
+  return { label, fb, prev };
+})();
+async function sceneGuideFlow(browser, viewport, allSwitches) {
+  const size = viewport.width + '×' + viewport.height;
+  section('場面案内（' + size + '）');
+  const ctx = await browser.newContext({ viewport });
+  const page = await openGame(ctx, { speedZero: true });
+  await clickText(page, 'はじめから');
+  await settled(page);
+  const goTo = async (id) => {
+    await page.evaluate(([key, at]) => { const raw = JSON.parse(localStorage.getItem(key)); raw.auto.at = at; localStorage.setItem(key, JSON.stringify(raw)); }, [SAVE_KEY, id]);
+    await resumeHere(page);
+  };
+  const guide = () => settled(page).then(() => page.waitForTimeout(60)).then(() => page.evaluate(() => {
+    const R = (el) => { const r = el.getBoundingClientRect(); return { left: r.left, top: r.top, right: r.right, bottom: r.bottom }; };
+    const sc = document.querySelector('.kit-scene'), d = document.querySelector('.kit-dialogue'), bar = document.querySelector('.kit-bar'), ch = document.querySelector('.kit-choices');
+    const a = R(sc), dd = R(d), bb = R(bar), cc = ch.hidden ? null : R(ch);
+    const hit = (x, y) => x && y && x.left < y.right - 0.5 && y.left < x.right - 0.5 && x.top < y.bottom - 0.5 && y.top < x.bottom - 0.5;
+    return { line: KIT.s.lineId, label: sc.textContent, on: KIT.host.classList.contains('game-flashback'), fits: sc.scrollWidth <= sc.clientWidth + 1 && a.left >= 0 && a.right <= innerWidth && a.top >= 0,
+      clear: !hit(a, dd) && !hit(a, bb) && !hit(a, cc), choices: !!cc, fontPx: parseFloat(getComputedStyle(sc).fontSize), dialogueTop: dd.top };
+  }));
+  const ok = (g, id) => g.line === id && g.label === GUIDE.label[id] && g.on === GUIDE.fb[id] && g.fits && g.clear && g.fontPx >= 12;
+  // 全行：その行へ移ったときの札が、作品データから求めた案内と一致し、見切れない
+  const all = await page.evaluate(() => { const out = {}; let w = 0; for (const id of KIT.byId.keys()) { KIT.goLine(id, { jump: true, instant: true }); const sc = document.querySelector('.kit-scene'); out[id] = sc.textContent; if (sc.scrollWidth > sc.clientWidth + 1 || sc.getBoundingClientRect().right > document.querySelector('.kit-dialogue').getBoundingClientRect().right) w++; } return { out, clipped: w }; });
+  const wrong = Object.keys(GUIDE.label).filter((id) => all.out[id] !== GUIDE.label[id]);
+  check(size + '：全 ' + Object.keys(GUIDE.label).length + ' 行で、札が行ごとの案内と一致し、見切れない', wrong.length === 0 && all.clipped === 0, wrong.slice(0, 5).join(',') + ' clipped=' + all.clipped);
+  // 場面の途中の切り替え：直前の行から通常の送りで入り、札・回想の色調が切り替わる。その行の保存から再開しても同じ
+  const list = allSwitches ? SCENE_SW.filter((s) => GUIDE.prev[s.at] && G.scenes[Object.keys(G.scenes).find((k) => G.scenes[k].lines.some((l) => l.id === s.at))].lines[0].id !== s.at)
+    : SCENE_SW.filter((s) => ['c02-006', 'c15-008', 'c15-014', 'c17-007', 'c18-001', 'c32b-007'].includes(s.at));
+  const bad = [];
+  for (const s of list) {
+    const p = GUIDE.prev[s.at];
+    await goTo(p);
+    const g0 = await guide();
+    if (!ok(g0, p)) { bad.push('前 ' + p + ' ' + JSON.stringify(g0)); continue; }
+    await advance(page);
+    const g1 = await guide();
+    if (!ok(g1, s.at)) bad.push('送り ' + s.at + ' ' + JSON.stringify(g1));
+    await goTo(s.at);
+    const g2 = await guide();
+    if (!ok(g2, s.at)) bad.push('再開 ' + s.at + ' ' + JSON.stringify(g2));
+    if ((await page.evaluate((id) => KIT.describe({ at: id }), s.at)) !== GUIDE.label[s.at] + '（' + ((G.scenes[Object.keys(G.scenes).find((k) => G.scenes[k].lines.some((l) => l.id === s.at))].lines.findIndex((l) => l.id === s.at)) + 1) + '行目）') bad.push('セーブ一覧 ' + s.at);
+  }
+  check(size + '：場面の途中の切り替え ' + list.length + ' か所で、通常の送り・保存からの再開・セーブ一覧の表記が、その行の案内と回想の色調になる', bad.length === 0, bad.slice(0, 3).join(' / '));
+  // セーブ一覧（実際のモーダル）：同じ場面でも、途中で移った先（神条家）と回想の保存は、その行の案内
+  await goTo('c17-003');
+  await clickText(page, 'セーブ');
+  await page.locator('.kit-slot').nth(0).getByRole('button', { name: '保存', exact: true }).click();
+  await clickText(page, '閉じる');
+  await page.evaluate(() => { for (let i = 0; i < 4; i++) KIT.next(); });
+  await settled(page);
+  await clickText(page, 'セーブ');
+  await page.locator('.kit-slot').nth(1).getByRole('button', { name: '保存', exact: true }).click();
+  const rows = await page.evaluate(() => [...document.querySelectorAll('.kit-slot')].slice(0, 2).map((r) => r.querySelector('span').textContent));
+  await clickText(page, '閉じる');
+  check(size + '：セーブ一覧は、回想の途中（c17-003）と、同じ場面で移った神条家（c17-007）を別の案内で示す', rows[0] === '1　回想｜北陵戦のベンチ（3行目）' && rows[1] === '2　1年目・県大会準決勝の前夜｜神条家（7行目）', JSON.stringify(rows));
+  await page.locator('.kit-slot').count(); // モーダルは閉じた
+  // 読込：保存した回想の途中へ戻ると、回想の案内と色調。現在の行の保存へ戻ると残らない
+  await clickText(page, 'セーブ');
+  await page.locator('.kit-slot').nth(0).getByRole('button', { name: '読込', exact: true }).click();
+  let g = await guide();
+  check(size + '：セーブ一覧から回想の途中（c17-003）を読み込むと、回想の案内と色調に戻る', ok(g, 'c17-003') && g.on, JSON.stringify(g));
+  await clickText(page, 'セーブ');
+  await page.locator('.kit-slot').nth(1).getByRole('button', { name: '読込', exact: true }).click();
+  g = await guide();
+  check(size + '：続けて現在の行（c17-007）を読み込むと、回想の表示が残らない', ok(g, 'c17-007') && !g.on, JSON.stringify(g));
+  // 選択肢と重ならない：宿の食堂の選択（c32b-008）
+  await goTo('c32b-008'); await advance(page); g = await guide();
+  check(size + '：選択肢の表示中も、札（' + g.label + '）は選択肢・本文枠・操作ボタンに重ならない', g.choices && g.fits && g.clear && g.label === GUIDE.label['c32b-008'], JSON.stringify(g));
+  if (allSwitches) {
+    // AUTO：回想から神条家へ
+    await goTo('c17-005');
+    await clickText(page, 'AUTO');
+    await page.waitForFunction(() => KIT.s.lineId === 'c17-007', null, { timeout: 30000 }).catch(() => {});
+    await clickText(page, 'AUTO');
+    g = await guide();
+    check(size + '：AUTO で回想から神条家へ移ると、札が切り替わり、色調が残らない', ok(g, 'c17-007') && !g.on, JSON.stringify(g));
+    // 既読SKIP：練習・大山の家を通り抜け、未読の試合の行で止まる
+    await page.evaluate(() => { const ids = [...KIT.byId.keys()]; KIT.s.seen = new Set(); for (const id of ids.slice(ids.indexOf('c18-pre-a'), ids.indexOf('c18-002') + 1)) KIT.s.seen.add(id + '#' + KitValidate.hashLine(KIT.byId.get(id).line)); KIT.persist(); });
+    await goTo('c18-pre-a');
+    await clickText(page, '既読SKIP');
+    await page.waitForFunction(() => !KIT.s.skip_on, null, { timeout: 20000 }).catch(() => {});
+    g = await guide();
+    check(size + '：既読SKIP で止まった行（' + g.line + '）の札が、その行の案内（清峰戦）', ok(g, 'c18-003') && g.label === '1年目・夏の県大会準決勝｜清峰戦', JSON.stringify(g));
+    // 「次の選択肢まで」：準々決勝から、その晩の宿の食堂の選択肢で止まる
+    await page.evaluate(() => { const ids = [...KIT.byId.keys()]; for (const id of ids.slice(ids.indexOf('c32b-001'), ids.indexOf('c32b-008') + 1)) KIT.s.seen.add(id + '#' + KitValidate.hashLine(KIT.byId.get(id).line)); KIT.persist(); });
+    await goTo('c32b-002');
+    await page.getByRole('button', { name: '次の選択肢まで（既読の文章だけを進めます）', exact: true }).click();
+    g = await guide();
+    check(size + '：「次の選択肢まで」で到着した行（' + g.line + '）の札が、その行の案内（宿の食堂）', ok(g, 'c32b-008') && g.choices && g.label === '夏の甲子園・準々決勝の夜｜宿の食堂', JSON.stringify(g));
+    // タイトルへ移っても札と色調が残らない
+    await goTo('c11m-010');
+    await clickText(page, 'タイトル');
+    await page.waitForFunction(() => KIT.s.screen === 'title');
+    const leak = await page.evaluate(() => KIT.host.classList.contains('game-flashback'));
+    await clickText(page, 'はじめから'); g = await guide();
+    check(size + '：回想の途中からタイトルへ移り、はじめからで最初の案内に戻る（回想の色調は残らない）', !leak && ok(g, 'c01-001') && !g.on, JSON.stringify(g));
+  }
+  await ctx.close();
 }
 
 async function main() {
@@ -3213,6 +3320,7 @@ async function main() {
     for (const vp of [SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE, DESKTOP]) await oyamaScaleCheck(browser, vp);
     for (const vp of [SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE, DESKTOP]) await batch07Flow(browser, vp);
     for (const vp of [SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE, DESKTOP]) await flashbackFlow(browser, vp, vp === SMALL_LANDSCAPE || vp === DESKTOP);
+    for (const vp of [SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE, DESKTOP]) await sceneGuideFlow(browser, vp, vp === SMALL_LANDSCAPE || vp === DESKTOP);
     for (const vp of [SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE, DESKTOP]) await nextChoiceFlow(browser, vp, vp === SMALL_LANDSCAPE || vp === DESKTOP);
     await nextChoiceRoutes(browser, LANDSCAPE);
     for (const vp of [SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE, DESKTOP]) await batch03InPlay(browser, vp);
