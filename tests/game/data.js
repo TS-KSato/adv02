@@ -233,14 +233,14 @@ const results = G.scenes['kawamoto-results'];
 const resultsDoc = read('docs/kawamoto-results-script.md').split('## 本文\n')[1].trim().split(/\n\n+/);
 const resultsLines = results.lines.map(l => (l.speaker ? G.speakers[l.speaker] + '｜' : '') + l.text);
 check('本文と話者が docs/kawamoto-results-script.md と一致する', JSON.stringify(resultsDoc) === JSON.stringify(resultsLines));
-check('河本の再訪の約束から新庄との練習試合へ進む', results.next === 'shinjo-first-meeting' && !results.choices);
+check('河本の再訪の約束から斎藤との練習試合へ進む', results.next === 'shinjo-first-meeting' && !results.choices);
 
-section('新庄との接触');
+section('斎藤との接触');
 const shinjo = G.scenes['shinjo-first-meeting'];
 const shinjoDoc = read('docs/shinjo-first-meeting-script.md').split('## 本文\n')[1].trim().split(/\n\n+/);
 const shinjoLines = shinjo.lines.map(l => (l.speaker ? G.speakers[l.speaker] + '｜' : '') + l.text);
 check('本文と話者が docs/shinjo-first-meeting-script.md と一致する', JSON.stringify(shinjoDoc) === JSON.stringify(shinjoLines));
-check('新庄との練習試合から夏の名簿へ進む', shinjo.next === 'summer-roster' && !shinjo.choices);
+check('斎藤との練習試合から夏の名簿へ進む', shinjo.next === 'summer-roster' && !shinjo.choices);
 
 section('夏の名簿');
 const roster = G.scenes['summer-roster'];
@@ -474,11 +474,11 @@ check('決勝・E4の本文と話者が原稿と一致する', finalDoc.length =
   const actual = G.scenes[key].lines.map(l => (l.speaker ? G.speakers[l.speaker] + '｜' : '') + l.text);
   return JSON.stringify(expected) === JSON.stringify(actual);
 }));
-check('事前に新庄の打席を比べれば、田原への伝達を経て優勝する',
+check('事前に斎藤の打席を比べれば、田原への伝達を経て優勝する',
   tournamentPath('teirei-final', [0]) === 'teirei-final → teirei-prepared → teirei-game → teirei-ninth → teirei-battery-brief → teirei-win → last-out → first-koshien-title → public-proposal → real-promise');
 check('8回終了後に田原と照合しても、伝達を経て優勝する',
   tournamentPath('teirei-final', [1, 0]) === 'teirei-final → teirei-unprepared → teirei-game → teirei-recovery-choice → teirei-recovered → teirei-ninth → teirei-battery-brief → teirei-win → last-out → first-koshien-title → public-proposal → real-promise');
-check('新庄の踏み出しを確認しなければ、敗れてE4へ進む',
+check('斎藤の踏み出しを確認しなければ、敗れてE4へ進む',
   tournamentPath('teirei-final', [1, 1]) === 'teirei-final → teirei-unprepared → teirei-game → teirei-recovery-choice → teirei-unrecovered → teirei-ninth → teirei-loss → teirei-champion-shinjo');
 
 section('人物の一貫性の調整');
@@ -497,7 +497,7 @@ check('青岳戦：敗退側の直球を直す判断は、7回裏のベンチ（
 check('青岳戦：勝利側の伝達で、大山も気づいており、記録を受けて配球を変える',
   inScene(['c32i-002a', 'c32i-002b', 'c32i-004'], 'aotake-battery-brief') &&
   lineById.get('c32i-002a').speaker === 'oyama' && lineById.get('c32i-004').text.includes('待つより'));
-check('帝嶺戦：敗退側のマウンドでの判断は、ベンチに届かない場面として書き、新庄がさらに合わせる',
+check('帝嶺戦：敗退側のマウンドでの判断は、ベンチに届かない場面として書き、斎藤がさらに合わせる',
   inScene(['c33k-001m', 'c33k-001n', 'c33k-001o', 'c33k-001q'], 'teirei-loss') &&
   lineById.get('c33k-001m').text.includes('ベンチまで声は届かない') && lineById.get('c33k-001q').speaker === 'shinjo' &&
   G.scenes['teirei-loss'].lines[0].id === 'c33k-001');
@@ -594,10 +594,10 @@ section('時間経過・関係性・対戦相手の補強');
   const ao = leak(addedIn(['aotake-game']), /高め|浮い|浮く|高く/);
   check('青岳戦：試合当日の共通区間に追加した行は、直球が浮くことに触れない', ao.length === 0, ao.join(' '));
   const te = leak(addedIn(['teirei-final', 'rookies-teirei']), /前足|踏み出|外の直球|外の真っすぐ|外寄りの直球/);
-  check('帝嶺戦：決勝の朝と春の練習試合前に追加した行は、新庄の前足や外の直球に触れない', te.length === 0, te.join(' '));
+  check('帝嶺戦：決勝の朝と春の練習試合前に追加した行は、斎藤の前足や外の直球に触れない', te.length === 0, te.join(' '));
   check('決勝の朝の映像（c33a-003）は全経路の共通区間のまま', sceneOf.get('c33a-003') === 'teirei-final');
-  // 新庄・大山
-  check('ある先輩は小学校でも中学でも新庄に敗れ、四球で歩かせても走塁で崩された', /小学校でも中学でも/.test(all) && /歩かせた/.test(all) && /2塁に走られた/.test(all));
+  // 斎藤・大山
+  check('ある先輩は小学校でも中学でも斎藤に敗れ、四球で歩かせても走塁で崩された', /小学校でも中学でも/.test(all) && /歩かせた/.test(all) && /2塁に走られた/.test(all));
   check('決勝前は昔話を再説明せず「今度こそ、あいつの前で終わりたくない」', /今度こそ、あいつの前で終わりたくない/.test(all));
   check('大山の段階：練習で捕手が左手を開く／実戦で打者が振り遅れに気づく／甲子園で太鼓が途切れる',
     /左手を一度開き/.test(flat(byId.get('c03-042-p2'))) && /もうミットに入ってた/.test(flat(byId.get('c29d-000-p3'))) && /太鼓が/.test(flat(byId.get('c32e-001-p1'))));
@@ -637,7 +637,7 @@ section('人物の判断と情報共有（選ばなかった経路でも、知�
   check('決勝：準備・当日の確認で得るのは「前足が早くても肩は開かない」根拠', ['c33b-001', 'c33f-003', 'c33i-002'].every((id) => /肩/.test(t(id)) && /開/.test(t(id))));
   check('決勝：田原は根拠を聞いて読みを修正する（勝利側）', /開くのも早いと思ってました/.test(t('c33i-003a')) && /外の端でも届きます/.test(t('c33i-003a')));
   check('決勝：大山は内角を「逃げ」と言わず、最善と考えた外の低い端を選ぶ', !/逃げ/.test(t('c33k-001o')) && /外/.test(t('c33k-001o')) && /端/.test(t('c33k-001o')));
-  check('決勝：新庄がさらに対応して打つ描写は残す', /肩は最後まで残す/.test(t('c33k-001q')) && /右翼線/.test(t('c33k-002')));
+  check('決勝：斎藤がさらに対応して打つ描写は残す', /肩は最後まで残す/.test(t('c33k-001q')) && /右翼線/.test(t('c33k-002')));
   // 小宮の挨拶
   check('小宮の挨拶は家族同士の関係を伝える言い方（「御社」を使わない）', /お父様にお世話になっております/.test(t('c26e-006')) && !/御社/.test(t('c26e-006') + t('c26e-007')) && /父に？/.test(t('c26e-007')));
   // 動機の反復
@@ -803,9 +803,13 @@ check('素材一覧と assets/portraits の実ファイルが1対1で一致す�
 const registered = Object.entries(G.assets.portraits).flatMap(([char, exprs]) => Object.entries(exprs).map(([expr, file]) => ({ char, expr, file })));
 check('50枚すべてが assets.portraits に一度ずつ登録されている',
   registered.length === 50 && JSON.stringify(registered.map((r) => r.file).sort()) === JSON.stringify(listedPortraits.map((f) => 'assets/portraits/' + f).sort()));
-check('登録のキーは「人物-衣装と差分.webp」のファイル名から作り、人物のキーは話者と同じ',
-  registered.every((r) => r.file === 'assets/portraits/' + r.char + '-' + r.expr + '.webp' && Object.prototype.hasOwnProperty.call(G.speakers, r.char)),
-  registered.filter((r) => r.file !== 'assets/portraits/' + r.char + '-' + r.expr + '.webp' || !G.speakers[r.char]).map((r) => r.file).join(','));
+// ファイル名の人物の部分は、人物のキーと同じ。例外は改名した斎藤だけで、人物のキー（話者・保存に関わる内部 ID）は旧名由来の shinjo のまま、
+// ファイル名は現行の saito-（docs/characters-and-timeline.md「名前の変更」）
+const FILE_PERSON = { shinjo: 'saito' };
+const fileOf = (r) => 'assets/portraits/' + (FILE_PERSON[r.char] || r.char) + '-' + r.expr + '.webp';
+check('登録のキーは「人物-衣装と差分.webp」のファイル名から作り、人物のキーは話者と同じ（斎藤はキー shinjo・ファイル saito-）',
+  registered.every((r) => r.file === fileOf(r) && Object.prototype.hasOwnProperty.call(G.speakers, r.char)),
+  registered.filter((r) => r.file !== fileOf(r) || !G.speakers[r.char]).map((r) => r.file).join(','));
 // 表情第2便の2枚は、納品の幅のまま（口止め 674px、突進 1008px）。ほかは 859px
 const PORTRAIT_WIDTH = { 'misora-game-uniform-hush.webp': 674, 'nakata-practice-confronting.webp': 1008 };
 const badWebp = [];
@@ -941,7 +945,7 @@ check('全' + allIds.length + '行で、復元される立ち絵がその場面�
   leakedPortraits.length === 0, leakedPortraits.slice(0, 5).join(','));
 const shownAt = (id) => { const p = V.stateAt(G, id).portraits; return [p.left, p.right].filter(Boolean).map((x) => x.char + '/' + x.expr).join(',') || '-'; };
 const usedPortraits = new Set(allIds.flatMap((id) => { const p = V.stateAt(G, id).portraits; return [p.left, p.right].filter(Boolean).map(charOf); }));
-check('使う立ち絵（衣装・差分）は次のとおり。ベンチコート、パンツスーツ、日和の体操服・冬服、新庄の制服は、合う場面がないので使わない',
+check('使う立ち絵（衣装・差分）は次のとおり。ベンチコート、パンツスーツ、日和の体操服・冬服、斎藤の制服は、合う場面がないので使わない',
   [...usedPortraits].sort().join(',') === ['gen/casual-normal', 'hiyori/jersey-cap-normal', 'hiyori/jersey-normal', 'hiyori/school-summer-normal', 'hiyori/school-summer-trackpants-cap-normal', 'hiyori/school-summer-trackpants-normal', 'kawamoto/casual-angry', 'kawamoto/casual-normal', 'kawamoto/casual-shock',
     'komiya/game-uniform-normal', 'komiya/practice-normal', 'misora/game-uniform-angry', 'misora/game-uniform-flustered-chibi', 'misora/game-uniform-hush', 'misora/game-uniform-normal', 'misora/game-uniform-pale', 'misora/loungewear-summer-normal', 'misora/loungewear-winter-normal',
     'misora/outing-normal', 'misora/pantsuit-first-day', 'misora/windbreaker-normal', 'muto/game-uniform-normal', 'nakata/game-uniform-normal', 'nakata/practice-bashful', 'nakata/practice-confronting', 'nakata/practice-normal',
@@ -976,7 +980,7 @@ check('負傷姿（松葉杖）は病院の診察のあと（c18-020〜）と敗
   allIds.filter((id) => shownAt(id).includes('school-summer-injured')).every((id) => /^c18-0(2[0-8])$|^c20-00[78]$/.test(id)) && shownAt('c21-002').includes('oyama/practice-normal') && ['c18-018', 'c18-019'].every((id) => !shownAt(id).includes('oyama')));
 check('100m離れたバス停の大山を、美空・剛と同じ並びで見せない（c24-008〜c24-013-3 は立ち絵なし）', ['c24-008', 'c24-011', 'c24-013-3'].every((id) => shownAt(id) === '-'));
 check('田原・小宮の分岐：美空は通り過ぎるまで（c26a-007〜009、c26b-006〜008a）で、そのあと残さない', !shownAt('c26a-009a').includes('misora') && !shownAt('c26b-009').includes('misora') && shownAt('c26a-008').includes('misora/windbreaker-normal') && shownAt('c26b-008').includes('misora/windbreaker-normal'));
-check('前日の映像確認（c26e-001-p1〜p30）では、映像の中の新庄を出さない', sceneLines('rookies-teirei').filter((id) => /^c26e-001-p/.test(id)).every((id) => !shownAt(id).includes('shinjo')) && shownAt('c26e-004') === 'komiya/game-uniform-normal,shinjo/game-uniform-normal');
+check('前日の映像確認（c26e-001-p1〜p30）では、映像の中の斎藤を出さない', sceneLines('rookies-teirei').filter((id) => /^c26e-001-p/.test(id)).every((id) => !shownAt(id).includes('shinjo')) && shownAt('c26e-004') === 'komiya/game-uniform-normal,shinjo/game-uniform-normal');
 check('美空の大きな笑顔・喜び（c35-019〜c36-020）は合う差分がないので出さない', allIds.filter((id) => /^c3(5-(019|02[01])|6-)/.test(id)).every((id) => !shownAt(id).includes('misora')));
 check('名前のない人物・龍成選手・北陵監督・記者・保護者・インタビュアーは別人の素材で代用しない（使う人物は登録した12人だけ）', [...usedPortraits].every((x) => ['oyama', 'hiyori', 'nakata', 'sasaki', 'tahara', 'komiya', 'shinjo', 'muto', 'nohara', 'tsuyoshi', 'kawamoto', 'gen', 'misora'].includes(x.split('/')[0])));
 // 日和の服装（第6便。docs/portrait-staging.md）：背景（場所）と活動で決める。ベンチは屋根があっても屋外、屋内コンコースは帽子なし
@@ -1299,7 +1303,7 @@ check('一枚絵の区間は通常の立ち絵を重ねない', allIds.filter(id
   check('回想の区間の案内は「回想｜」で始まり、回想でない行は「回想｜」で始まらない', allLines.every((id) => fbAt[id] === labelAt[id].startsWith('回想｜')));
   check('回想の案内：名簿の回想は「名簿提出の前日」（c15-012「提出は明日ですよ」と一致）、就任初日は経過年数を書かない', labelAt['c15-010'] === '回想｜名簿提出の前日｜校舎の廊下' && /提出は明日/.test(lineById.get('c15-012').text) && !/年前/.test(labelAt['c11m-001']));
   const labels = [...new Set(Object.values(labelAt))];
-  const SPOILER = /本塁打|負傷|けが|敗退|敗戦|勝利|決戦|涙|求婚|約束|結婚|初優勝|最後のアウト|優勝したのは|決意|復帰|回復|目撃|再分析|指名|代打|今年こそ|空いた一行|実績では|便利な部員|指導の出所|外周50周|あと10本|美空の登場|新庄との接触|河本の来校|剛|田原|小宮|準備あり|準備なし|立て直し|経路|ルート/;
+  const SPOILER = /本塁打|負傷|けが|敗退|敗戦|勝利|決戦|涙|求婚|約束|結婚|初優勝|最後のアウト|優勝したのは|決意|復帰|回復|目撃|再分析|指名|代打|今年こそ|空いた一行|実績では|便利な部員|指導の出所|外周50周|あと10本|美空の登場|斎藤との接触|河本の来校|剛|田原|小宮|準備あり|準備なし|立て直し|経路|ルート/;
   const leaks = labels.filter((t) => SPOILER.test(t));
   check('案内（場面の表示名と途中の切り替え）に、先の結果・見せ場・本心・まだ分からない人物名・経路の区分を示す語を使わない', leaks.length === 0, leaks.join(' '));
   check('抽象的な「地方予選」「全国の相手」をやめ、「夏の県大会」「夏の甲子園」で示す', !labels.some((t) => /地方予選|全国の相手/.test(t)) && labels.some((t) => /夏の県大会/.test(t)) && labels.some((t) => /夏の甲子園/.test(t)));
@@ -1328,6 +1332,36 @@ check('一枚絵の区間は通常の立ち絵を重ねない', allIds.filter(id
   check('CG 鑑賞の題名は、先の展開・結果を示さない', cgLeak.length === 0, cgLeak.join(' '));
   const idxRefs = [...read('index.html').matchAll(/src="([^"]+)"/g)].map((m) => m[1]);
   check('index.html は場面案内 game-scene-label.js を game-ui.js の後に、「次の選択肢まで」game-nextchoice.js を最後に読む（game-flashback.js は読まない）', idxRefs.indexOf('./game-scene-label.js') > idxRefs.indexOf('./game-ui.js') && idxRefs.indexOf('./game-ui.js') >= 0 && idxRefs[idxRefs.length - 1] === './game-nextchoice.js' && !idxRefs.includes('./game-flashback.js') && !fs.existsSync(path.join(ROOT, 'game-flashback.js')));
+}
+
+
+// 人物名の変更（docs/characters-and-timeline.md「名前の変更」）：新庄柔斗 → 斎藤柔斗。表示名・本文・資料・画像ファイル名は斎藤、保存に関わる内部 ID は維持
+{
+  const OLD = '新' + '庄';
+  const shown = [G.title, ...Object.values(G.speakers), ...Object.values(G.scenes).flatMap((sc) => [sc.title, ...sc.lines.map((l) => l.text), ...(sc.choices || []).map((c) => c.text)]), ...Object.values(G.assets.cgs).map((c) => c.title)];
+  check('プレイヤー向けの表示（本文・話者・選択肢・場面名・CG 鑑賞の題名）に旧名がない', !shown.some((t) => String(t).includes(OLD)));
+  check('話者の表示名は「斎藤」（話者キーは保存・既読に関わる内部 ID の shinjo のまま）', G.speakers.shinjo === '斎藤' && !Object.keys(G.speakers).includes('saito'));
+  check('本文の姓は「斎藤」に統一（斉藤・齋藤・齊藤・さいとう・サイトウの表記ゆれがない）', !shown.some((t) => /斉藤|齋藤|齊藤|さいとう|サイトウ/.test(String(t))) && lineById.get('c13-002').text.includes('斎藤柔斗') && lineById.get('c13-023').text.includes('帝嶺の斎藤です'));
+  // 登場・映像・過去の対戦への言及・勝敗の各経路で、同じ名前
+  const mention = (keys) => keys.every((k) => G.scenes[k].lines.some((l) => l.text.includes('斎藤') || l.speaker === 'shinjo'));
+  check('斎藤の登場（5月の練習試合）・映像と過去の対戦（翌年の前日）・龍成戦での言及・決勝（準備・当日の確認・勝ち・負け）・表彰のあと・優勝インタビューで、名前が「斎藤」', mention(['shinjo-first-meeting', 'rookies-teirei', 'ryusei-middle', 'teirei-final', 'teirei-prepared', 'teirei-game', 'teirei-recovered', 'teirei-unrecovered', 'teirei-battery-brief', 'teirei-win', 'teirei-loss', 'teirei-champion-shinjo', 'last-out', 'public-proposal']));
+  // 現行のコード・資料・素材一覧に旧名を残さない（改名の記録と、旧表記の既読を引き継ぐ処理の対応表だけは理由がある）
+  const files = ['game.js', 'game.css', 'index.html', 'README.md', 'assets/portraits/portraits-list.csv', ...fs.readdirSync(ROOT).filter((f) => /^game-.*\.js$/.test(f)), ...fs.readdirSync(path.join(ROOT, 'docs')).filter((f) => f.endsWith('.md')).map((f) => 'docs/' + f)];
+  const allowed = { 'game-seen-carry.js': 2, 'docs/characters-and-timeline.md': 1 };
+  const leftover = files.filter((f) => { const n = read(f).split(OLD).length - 1; return n > (allowed[f] || 0); });
+  check('現行のコード・資料・素材一覧に旧名がない（改名の記録 docs/characters-and-timeline.md と、既読の引き継ぎ game-seen-carry.js の対応表だけ）', leftover.length === 0, leftover.join(','));
+  // 画像ファイル名：saito- に変更し、内容は変えない
+  const crypto = require('crypto');
+  const sha = (f) => crypto.createHash('sha256').update(fs.readFileSync(path.join(ROOT, f))).digest('hex');
+  check('斎藤の立ち絵は saito-game-uniform-normal.webp・saito-school-winter-normal.webp（リネームのみ。内容のハッシュは変更前と同じ）',
+    sha('assets/portraits/saito-game-uniform-normal.webp') === 'f66ddecb62ff1ec4567479799ea1af3ee4e73570190b61926bd659e38d04a09a' && sha('assets/portraits/saito-school-winter-normal.webp') === '6a28655b6ab64560a98ebfdca8cf5d9d32debfcd6e4a8990ae8e1fc56e63fc6a'
+    && G.assets.portraits.shinjo['game-uniform-normal'] === 'assets/portraits/saito-game-uniform-normal.webp' && G.assets.portraits.shinjo['school-winter-normal'] === 'assets/portraits/saito-school-winter-normal.webp');
+  const assetNames = fs.readdirSync(path.join(ROOT, 'assets'), { recursive: true }).map(String);
+  check('現行の素材のファイル名に shinjo を含むものがない', !assetNames.some((f) => /shinjo/i.test(f)), assetNames.filter((f) => /shinjo/i.test(f)).join(','));
+  const codeAndCss = ['game.js', 'game.css', 'index.html', 'assets/portraits/portraits-list.csv', ...fs.readdirSync(ROOT).filter((f) => /^game-.*\.js$/.test(f))];
+  check('旧画像パス（shinjo-….webp）への参照がコード・CSS・素材一覧にない', !codeAndCss.some((f) => /shinjo-[a-z-]+\.webp/.test(read(f))));
+  check('保存に関わる内部 ID は維持（話者・人物キー shinjo、場面 ID shinjo-first-meeting・teirei-champion-shinjo、削除済み一枚絵の ID）', 'shinjo' in G.assets.portraits && !!G.scenes['shinjo-first-meeting'] && !!G.scenes['teirei-champion-shinjo'] && lineById.get('c13-015').speaker === 'shinjo');
+  check('index.html は既読の引き継ぎ game-seen-carry.js を、キットの起動の直後に読む', /KitEngine\.start\(window\.KIT_GAME\);<\/script>\n<script src="\.\/game-seen-carry\.js"><\/script>/.test(read('index.html')));
 }
 
 
