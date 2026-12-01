@@ -214,7 +214,7 @@ check('就任初日の回想を経て、現在の場面へ戻る',
 const testimonyChoices = G.scenes['testimony-present'].choices || [];
 check('回想のあと、平野が聞くか大山を待つか選べる',
   testimonyChoices.length === 2 &&
-  testimonyChoices[0].text === '平野が聞き返す' && testimonyChoices[0].to === 'testimony-ask' &&
+  testimonyChoices[0].text === '自分から河本さんに聞き返す' && testimonyChoices[0].to === 'testimony-ask' &&
   testimonyChoices[1].text === '大山の反応を待つ' && testimonyChoices[1].to === 'testimony-wait');
 check('どちらの反応からも、河本が美空のもとへ戻る場面へ合流する',
   testimonyChoices.length === 2 && testimonyChoices.every(c => G.scenes[c.to]?.next === 'testimony-end') &&
@@ -1362,6 +1362,27 @@ check('一枚絵の区間は通常の立ち絵を重ねない', allIds.filter(id
   check('旧画像パス（shinjo-….webp）への参照がコード・CSS・素材一覧にない', !codeAndCss.some((f) => /shinjo-[a-z-]+\.webp/.test(read(f))));
   check('保存に関わる内部 ID は維持（話者・人物キー shinjo、場面 ID shinjo-first-meeting・teirei-champion-shinjo、削除済み一枚絵の ID）', 'shinjo' in G.assets.portraits && !!G.scenes['shinjo-first-meeting'] && !!G.scenes['teirei-champion-shinjo'] && lineById.get('c13-015').speaker === 'shinjo');
   check('index.html は既読の引き継ぎ game-seen-carry.js を、キットの起動の直後に読む', /KitEngine\.start\(window\.KIT_GAME\);<\/script>\n<script src="\.\/game-seen-carry\.js"><\/script>/.test(read('index.html')));
+}
+
+
+// 選択肢の文言の調整（直前の描写と選択後の行動をつなぐ）。表示文言だけを変え、順序・移動先・フラグ・条件は変えない
+{
+  const EXPECT = {
+    'testimony-present': [['自分から河本さんに聞き返す', 'testimony-ask', null], ['大山の反応を待つ', 'testimony-wait', null]],
+    'tsuyoshi-sighting': [['先に大山たちへ、監督の弟だと伝える', 'tsuyoshi-tell', null], ['先に監督へ忘れ物を届ける', 'tsuyoshi-return-bag', null]],
+    'tahara-and-komiya': [['田原の捕球練習を見に行く', 'tahara-catching', null], ['小宮のいる内野へ行く', 'komiya-fielding', null]],
+    'ryusei-rematch': [['去年の記録と今大会の映像を比べる', 'ryusei-prepared', { ryuseiPrep: true }], ['先に先輩たちへ打順表の写しを届ける', 'ryusei-unprepared', null]],
+    'aotake-quarterfinal': [['南陵戦の映像を見直し、球の高さを記録する', 'aotake-prepared', { aotakePrep: true }], ['相手の打順を整理する', 'aotake-unprepared', null]],
+    'aotake-recovery-choice': [['ミットが上がっていたことを田原に聞く', 'aotake-recovered', { aotakeRecovery: true }], ['残りの打順を先に確認する', 'aotake-unrecovered', null]],
+    'teirei-recovery-choice': [['斎藤の踏み出しについて田原に聞く', 'teirei-recovered', { teireiRecovery: true }], ['日和と帝嶺の走者を確認する', 'teirei-unrecovered', null]],
+  };
+  const bad = Object.entries(EXPECT).filter(([k, exp]) => { const cs = G.scenes[k].choices || [];
+    return cs.length !== exp.length || cs.some((c, i) => c.text !== exp[i][0] || c.to !== exp[i][1] || JSON.stringify(c.set || null) !== JSON.stringify(exp[i][2]) || !!c.when); }).map(([k]) => k);
+  check('7場面・9項目の選択肢の文言を調整し、順序・移動先・フラグ・条件は従来どおり', bad.length === 0, bad.join(','));
+  const OLD = ['平野が聞き返す', '先に選手へ弟だと伝える', '先に美空へ荷物を届ける', '小宮の用事を手伝う', '先に部員の用事を片づける', '前の試合から大山の球の高さを記録する', '田原に捕球位置の変化を聞く', '斎藤の踏み出しを田原と照合する', '残りの走者の傾向をまとめる'];
+  const docs = ['game.js', ...fs.readdirSync(path.join(ROOT, 'docs')).filter((f) => f.endsWith('.md')).map((f) => 'docs/' + f)];
+  check('変更前の選択肢の文言が、作品データと現行の資料に残らない', !docs.some((f) => OLD.some((t) => read(f).includes(t))));
+  check('選択肢は選択前に分からない結論（直球が浮く・肩が開かない など）を先に示さない', !Object.values(EXPECT).flat().some(([t]) => /浮|高くなって|開かない|開いてない|待てる/.test(t)));
 }
 
 
