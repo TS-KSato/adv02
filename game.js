@@ -866,7 +866,7 @@ window.KIT_GAME = {
         { id: 'c11p-004', text: "俺には、話を聞く前より分からなくなったことがあった。" },
       ],
       choices: [
-        { text: '平野が聞き返す', to: 'testimony-ask' },
+        { text: '自分から河本さんに聞き返す', to: 'testimony-ask' },
         { text: '大山の反応を待つ', to: 'testimony-wait' },
       ],
     },
@@ -1443,8 +1443,8 @@ window.KIT_GAME = {
         { id: 'c24-013-3', text: "何か叫んで大山を止めようとしたが、\n駅へ向かう2人を見た途端、\n先輩まで走る速度を上げた。" },
       ],
       choices: [
-        { text: '先に選手へ弟だと伝える', to: 'tsuyoshi-tell' },
-        { text: '先に美空へ荷物を届ける', to: 'tsuyoshi-return-bag' },
+        { text: '先に大山たちへ、監督の弟だと伝える', to: 'tsuyoshi-tell' },
+        { text: '先に監督へ忘れ物を届ける', to: 'tsuyoshi-return-bag' },
       ],
     },
     'tsuyoshi-tell': {
@@ -1595,7 +1595,7 @@ window.KIT_GAME = {
       ],
       choices: [
         { text: '田原の捕球練習を見に行く', to: 'tahara-catching' },
-        { text: '小宮の用事を手伝う', to: 'komiya-fielding' },
+        { text: '小宮のいる内野へ行く', to: 'komiya-fielding' },
       ],
     },
     'tahara-catching': {
@@ -1775,7 +1775,7 @@ window.KIT_GAME = {
       ],
       choices: [
         { text: '去年の記録と今大会の映像を比べる', to: 'ryusei-prepared', set: { ryuseiPrep: true } },
-        { text: '先に部員の用事を片づける', to: 'ryusei-unprepared' },
+        { text: '先に先輩たちへ打順表の写しを届ける', to: 'ryusei-unprepared' },
       ],
     },
     'ryusei-prepared': {
@@ -2122,7 +2122,7 @@ window.KIT_GAME = {
         { id: 'c32b-008', text: "机には、次に当たる青岳学園の打順表も置いてあった。\n先輩たちが確認する前に、書き込みを整理しておきたい。" },
       ],
       choices: [
-        { text: '前の試合から大山の球の高さを記録する', to: 'aotake-prepared', set: { aotakePrep: true } },
+        { text: '南陵戦の映像を見直し、球の高さを記録する', to: 'aotake-prepared', set: { aotakePrep: true } },
         { text: '相手の打順を整理する', to: 'aotake-unprepared' },
       ],
     },
@@ -2179,7 +2179,7 @@ window.KIT_GAME = {
         { id: 'c32f-002', text: "俺は7回のページを開いた。ミットが何度か上へ動いた気がする。\n田原に聞くなら、次の攻撃が始まるまでだ。\n隣では先輩が、残りの打順を知りたがっていた。" },
       ],
       choices: [
-        { text: '田原に捕球位置の変化を聞く', to: 'aotake-recovered', set: { aotakeRecovery: true } },
+        { text: 'ミットが上がっていたことを田原に聞く', to: 'aotake-recovered', set: { aotakeRecovery: true } },
         { text: '残りの打順を先に確認する', to: 'aotake-unrecovered' },
       ],
     },
@@ -2333,8 +2333,8 @@ window.KIT_GAME = {
         { id: 'c33e-002', text: "田原は俺の隣で水を飲んでいた。\n反対側では、日和が9回に回りそうな帝嶺の走者を確認していた。" },
       ],
       choices: [
-        { text: '斎藤の踏み出しを田原と照合する', to: 'teirei-recovered', set: { teireiRecovery: true } },
-        { text: '残りの走者の傾向をまとめる', to: 'teirei-unrecovered' },
+        { text: '斎藤の踏み出しについて田原に聞く', to: 'teirei-recovered', set: { teireiRecovery: true } },
+        { text: '日和と帝嶺の走者を確認する', to: 'teirei-unrecovered' },
       ],
     },
     'teirei-recovered': {
