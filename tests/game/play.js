@@ -1676,7 +1676,7 @@ async function addedSectionsInPlay(browser, viewport) {
     ['c18-pre-m', 'c18-002', 'c18-001-p4', '5-18 清峰戦の終盤'],
     ['c25-019', 'csecond-001', 'cwinter-010', '冬の章間（12月の記録）'],
     ['c26-005', 'c26-008', 'c26-006-p4', '5-26 平野が先輩になる'],
-    ['c26e-001-p1', 'c26e-002', 'c26e-001-p16', '5-26 保護者の映像と新庄の記憶'],
+    ['c26e-001-p1', 'c26e-002', 'c26e-001-p16', '5-26 保護者の映像と斎藤の記憶'],
     ['c29a-001', 'c29a-003', 'c29a-001-p10', '5-29 中田の記録と武藤の記憶'],
     ['c29d-000-p1', 'c29d-002', 'c29d-000-p3', '5-29 龍成の打者（大山）'],
     ['c30-001', 'c30-002', 'c30-001-p6', '5-30 星浜戦前'],
@@ -1821,7 +1821,7 @@ async function removedCgFlow(browser, viewport) {
   check('5-10：各行の背景と立ち絵が指定どおり（美空と河本は消えず、c10-020 の驚き・c10-022 の大山の割り込みも維持）', w.wrong.length === 0, w.wrong.slice(0, 3).join(' / '));
   check('5-10：送りの全フレームで、一枚絵が出ず、背景が空にならない', w.cgFrames.length === 0 && w.bad.length === 0, w.cgFrames.concat(w.bad).slice(0, 3).join(' / '));
 
-  section('5-13 新庄との接触：一枚絵なしの流れ（' + size + '）');
+  section('5-13 斎藤との接触：一枚絵なしの流れ（' + size + '）');
   w = await walk('c13-019', 'c13-025');
   check('c13-020 帽子をかぶりかけて → c13-021 言葉が出ず → c13-022 道を空ける → c13-023 挨拶、と通常画面でつながる', ['c13-020', 'c13-021', 'c13-022', 'c13-023'].every((id) => w.seen.includes(id)) && w.wrong.length === 0, w.wrong.slice(0, 3).join(' / '));
   check('5-13：送りの全フレームで、一枚絵が出ず、背景が空にならない', w.cgFrames.length === 0 && w.bad.length === 0, w.cgFrames.concat(w.bad).slice(0, 3).join(' / '));
@@ -2042,7 +2042,7 @@ async function placementFlowInPlay(browser, viewport) {
     return { seen, wrong, bad: rec.bad };
   };
   const ranges = [
-    ['c13-013', 'csummer-016', 0, '5-13 新庄との接触 → 夏の名簿'],
+    ['c13-013', 'csummer-016', 0, '5-13 斎藤との接触 → 夏の名簿'],
     ['c14-011-p4', 'c15-029', 0, '北陵戦のベンチ → 佐々木の指名（廊下の回想・北陵ベンチ・鳳翔ベンチ）'],
     ['c16-013', 'cnews-016', 0, '本塁打のあとのベンチ・通路 → 新聞の章間（一枚絵の前後）'],
     ['c17-001', 'c17-024', 0, '北陵戦の回想 → 神条家の居間'],
@@ -2053,7 +2053,7 @@ async function placementFlowInPlay(browser, viewport) {
     ['c24-007d', 'c24e-002', 1, '剛の目撃（紙袋を返す分岐）と合流'],
     ['csecond-008', 'c26e-001-p3', 0, '田原と小宮の登場（田原の分岐）と合流'],
     ['csecond-008', 'c26e-001-p3', 1, '田原と小宮の登場（小宮の分岐）と合流'],
-    ['c26e-001-p29', 'c27-009', 0, '前日の映像確認 → 翌日の練習試合 → 小宮と新庄の挨拶 → 5-27'],
+    ['c26e-001-p29', 'c27-009', 0, '前日の映像確認 → 翌日の練習試合 → 小宮と斎藤の挨拶 → 5-27'],
     ['c33d-001g', 'c33d-001n', 0, '決勝：スタンドの厳・河本 → 鳳翔ベンチの日和'],
     ['c35-012', 'c36-021', 0, '公開求婚 → 本当の約束（ベンチ・応援席の転換）'],
   ];
@@ -2741,7 +2741,7 @@ async function skipTimerFlow(browser, viewport, mode) {
   };
   await press('はじめから');
   await page.waitForFunction(() => KIT.s.screen === 'play');
-  // c13（新庄との接触）から夏の名簿まで既読にしておく
+  // c13（斎藤との接触）から夏の名簿まで既読にしておく
   await page.evaluate(() => { KIT.s.speed = 0; KIT.goLine('c13-001', { jump: true }); for (let i = 0; i < 80 && KIT.s.lineId !== 'csummer-019'; i++) KIT.next(); KIT.goLine('c13-001', { jump: true }); });
   const order = await page.evaluate(() => Object.values(KIT_GAME.scenes).flatMap((s) => s.lines.map((l) => l.id)));
   const st = () => page.evaluate(() => ({ line: KIT.s.lineId, skip: KIT.s.skip_on, auto: KIT.s.auto_on, timers: window.__skipTimers() }));
@@ -2812,7 +2812,7 @@ async function skipTimerFlow(browser, viewport, mode) {
 }
 
 // 大山の通常の練習着・試合用ユニフォーム（docs/portrait-staging.md）：帽子の上の透明な余白の分だけ小さく見えていたので、通常の104%にした。
-// 基準の2場面（新庄との接触 c13-018、河本の証言 c11s-001）ほかで、頭と肩が相手と釣り合い、帽子が切れず、顎が本文枠の上にあることを確かめる。
+// 基準の2場面（斎藤との接触 c13-018、河本の証言 c11s-001）ほかで、頭と肩が相手と釣り合い、帽子が切れず、顎が本文枠の上にあることを確かめる。
 async function oyamaScaleCheck(browser, viewport) {
   const size = viewport.width + '×' + viewport.height;
   section('大山の表示倍率（' + size + '）');
@@ -2824,13 +2824,13 @@ async function oyamaScaleCheck(browser, viewport) {
     await page.evaluate(([key, at]) => { const raw = JSON.parse(localStorage.getItem(key)); raw.auto.at = at; localStorage.setItem(key, JSON.stringify(raw)); }, [SAVE_KEY, id]);
     await resumeHere(page);
   };
-  // 描かれた範囲（元画像の上端・下端）：大山の通常2枚は 77〜1264px、相手は新庄 17・河本 21・中田 33・田原 25・美空 28px から
+  // 描かれた範囲（元画像の上端・下端）：大山の通常2枚は 77〜1264px、相手は斎藤 17・河本 21・中田 33・田原 25・美空 28px から
   const TOP = { oyama: 77, shinjo: 17, kawamoto: 21, nakata: 33, tahara: 25, misora: 28 };
   for (const [id, partner] of [['c13-018', 'shinjo'], ['c11s-001', 'kawamoto'], ['c04-036', 'misora'], ['c18-pre-c', 'nakata'], ['c26-003', 'tahara'], ['c32i-004', 'tahara']]) {
     await goTo(id);
     const ls = await layoutNow(page);
     const o = ls.find((l) => /^oyama-(practice|game-uniform)-normal/.test(l.file));
-    const q = ls.find((l) => l.file.startsWith(partner + '-'));
+    const q = ls.find((l) => l.file.startsWith(({ shinjo: 'saito' }[partner] || partner) + '-')); // 斎藤の立ち絵のファイル名は saito-（人物キーは shinjo のまま）
     const ratio = o && q ? o.height / q.height : 0;
     const headO = o && o.top + TOP.oyama / 1280 * o.height, headQ = q && q.top + TOP[partner] / 1280 * q.height;
     check(id + '：大山（' + (o && o.file) + '）は相手（' + partner + '）の約104%の大きさ', ratio > 1.03 && ratio < 1.06, ratio.toFixed(3));
@@ -3259,6 +3259,84 @@ async function sceneGuideFlow(browser, viewport, allSwitches) {
   await ctx.close();
 }
 
+// 人物名の変更（新庄柔斗 → 斎藤柔斗）：表示・立ち絵（saito-）・旧い保存からの再開（位置・フラグ・既読・CG 解放）
+async function renameSaitoFlow(browser, viewport) {
+  const size = viewport.width + '×' + viewport.height;
+  section('斎藤への改名（' + size + '）');
+  const ctx = await browser.newContext({ viewport });
+  const requested = [];
+  const page = await openGame(ctx, { speedZero: true });
+  page.on('request', (r) => requested.push(r.url()));
+  await clickText(page, 'はじめから');
+  await settled(page);
+  // 旧版の保存を作る：旧表記（新庄）の本文で既読だった行・決勝の途中の位置・フラグ・CG 解放
+  const OLD = '新' + '庄';
+  const made = await page.evaluate(([key, OLD]) => {
+    const raw = JSON.parse(localStorage.getItem(key));
+    const seen = []; let renamed = 0;
+    for (const [id, e] of KIT.byId) {
+      const l = e.line;
+      if (l.text.includes('斎藤')) { seen.push(id + '#' + KitValidate.hashLine({ speaker: l.speaker, text: l.text.split('斎藤').join(OLD) })); renamed++; }
+      else if (/^c(13|26e|33)/.test(id)) seen.push(id + '#' + KitValidate.hashLine(l));
+    }
+    raw.seen = seen;
+    raw.auto = { at: 'c33h-002', flags: { ...raw.auto.flags, ryuseiPrep: true, konanPrep: true, aotakeRecovery: true, teireiPrep: true }, dataVersion: raw.dataVersion };
+    raw.slots = [{ at: 'c13-023', flags: { ...raw.auto.flags }, dataVersion: raw.dataVersion, savedAt: 1 }, null, null];
+    raw.gallery = { 'c04-misora-arrival': true, 'c16-sasaki-daydream-bride': true, 'c13-shinjo-daydream-dinner': true };
+    localStorage.setItem(key, JSON.stringify(raw));
+    return { renamed, total: seen.length };
+  }, [SAVE_KEY, OLD]);
+  await page.reload();
+  await page.waitForFunction(() => window.KIT && window.KIT.s);
+  const carried = await page.evaluate(() => { const ids = [...KIT.byId.keys()].filter((id) => KIT.byId.get(id).line.text.includes('斎藤')); return { added: window.GAME_SEEN_CARRY && GAME_SEEN_CARRY.added, read: ids.filter((id) => KIT.s.seen.has(id + '#' + KitValidate.hashLine(KIT.byId.get(id).line))).length, n: ids.length }; });
+  check(size + '：旧表記（' + made.renamed + ' 行）で既読だった行は、斎藤の本文でも既読のまま', carried.n === made.renamed && carried.read === carried.n && carried.added === carried.n, JSON.stringify(carried));
+  await clickText(page, 'つづきから');
+  await page.waitForFunction(() => KIT.s.screen === 'play');
+  await settled(page);
+  let st = await page.evaluate(() => ({ line: KIT.s.lineId, flags: KIT.s.flags, gallery: Object.keys(KIT.s.gallery).filter((k) => KIT.s.gallery[k]).sort(), scene: document.querySelector('.kit-scene').textContent, read: KIT.s.readAtShow }));
+  check(size + '：旧い保存から「つづきから」で、位置（c33h-002）・フラグ・CG 解放・既読を保って再開する', st.line === 'c33h-002' && st.flags.ryuseiPrep && st.flags.konanPrep && st.flags.aotakeRecovery && st.flags.teireiPrep && !st.flags.teireiRecovery
+    && st.gallery.includes('c04-misora-arrival') && st.gallery.includes('c16-sasaki-daydream-bride') && st.read && st.scene === '夏の甲子園・決勝｜帝嶺学院戦', JSON.stringify(st));
+  // 既読SKIP：引き継いだ既読の行は送られる（未読扱いで止まらない）
+  await page.evaluate(() => { KIT.s.speed = 0; KIT.goLine('c13-014', { jump: true, instant: true }); });
+  await settled(page);
+  await clickText(page, '既読SKIP');
+  await page.waitForFunction(() => !KIT.s.skip_on || KIT.s.lineId === 'c13-028', null, { timeout: 15000 }).catch(() => {});
+  st = await page.evaluate(() => ({ line: KIT.s.lineId, skip: KIT.s.skip_on }));
+  await page.evaluate(() => { if (KIT.s.skip_on) KIT.toggleSkip(); });
+  const passed = await page.evaluate(() => { const ids = [...KIT.byId.keys()]; return ids.indexOf(KIT.s.lineId) > ids.indexOf('c13-023'); });
+  check(size + '：既読SKIP で、名前の変わった既読の行（c13-015〜c13-023）を止まらずに送る', passed, JSON.stringify(st));
+  // 手動保存の一覧と読込（旧い保存の枠）
+  await clickText(page, 'セーブ');
+  const row = await page.evaluate(() => document.querySelector('.kit-slot span').textContent);
+  await page.locator('.kit-slot').nth(0).getByRole('button', { name: '読込', exact: true }).click();
+  await settled(page); await waitPortraitLoaded(page);
+  const view = () => page.evaluate(() => {
+    const sp = document.querySelector('.kit-speaker');
+    return { line: KIT.s.lineId, speaker: sp.hidden ? '' : sp.textContent, prose: document.querySelector('.kit-prose').textContent,
+      imgs: [...document.querySelectorAll('.kit-portrait img')].map((i) => ({ file: i.getAttribute('src'), ok: i.complete && i.naturalWidth > 0 })) };
+  });
+  let v = await view();
+  check(size + '：旧い手動保存（c13-023）が一覧に「1年目・5月｜帝嶺との練習試合（…行目）」と出て、読込で斎藤の名乗りと立ち絵（saito-）が出る', /^1　1年目・5月｜帝嶺との練習試合（\d+行目）$/.test(row) && v.line === 'c13-023' && v.speaker === '斎藤' && v.prose.includes('帝嶺の斎藤です') && v.imgs.some((i) => i.file === 'assets/portraits/saito-game-uniform-normal.webp' && i.ok), JSON.stringify({ row, v }));
+  // 各場面：登場・翌年の挨拶・表彰のあと・優勝インタビューで、話者「斎藤」と立ち絵が正しく出る
+  const bad = [];
+  for (const id of ['c13-015', 'c26e-005', 'c33l-002', 'c33l-005', 'c35-017']) {
+    await page.evaluate((id) => KIT.goLine(id, { jump: true, instant: true }), id);
+    await settled(page); await waitPortraitLoaded(page);
+    v = await view();
+    if (v.speaker !== '斎藤' || !v.imgs.some((i) => i.file === 'assets/portraits/saito-game-uniform-normal.webp' && i.ok) || v.prose.includes(OLD)) bad.push(id + JSON.stringify(v));
+  }
+  check(size + '：登場・翌年の練習試合・表彰のあと・優勝インタビューで、話者「斎藤」と立ち絵（saito-game-uniform-normal.webp）が読み込まれて出る', bad.length === 0, bad.join(' / '));
+  // 画面のどこにも旧名がない（本文・話者・場面名・セーブ一覧・CG 鑑賞）
+  await clickText(page, 'タイトル');
+  await page.waitForFunction(() => KIT.s.screen === 'title');
+  await clickText(page, 'CG鑑賞');
+  const cgText = await page.evaluate(() => document.querySelector('.kit-modal').textContent + [...document.querySelectorAll('.kit-cg-card')].map((b) => b.getAttribute('aria-label')).join(''));
+  await clickText(page, '閉じる');
+  check(size + '：CG 鑑賞・セーブ一覧の表示に旧名がない', !cgText.includes(OLD) && !row.includes(OLD));
+  check(size + '：旧画像パス（shinjo-….webp）への読み込み要求がない', !requested.some((u) => /shinjo-[a-z-]+\.webp/.test(u)), requested.filter((u) => /shinjo/.test(u)).join(' '));
+  await ctx.close();
+}
+
 async function main() {
   const server = await serve(ROOT, 0, PREFIX);
   const origin = 'http://127.0.0.1:' + server.address().port;
@@ -3321,6 +3399,7 @@ async function main() {
     for (const vp of [SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE, DESKTOP]) await batch07Flow(browser, vp);
     for (const vp of [SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE, DESKTOP]) await flashbackFlow(browser, vp, vp === SMALL_LANDSCAPE || vp === DESKTOP);
     for (const vp of [SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE, DESKTOP]) await sceneGuideFlow(browser, vp, vp === SMALL_LANDSCAPE || vp === DESKTOP);
+    for (const vp of [SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE, DESKTOP]) await renameSaitoFlow(browser, vp);
     for (const vp of [SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE, DESKTOP]) await nextChoiceFlow(browser, vp, vp === SMALL_LANDSCAPE || vp === DESKTOP);
     await nextChoiceRoutes(browser, LANDSCAPE);
     for (const vp of [SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE, DESKTOP]) await batch03InPlay(browser, vp);
