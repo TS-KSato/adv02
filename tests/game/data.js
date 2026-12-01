@@ -71,7 +71,7 @@ check('最初の分岐は勝敗フラグを変えない', G.scenes['practice-sta
 section('場面と行');
 const scenes = Object.keys(G.scenes);
 const scene = G.scenes['opening-ground'];
-check('場面名は 春のグラウンド', scene.title === '春のグラウンド', scene.title);
+check('最初の場面の案内は 1年目・春の朝｜鳳翔グラウンド', scene.title === '1年目・春の朝｜鳳翔グラウンド', scene.title);
 check('冒頭の次は初練習へ進む', !scene.choices && scene.next === 'practice-start');
 check('冒頭は 23 行のまま', scene.lines.length === 23, String(scene.lines.length));
 const lines = scene.lines;
@@ -1161,62 +1161,173 @@ function refsAll() { return [...read('index.html').matchAll(/(?:src|href)="([^"]
 check('一枚絵の区間は通常の立ち絵を重ねない', allIds.filter(id => V.stateAt(G,id).cg).every(id => shownAt(id) === '-'));
 
 
-// 場面名のネタバレ防止（docs/scene-titles.md）。場面名は時期・場所・対戦相手・その時点で分かっている状況で示す。内部の場面 ID は変えない
+// 場面案内（docs/scene-titles.md、game-scene-label.js）。場面名は、時期・大会や活動・場所のうち、状況の把握に必要なものを示す案内。
+// 先の結果・見せ場・本心・まだ分からない人物名・経路の区分は示さない。内部の場面 ID・行 ID は変えない
 {
-  const RENAMED = {
-  'coach-arrival': '試合形式の練習',
-  'marriage-start': '練習の終わり',
-  'after-ten-more': '居残り練習',
-  'coaching-start': 'バント守備の練習',
-  'fifty-laps': '練習の合間',
-  'convenient-scorer': '監督の紙',
-  'kawamoto-visit': '練習後の来客',
-  'kawamoto-results': '河本の報告',
-  'shinjo-first-meeting': '帝嶺との練習試合',
-  'regional-quarterfinal': '地方予選・北陵戦',
-  'sasaki-called': '北陵戦・終盤',
-  'sasaki-home-run': '北陵戦・終盤',
-  'what-her-face-means': '準決勝の前',
-  'oyama-injury': '準決勝・清峰戦',
-  'ryusei-defeat': '地方予選決勝・龍成戦',
-  'tears-after-the-final': '決勝のあと',
-  'blank-line': '大会のあと',
-  'oyama-return': '夏休みの終わり',
-  'nakata-handover': '3年生の引退',
-  'gen-reads-the-records': '秋の放課後',
-  'tsuyoshi-sighting': '休日の駅前',
-  'parents-and-press': '秋の練習試合のあと',
-  'tahara-and-komiya': '新入生',
-  'rookies-teirei': '帝嶺との練習試合',
-  'finish-it-this-year': '夏の大会前',
-  'nohara-reanalysis': '龍成の部室',
-  'ryusei-summer': '決勝のあと',
-  'national-opponents': '甲子園・1回戦',
-  'konan-press': '甲子園・2回戦',
-  'aotake-round-three': '甲子園・3回戦から準決勝',
-  'aotake-no-tomorrow': '決勝の日のスタンド',
-  'teirei-champion-shinjo': '表彰のあと',
-  'last-out': '帝嶺学院との決勝',
-  'first-koshien-title': '決勝のあと',
-  'public-proposal': '優勝インタビュー',
-  'real-promise': '優勝インタビュー',
-  'testimony-memory': '回想｜美空の就任初日',
+  const TITLES = {
+    'opening-ground': '1年目・春の朝｜鳳翔グラウンド',
+    'practice-start': '1年目・春｜鳳翔の教室',
+    'practice-infield': '1年目・春｜放課後の練習',
+    'practice-outfield': '1年目・春｜放課後の練習',
+    'practice-end': '1年目・春｜放課後の練習',
+    'scorer-first': '1年目・春｜翌日の練習',
+    'coach-arrival': '1年目・春｜試合形式の練習',
+    'marriage-start': '1年目・春｜練習の終わり',
+    'marriage-oyama': '1年目・春｜練習の終わり',
+    'marriage-senpai': '1年目・春｜練習の終わり',
+    'marriage-end': '1年目・春｜練習の終わり',
+    'after-ten-more': '1年目・春｜翌日の居残り練習',
+    'coaching-start': '1年目・春｜バント守備の練習',
+    'coaching-ask': '1年目・春｜バント守備の練習',
+    'coaching-notes': '1年目・春｜バント守備の練習',
+    'coaching-end': '1年目・春｜バント守備の練習',
+    'fifty-laps': '1年目・春｜バント守備の練習',
+    'convenient-scorer': '1年目・春｜鳳翔グラウンドのベンチ',
+    'desk-corner': '1年目・春｜鳳翔の部室',
+    'hiyori-start': '1年目・春｜練習帰りのベンチ',
+    'hiyori-drinks': '1年目・春｜練習帰りのベンチ',
+    'hiyori-equipment': '1年目・春｜練習帰りのベンチ',
+    'hiyori-end': '1年目・春｜翌日・校内の自販機前',
+    'kawamoto-visit': '1年目・春｜練習後のグラウンド',
+    'testimony-start': '1年目・春｜練習後のグラウンド',
+    'testimony-memory': '回想｜美空の就任初日｜河本の在学中',
+    'testimony-present': '1年目・春｜練習後のグラウンド',
+    'testimony-ask': '1年目・春｜練習後のグラウンド',
+    'testimony-wait': '1年目・春｜練習後のグラウンド',
+    'testimony-end': '1年目・春｜練習後のグラウンド',
+    'kawamoto-results': '1年目・春｜練習後のグラウンド',
+    'shinjo-first-meeting': '1年目・5月｜帝嶺との練習試合',
+    'summer-roster': '1年目・夏の県大会前｜鳳翔の部室',
+    'regional-quarterfinal': '1年目・夏の県大会準々決勝｜北陵戦',
+    'sasaki-called': '1年目・夏の県大会準々決勝｜北陵戦',
+    'sasaki-home-run': '1年目・夏の県大会準々決勝｜北陵戦',
+    'newspaper-and-scorebook': '1年目・北陵戦の翌朝｜鳳翔の部室',
+    'what-her-face-means': '1年目・県大会準決勝の前｜鳳翔の部室',
+    'oyama-injury': '1年目・県大会準決勝の前｜鳳翔グラウンド',
+    'ryusei-defeat': '1年目・夏の県大会決勝｜龍成戦',
+    'tears-after-the-final': '1年目・夏の県大会決勝｜試合のあと',
+    'blank-line': '1年目・県大会のあと｜鳳翔の部室',
+    'oyama-return': '1年目・夏休みの終わり｜鳳翔グラウンド',
+    'nakata-handover': '1年目・秋｜鳳翔の部室',
+    'gen-reads-the-records': '1年目・秋｜鳳翔の部室',
+    'tsuyoshi-sighting': '1年目・秋の休日｜駅前の広場',
+    'tsuyoshi-tell': '1年目・秋の休日｜駅前の広場',
+    'tsuyoshi-return-bag': '1年目・秋の休日｜駅前の広場',
+    'tsuyoshi-end': '1年目・秋の休日｜駅前の広場',
+    'parents-and-press': '1年目・秋の練習試合のあと｜球場の通路',
+    'winter-records': '1年目・12月｜鳳翔の部室',
+    'second-scorebook': '2年目・4月｜鳳翔の部室',
+    'tahara-and-komiya': '2年目・4月｜鳳翔グラウンド',
+    'tahara-catching': '2年目・4月｜鳳翔グラウンド',
+    'komiya-fielding': '2年目・4月｜鳳翔グラウンド',
+    'rookies-teirei': '2年目・5月｜帝嶺との練習試合の前日',
+    'finish-it-this-year': '2年目・夏の県大会前｜鳳翔グラウンド',
+    'nohara-reanalysis': '2年目・夏の県大会｜夜の龍成の部室',
+    'ryusei-rematch': '2年目・夏の県大会決勝｜龍成戦',
+    'ryusei-prepared': '2年目・夏の県大会決勝｜龍成戦',
+    'ryusei-unprepared': '2年目・夏の県大会決勝｜龍成戦',
+    'ryusei-middle': '2年目・夏の県大会決勝｜龍成戦',
+    'ryusei-recovery-choice': '2年目・夏の県大会決勝｜龍成戦',
+    'ryusei-recovered': '2年目・夏の県大会決勝｜龍成戦',
+    'ryusei-unrecovered': '2年目・夏の県大会決勝｜龍成戦',
+    'ryusei-late': '2年目・夏の県大会決勝｜龍成戦',
+    'ryusei-win': '2年目・夏の県大会決勝｜龍成戦',
+    'ryusei-loss': '2年目・夏の県大会決勝｜龍成戦',
+    'ryusei-summer': '2年目・夏の県大会決勝｜試合のあと',
+    'bus-to-koshien': '夏の甲子園へ｜出発の朝・校門前',
+    'national-opponents': '夏の甲子園・1回戦｜星浜戦',
+    'konan-press': '夏の甲子園・2回戦の前｜宿',
+    'konan-prepared': '夏の甲子園・2回戦の前｜宿',
+    'konan-unprepared': '夏の甲子園・2回戦の前｜宿',
+    'konan-recovery-choice': '夏の甲子園・2回戦｜港南戦',
+    'konan-recovered': '夏の甲子園・2回戦｜港南戦',
+    'konan-unrecovered': '夏の甲子園・2回戦｜港南戦',
+    'konan-coach-brief': '夏の甲子園・2回戦｜港南戦',
+    'konan-ninth': '夏の甲子園・2回戦｜港南戦',
+    'konan-win': '夏の甲子園・2回戦｜港南戦',
+    'konan-loss': '夏の甲子園・2回戦｜港南戦',
+    'konan-return-bus': '夏の甲子園・2回戦のあと｜帰りのバス',
+    'aotake-round-three': '夏の甲子園・3回戦｜南陵戦',
+    'aotake-quarterfinal': '夏の甲子園・準々決勝｜西都戦',
+    'aotake-prepared': '夏の甲子園・準々決勝の夜｜宿の食堂',
+    'aotake-unprepared': '夏の甲子園・準々決勝の夜｜宿の食堂',
+    'aotake-game': '夏の甲子園・準決勝｜青岳戦',
+    'aotake-recovery-choice': '夏の甲子園・準決勝｜青岳戦',
+    'aotake-recovered': '夏の甲子園・準決勝｜青岳戦',
+    'aotake-unrecovered': '夏の甲子園・準決勝｜青岳戦',
+    'aotake-battery-brief': '夏の甲子園・準決勝｜青岳戦',
+    'aotake-eighth': '夏の甲子園・準決勝｜青岳戦',
+    'aotake-win': '夏の甲子園・準決勝｜青岳戦',
+    'aotake-loss': '夏の甲子園・準決勝｜青岳戦',
+    'aotake-no-tomorrow': '夏の甲子園・決勝の日｜スタンド',
+    'teirei-final': '夏の甲子園・決勝｜帝嶺学院戦',
+    'teirei-prepared': '夏の甲子園・決勝｜帝嶺学院戦',
+    'teirei-unprepared': '夏の甲子園・決勝｜帝嶺学院戦',
+    'teirei-game': '夏の甲子園・決勝｜帝嶺学院戦',
+    'teirei-recovery-choice': '夏の甲子園・決勝｜帝嶺学院戦',
+    'teirei-recovered': '夏の甲子園・決勝｜帝嶺学院戦',
+    'teirei-unrecovered': '夏の甲子園・決勝｜帝嶺学院戦',
+    'teirei-ninth': '夏の甲子園・決勝｜帝嶺学院戦',
+    'teirei-battery-brief': '夏の甲子園・決勝｜帝嶺学院戦',
+    'teirei-win': '夏の甲子園・決勝｜帝嶺学院戦',
+    'teirei-loss': '夏の甲子園・決勝｜帝嶺学院戦',
+    'teirei-champion-shinjo': '夏の甲子園・決勝のあと｜球場の通路',
+    'last-out': '夏の甲子園・決勝｜帝嶺学院戦',
+    'first-koshien-title': '夏の甲子園・決勝｜試合のあと',
+    'public-proposal': '夏の甲子園・決勝｜優勝インタビュー',
+    'real-promise': '夏の甲子園・決勝｜優勝インタビュー',
   };
-  const wrongTitle = Object.entries(RENAMED).filter(([k, t]) => !G.scenes[k] || G.scenes[k].title !== t).map(([k]) => k);
-  check('見直した場面名（' + Object.keys(RENAMED).length + ' 場面）が docs/scene-titles.md のとおり', wrongTitle.length === 0, wrongTitle.join(','));
+  const wrongTitle = Object.keys(G.scenes).filter((k) => G.scenes[k].title !== TITLES[k]);
+  check('全 111 場面の表示名（場面の最初の案内）が docs/scene-titles.md のとおり', Object.keys(TITLES).length === 111 && wrongTitle.length === 0, wrongTitle.join(','));
   check('場面の数と内部 ID は変えない（111 場面）', Object.keys(G.scenes).length === 111);
-  const SPOILER = /本塁打|負傷|敗退|決戦|涙|求婚|約束|結婚|初優勝|最後のアウト|優勝したのは|決意|復帰|目撃|再分析|指名|今年こそ|空いた一行|実績では|便利な部員|指導の出所|外周50周|あと10本|美空の登場|新庄との接触|河本の来校|剛の|田原と小宮/;
-  const leaks = Object.entries(G.scenes).filter(([, s]) => SPOILER.test(s.title)).map(([k, s]) => k + ':' + s.title);
-  check('場面名に、先の出来事・結果・本心・オチを示す語を使わない', leaks.length === 0, leaks.join(' '));
-  const sceneTitles = new Set(Object.values(G.scenes).map((s) => s.title));
-  const titleMismatch = Object.entries(G.assets.cgs).filter(([id, c]) => { const at = G.cues.find((q) => q.cg && q.cg.id === id).at; const t = G.scenes[sceneOfLine.get(at)].title; return !(c.title === t || t.includes(c.title)) || SPOILER.test(c.title); }).map(([id, c]) => id + ':' + c.title);
-  check('CG 鑑賞の題名は、その一枚絵が出る場面の場面名（解放前に開いても、先の出来事を示さない）', titleMismatch.length === 0 && sceneTitles.size > 0, titleMismatch.join(' '));
-  const sameName = (re) => new Set(Object.keys(G.scenes).filter((k) => re.test(k) && k !== 'aotake-no-tomorrow' && k !== 'teirei-champion-shinjo').map((k) => G.scenes[k].title)).size === 1;
-  check('同じ試合の場面は、経路（準備・立て直し・勝利・敗退）が違っても同じ場面名', G.scenes['sasaki-called'].title === G.scenes['sasaki-home-run'].title && [/^ryusei-(rematch|prepared|unprepared|middle|recovery|recovered|unrecovered|late|win|loss)/, /^konan-(?!return)/, /^aotake-/, /^teirei-/].every(sameName) && G.scenes['last-out'].title === G.scenes['teirei-final'].title);
+  // 場面の途中の切り替え：作品側のファイルから読む（ブラウザ以外ではデータだけを置いて戻る）
+  const W = { KIT_GAME: G };
+  new Function('window', read('game-scene-label.js'))(W);
+  const SW = W.GAME_SCENE_SWITCHES || [];
+  check('場面の途中の切り替えは 30 か所', SW.length === 30, String(SW.length));
+  const allLines = Object.keys(G.scenes).flatMap((k) => G.scenes[k].lines.map((l) => l.id));
+  const prevLabel = (id) => { const sc = G.scenes[sceneOfLine.get(id)]; const i = sc.lines.findIndex((l) => l.id === id); let lab = sc.title; for (const l of sc.lines.slice(0, i)) { const w = SW.find((s) => s.at === l.id); if (w) lab = w.label; } return i === 0 ? null : lab; };
+  const badSw = SW.filter((s) => !allLines.includes(s.at) || !s.label || (prevLabel(s.at) !== null ? prevLabel(s.at) === s.label : !s.flashback));
+  check('切り替えの行はすべて実在し、直前の行と違う案内になる（場面の最初の行は回想の色調の指定だけ）', badSw.length === 0, badSw.map((s) => s.at).join(','));
+  // 行ごとの案内と回想（ブラウザの処理と同じ規則）
+  const swAt = Object.fromEntries(SW.map((s) => [s.at, s]));
+  const labelAt = {}, fbAt = {};
+  for (const k of Object.keys(G.scenes)) { let lab = G.scenes[k].title, fb = false; for (const l of G.scenes[k].lines) { if (swAt[l.id]) { lab = swAt[l.id].label; fb = !!swAt[l.id].flashback; } labelAt[l.id] = lab; fbAt[l.id] = fb; } }
+  const fbLines = allLines.filter((id) => fbAt[id]);
+  const range = (a, b) => allLines.slice(allLines.indexOf(a), allLines.indexOf(b) + 1);
+  check('回想の色調は c11m-001〜c11m-029・c15-008〜c15-013・c17-002〜c17-006 だけ（区間は前回と同じ）', JSON.stringify(fbLines) === JSON.stringify([...range('c11m-001', 'c11m-029'), ...range('c15-008', 'c15-013'), ...range('c17-002', 'c17-006')]), fbLines.length + '');
+  check('回想の区間の案内は「回想｜」で始まり、回想でない行は「回想｜」で始まらない', allLines.every((id) => fbAt[id] === labelAt[id].startsWith('回想｜')));
+  check('回想の案内：名簿の回想は「名簿提出の前日」（c15-012「提出は明日ですよ」と一致）、就任初日は経過年数を書かない', labelAt['c15-010'] === '回想｜名簿提出の前日｜校舎の廊下' && /提出は明日/.test(lineById.get('c15-012').text) && !/年前/.test(labelAt['c11m-001']));
+  const labels = [...new Set(Object.values(labelAt))];
+  const SPOILER = /本塁打|負傷|けが|敗退|敗戦|勝利|決戦|涙|求婚|約束|結婚|初優勝|最後のアウト|優勝したのは|決意|復帰|回復|目撃|再分析|指名|代打|今年こそ|空いた一行|実績では|便利な部員|指導の出所|外周50周|あと10本|美空の登場|新庄との接触|河本の来校|剛|田原|小宮|準備あり|準備なし|立て直し|経路|ルート/;
+  const leaks = labels.filter((t) => SPOILER.test(t));
+  check('案内（場面の表示名と途中の切り替え）に、先の結果・見せ場・本心・まだ分からない人物名・経路の区分を示す語を使わない', leaks.length === 0, leaks.join(' '));
+  check('抽象的な「地方予選」「全国の相手」をやめ、「夏の県大会」「夏の甲子園」で示す', !labels.some((t) => /地方予選|全国の相手/.test(t)) && labels.some((t) => /夏の県大会/.test(t)) && labels.some((t) => /夏の甲子園/.test(t)));
+  check('案内は長すぎない（20字以内。667×375 でも札に収まる）', labels.every((t) => [...t].length <= 20), labels.filter((t) => [...t].length > 20).join(' '));
+  // 年次：平野の入学を基準に、2年目の4月（csecond-001）より前は「1年目」、以後は「2年目」か甲子園
+  const i2 = allLines.indexOf('csecond-001');
+  const yearBad = allLines.filter((id, i) => (i < i2 && /^2年目|甲子園/.test(labelAt[id])) || (i >= i2 && /^1年目/.test(labelAt[id])));
+  check('年次（1年目・2年目）は本文の時系列と食い違わない', yearBad.length === 0, yearBad.slice(0, 5).join(','));
+  // 本文・背景との照合（代表）
+  const bgOf = (id) => V.stateAt(G, id).bg;
+  const agree = [
+    ['c14-001', /準々決勝/, /準々決勝/], ['c18-001', /準決勝/, /準決勝/], ['c13-001', /5月/, /5月/], ['c26e-001-p1', /5月/, /5月/], ['csecond-001', /4月/, /4月/], ['cwinter-001', /12月/, /12月/],
+    ['c32a-001', /3回戦/, /3回戦/], ['c32b-001', /準々決勝/, /準々決勝/], ['c32e-001', /準決勝/, /準決勝/], ['c17-007', /前夜/, /前夜/], ['c23-005', /夜/, /晩/], ['c27-018', /夜/, /晩/],
+  ].filter(([id, re, tx]) => !(re.test(labelAt[id]) && tx.test(lineById.get(id).text)));
+  check('案内の回戦・月・前夜などは、その行の本文と一致する', agree.length === 0, agree.map((a) => a[0]).join(','));
+  const placeBad = allLines.filter((id) => { const t = labelAt[id], b = bgOf(id) || '';
+    return (/神条家/.test(t) && !/kamijo/.test(b)) || (/病院/.test(t) && !/hospital/.test(b)) || (/宿の食堂/.test(t) && !/lodging-dining-hall/.test(b)) || (/バス/.test(t) && !/bus/.test(b)) || (/部室/.test(t) && !/clubroom/.test(b)) || (/大山の家/.test(t) && !/oyama-home/.test(b)) || (/平野の部屋/.test(t) && !/hirano-room/.test(b)); });
+  check('案内の場所（神条家・病院・宿の食堂・バス・部室・大山の家・平野の部屋）は、その行の背景と一致する', placeBad.length === 0, placeBad.slice(0, 5).map((id) => id + ':' + labelAt[id] + '/' + bgOf(id)).join(' '));
+  const sameName = (keys) => new Set(keys.map((k) => G.scenes[k].title)).size === 1;
+  check('同じ試合・同じ時点の場面は、経路（準備・立て直し・勝利・敗退）が違っても同じ案内', sameName(['regional-quarterfinal', 'sasaki-called', 'sasaki-home-run']) && sameName(Object.keys(G.scenes).filter((k) => /^ryusei-(rematch|prepared|unprepared|middle|recovery-choice|recovered|unrecovered|late|win|loss)$/.test(k)))
+    && sameName(['konan-press', 'konan-prepared', 'konan-unprepared']) && sameName(Object.keys(G.scenes).filter((k) => /^konan-(recovery-choice|recovered|unrecovered|coach-brief|ninth|win|loss)$/.test(k)))
+    && sameName(Object.keys(G.scenes).filter((k) => /^aotake-(game|recovery-choice|recovered|unrecovered|battery-brief|eighth|win|loss)$/.test(k))) && G.scenes['aotake-prepared'].title === labelAt['c32b-007'] && sameName(['aotake-prepared', 'aotake-unprepared'])
+    && sameName(Object.keys(G.scenes).filter((k) => /^teirei-(?!champion)/.test(k)).concat('last-out')));
+  // CG 鑑賞の題名：場面案内とは別の役割。先の展開を示す語を使わない（未解放は題名を出さない：固定キットの表示）
+  const cgLeak = Object.entries(G.assets.cgs).filter(([, c]) => !c.title || SPOILER.test(c.title)).map(([id, c]) => id + ':' + c.title);
+  check('CG 鑑賞の題名は、先の展開・結果を示さない', cgLeak.length === 0, cgLeak.join(' '));
   const idxRefs = [...read('index.html').matchAll(/src="([^"]+)"/g)].map((m) => m[1]);
-  check('index.html は「次の選択肢まで」game-nextchoice.js を最後（game-flashback.js の後）に読む', idxRefs.indexOf('./game-nextchoice.js') > idxRefs.indexOf('./game-flashback.js') && idxRefs[idxRefs.length - 1] === './game-nextchoice.js');
-  check('index.html は回想の識別 game-flashback.js を game-ui.js の後に読む', idxRefs.indexOf('./game-flashback.js') > idxRefs.indexOf('./game-ui.js') && idxRefs.indexOf('./game-ui.js') >= 0);
-  check('回想の場面（美空の就任初日）は場面名に「回想｜」を付ける', G.scenes['testimony-memory'].title === '回想｜美空の就任初日');
+  check('index.html は場面案内 game-scene-label.js を game-ui.js の後に、「次の選択肢まで」game-nextchoice.js を最後に読む（game-flashback.js は読まない）', idxRefs.indexOf('./game-scene-label.js') > idxRefs.indexOf('./game-ui.js') && idxRefs.indexOf('./game-ui.js') >= 0 && idxRefs[idxRefs.length - 1] === './game-nextchoice.js' && !idxRefs.includes('./game-flashback.js') && !fs.existsSync(path.join(ROOT, 'game-flashback.js')));
 }
 
 

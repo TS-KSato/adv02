@@ -250,7 +250,7 @@
   .kit-portrait-img[src$="misora-loungewear-winter-normal.webp"] { height: 155%; max-width: none; }
 }
 
-/* 回想（game-flashback.js、docs/ui-frame.md）。背景だけに、ごく控えめな色調の変化を加える（屋内外や時間帯を誤解させない弱さ）。
+/* 回想（game-scene-label.js、docs/ui-frame.md）。背景だけに、ごく控えめな色調の変化を加える（屋内外や時間帯を誤解させない弱さ）。
    立ち絵・一枚絵・本文・操作ボタンには掛けない。暗転・移り変わりの時間は入れない。 */
 .kit-root.game-flashback .kit-bg { filter: sepia(0.22) saturate(0.82) brightness(0.97); }
 
