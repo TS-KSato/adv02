@@ -1356,7 +1356,7 @@ check('一枚絵の区間は通常の立ち絵を重ねない', allIds.filter(id
   const cgLeak = Object.entries(G.assets.cgs).filter(([, c]) => !c.title || SPOILER.test(c.title)).map(([id, c]) => id + ':' + c.title);
   check('CG 鑑賞の題名は、先の展開・結果を示さない', cgLeak.length === 0, cgLeak.join(' '));
   const idxRefs = [...read('index.html').matchAll(/src="([^"]+)"/g)].map((m) => m[1]);
-  check('index.html は場面案内 game-scene-label.js を game-ui.js の後に、「次の選択肢まで」game-nextchoice.js を最後に読む（game-flashback.js は読まない）', idxRefs.indexOf('./game-scene-label.js') > idxRefs.indexOf('./game-ui.js') && idxRefs.indexOf('./game-ui.js') >= 0 && idxRefs[idxRefs.length - 1] === './game-nextchoice.js' && !idxRefs.includes('./game-flashback.js') && !fs.existsSync(path.join(ROOT, 'game-flashback.js')));
+  check('index.html は場面案内 game-scene-label.js を game-ui.js の後に、「次の選択肢まで」game-nextchoice.js をその後に、表示領域に合わせた配置 game-layout.js を最後に読む（game-flashback.js は読まない）', idxRefs.indexOf('./game-scene-label.js') > idxRefs.indexOf('./game-ui.js') && idxRefs.indexOf('./game-ui.js') >= 0 && idxRefs.indexOf('./game-nextchoice.js') > idxRefs.indexOf('./game-scene-label.js') && idxRefs[idxRefs.length - 1] === './game-layout.js' && !idxRefs.includes('./game-flashback.js') && !fs.existsSync(path.join(ROOT, 'game-flashback.js')));
 }
 
 
