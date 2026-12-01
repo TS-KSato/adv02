@@ -234,6 +234,11 @@ async function practicePlaythrough(browser, choiceIndex) {
     await readScene('kawamoto-results');
     await readScene('shinjo-first-meeting');
     await readScene('summer-roster');
+    await readScene('summer-extra-practice');
+    const practiceChoice = G.scenes['summer-extra-practice'].choices[choiceIndex];
+    check('夏の自主練：守備（先輩のノック）と打撃（岡田の置きティー）の二つの選択肢が表示される', await page.getByRole('button', { name: G.scenes['summer-extra-practice'].choices[0].text, exact: true }).isVisible() && await page.getByRole('button', { name: G.scenes['summer-extra-practice'].choices[1].text, exact: true }).isVisible());
+    await clickText(page, practiceChoice.text);
+    await readScene(practiceChoice.to);
     await readScene('regional-quarterfinal');
     await readScene('sasaki-called');
     await readScene('sasaki-home-run');
@@ -259,6 +264,8 @@ async function practicePlaythrough(browser, choiceIndex) {
     await clickText(page, rookieChoice.text);
     await readScene(rookieChoice.to);
     await readScene('rookies-teirei');
+    await readScene(choiceIndex === 0 ? 'teirei-scrimmage-fielding' : 'teirei-scrimmage-batting'); // 1年目の夏の自主練の選択で、出場の内容が分かれる
+    await readScene('rookies-teirei-after');
     await readScene('finish-it-this-year');
     await readScene('nohara-reanalysis');
     await readScene('ryusei-rematch');
@@ -1851,7 +1858,7 @@ async function removedCgFlow(browser, viewport) {
   await settled(page); await waitPortraitLoaded(page);
   check('削除した行 c10-015-p1 の旧自動セーブは、c10-016 から通常画面で再開する', (await lineNow()) === 'c10-016' && (await page.evaluate(() => document.querySelector('.kit-cg').hidden)) && (await expectedShown(page, 'c10-016')) === (await page.evaluate(() => { const m = /url\("?([^"]+)"?\)/.exec(document.querySelector('.kit-bg').style.backgroundImage); return (m ? m[1].split('/').pop() : '') + '||' + [...document.querySelectorAll('.kit-portrait img')].map((p) => p.getAttribute('src').split('/').pop()).join('+'); })));
   const after = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)), SAVE_KEY);
-  check('移行後の保存は新しい版で、手動セーブ（削除した一枚絵の区間）は同じ行のまま', after.dataVersion === '2026.11-5' && after.slots.map((x) => x && x.at).join() === 'c13-021,c26a-008,c26b-008', JSON.stringify([after.dataVersion, after.slots.map((x) => x && x.at)]));
+  check('移行後の保存は新しい版で、手動セーブ（削除した一枚絵の区間）は同じ行のまま', after.dataVersion === G.dataVersion && after.slots.map((x) => x && x.at).join() === 'c13-021,c26a-008,c26b-008', JSON.stringify([after.dataVersion, after.slots.map((x) => x && x.at)]));
   check('削除した4枚の解放情報は読み捨て、残す一枚絵（平野の朝練見学）の解放は保つ', !REMOVED.some((id) => after.gallery[id]) && after.gallery['hirano-field-visit-vision'] === true, JSON.stringify(after.gallery));
   for (const id of ['c13-021', 'c26a-008', 'c26b-008']) {
     await goTo(id); await waitPortraitLoaded(page);
@@ -2522,7 +2529,7 @@ async function hiyoriOutfitFlow(browser, viewport) {
   await ctx.close();
 }
 
-// 操作の状態表示と誤操作の防止（docs/ui-frame.md、game-ui.js）。全15か所の選択画面を実データから列挙し、各画面サイズで
+// 操作の状態表示と誤操作の防止（docs/ui-frame.md、game-ui.js）。全16か所の選択画面を実データから列挙し、各画面サイズで
 // 選択肢の表示 → 確定 → 本文への復帰を実際に入力して確かめる。見た目の数値だけでなく、案内と入力の結果、表示と内部状態の一致を確かめる。
 async function uiStateFlow(browser, viewport) {
   const size = viewport.width + '×' + viewport.height;
@@ -2550,7 +2557,7 @@ async function uiStateFlow(browser, viewport) {
     await page.waitForFunction(() => KIT.s.choicesVisible, null, { timeout: 5000 }).catch(() => {});
   };
   section('選択画面（全' + choicePoints.length + 'か所、' + size + '）');
-  check('選択画面は実データで15か所', choicePoints.length === 15, String(choicePoints.length));
+  check('選択画面は実データで16か所（1年目の夏の自主練を含む）', choicePoints.length === 16, String(choicePoints.length));
   const bad = [];
   let i = 0;
   for (const cp of choicePoints) {
@@ -2582,7 +2589,7 @@ async function uiStateFlow(browser, viewport) {
     if (problems.length) bad.push(cp.key + '：' + problems.join('、'));
     i++;
   }
-  check('全15か所：選択待ちの案内・操作ボタン・文言と順序・欠け・同じ見た目（金色の枠なし）・画面内で本文枠に重ならない・本文枠の連打で進まない・確定後に戻る', bad.length === 0, bad.slice(0, 3).join(' / '));
+  check('全16か所：選択待ちの案内・操作ボタン・文言と順序・欠け・同じ見た目（金色の枠なし）・画面内で本文枠に重ならない・本文枠の連打で進まない・確定後に戻る', bad.length === 0, bad.slice(0, 3).join(' / '));
   // 長い選択肢（「面会の案内を日和に任せ、外野の送球を見る」）
   await showChoices('c31d-002');
   let u = await ui();
@@ -3337,6 +3344,119 @@ async function renameSaitoFlow(browser, viewport) {
   await ctx.close();
 }
 
+// 平野の自主練（1年目の夏）と、帝嶺との練習試合での出場（2年目の5月）。選択・分岐・旧い保存・既読SKIP・「次の選択肢まで」・表示
+async function hiranoPlayerFlow(browser, viewport, full) {
+  const size = viewport.width + '×' + viewport.height;
+  section('平野の自主練と出場（' + size + '）');
+  const ctx = await browser.newContext({ viewport });
+  const page = await openGame(ctx, { speedZero: true });
+  await clickText(page, 'はじめから');
+  await settled(page);
+  const F0 = Object.fromEntries(Object.entries(G.flags).map(([k, d]) => [k, d.default]));
+  const goTo = async (id, flags) => {
+    await page.evaluate(([key, at, f]) => { const raw = JSON.parse(localStorage.getItem(key)); raw.auto.at = at; if (f) raw.auto.flags = f; localStorage.setItem(key, JSON.stringify(raw)); }, [SAVE_KEY, id, flags || null]);
+    await resumeHere(page);
+  };
+  const st = () => settled(page).then(() => page.evaluate(() => {
+    const R = (e) => e.getBoundingClientRect(); const d = R(document.querySelector('.kit-dialogue')), sc = R(document.querySelector('.kit-scene')), bar = R(document.querySelector('.kit-bar'));
+    const hit = (a, c) => a.left < c.right - 0.5 && c.left < a.right - 0.5 && a.top < c.bottom - 0.5 && c.top < a.bottom - 0.5;
+    const cs = [...document.querySelectorAll('.kit-choice')];
+    return { line: KIT.s.lineId, scene: KIT.s.scene, choices: KIT.s.choicesVisible, flags: { ...KIT.s.flags }, label: document.querySelector('.kit-scene').textContent,
+      portraits: document.querySelectorAll('.kit-portrait img').length, texts: cs.map((c) => c.textContent),
+      choicesOk: cs.every((c) => { const a = R(c); return c.scrollWidth <= c.clientWidth + 1 && a.left >= 0 && a.right <= innerWidth && a.top >= 0 && !hit(a, d) && !hit(a, sc) && !hit(a, bar); }) };
+  }));
+  // 名簿の場面の最後（csummer-019）から、通常の送りで別の日の練習へ。選択肢は2つで、画面に収まる
+  await goTo('csummer-019');
+  await advance(page);
+  let s = await st();
+  check(size + '：名簿の場面（監督を追う csummer-019）のあと、別の日の自主練（cxp-001）へ進む', s.line === 'cxp-001' && s.label === '1年目・夏の県大会前｜鳳翔グラウンド' && s.portraits === 0, JSON.stringify(s));
+  for (let i = 0; i < 20 && !(await page.evaluate(() => KIT.s.choicesVisible)); i++) await advance(page);
+  s = await st();
+  check(size + '：自主練の選択肢（守備・打撃）が出て、見切れず、本文枠・場面名・操作ボタンに重ならない', s.choices && JSON.stringify(s.texts) === JSON.stringify(['先輩のノックで、セカンドに入る', '岡田と交代で、置きティーを打つ']) && s.choicesOk, JSON.stringify(s));
+  // マウス：守備を選ぶ → 北陵戦へ合流
+  await page.locator('.kit-choice').first().click();
+  s = await st();
+  const seenF = [s.line];
+  for (let i = 0; i < 30 && s.scene !== 'regional-quarterfinal'; i++) { await advance(page); s = await st(); seenF.push(s.line); }
+  check(size + '：守備（先輩のノック）を選ぶと hiranoFieldWork だけが立ち、ノックの本文を通って北陵戦（c14-001）へ合流する', seenF[0] === 'cxf-001' && seenF.includes('cxf-010') && s.line === 'c14-001' && s.flags.hiranoFieldWork && !s.flags.hiranoBatWork && !s.flags.ryuseiPrep, seenF.join(','));
+  if (full) {
+    // キーボード：打撃を選ぶ
+    await goTo('cxp-009', F0);
+    await page.keyboard.press('Space');
+    await page.waitForFunction(() => KIT.s.choicesVisible);
+    await page.keyboard.press('Tab'); // キーボードで出した選択肢は、最初の選択肢にフォーカスがある（game-ui.js）。Tab で2つ目へ
+    const focused = await page.evaluate(() => document.activeElement && document.activeElement.textContent);
+    await page.keyboard.press('Enter');
+    s = await st();
+    check(size + '：キーボード（Space で選択肢を出し、Tab・Enter）で打撃を選ぶと、置きティーの本文（cxb-001）へ進み hiranoBatWork だけが立つ', focused === '岡田と交代で、置きティーを打つ' && s.line === 'cxb-001' && s.flags.hiranoBatWork && !s.flags.hiranoFieldWork, focused + ' ' + JSON.stringify(s));
+    // 「次の選択肢まで」：既読の自主練の本文を進めて選択肢で止まる（自動では選ばない）
+    await markRead(page, 'cxp-001', 'cxp-009');
+    await goTo('cxp-002', F0);
+    await page.getByRole('button', { name: '次の選択肢まで（既読の文章だけを進めます）', exact: true }).click();
+    s = await st();
+    await page.waitForTimeout(800);
+    check(size + '：「次の選択肢まで」で、自主練の選択肢で止まり、自動では選ばない', s.choices && s.line === 'cxp-009' && (await st()).choices && !(await st()).flags.hiranoFieldWork, JSON.stringify(s));
+    // AUTO：選択肢で止まる
+    await goTo('cxp-008', F0);
+    await clickText(page, 'AUTO');
+    await page.waitForFunction(() => KIT.s.choicesVisible, null, { timeout: 15000 }).catch(() => {});
+    s = await st();
+    check(size + '：AUTO は自主練の選択肢で止まる（AUTO は切れる）', s.choices && !(await page.evaluate(() => KIT.s.auto_on)), JSON.stringify(s));
+  }
+  // 帝嶺との練習試合：出場前の美空とのやり取り → 経路ごとのプレー → 試合のあとへ合流
+  const routes = [['守備', { ...F0, hiranoFieldWork: true }, 'teirei-scrimmage-fielding', 'c26f-001'], ['打撃', { ...F0, hiranoBatWork: true }, 'teirei-scrimmage-batting', 'c26g-001'], ['未選択（旧い保存）', F0, 'teirei-scrimmage-plain', 'c26h-001']];
+  for (const [name, flags, scene, first] of routes) {
+    await goTo('c26e-002', flags);
+    const path = []; let sawMisora = false, playPortraits = 0;
+    for (let i = 0; i < 40; i++) {
+      await advance(page); s = await st(); path.push(s.line);
+      if (s.line === 'c26e-002-p8') sawMisora = (await page.evaluate(() => [...document.querySelectorAll('.kit-portrait img')].map((i) => i.getAttribute('src')).join(','))).includes('misora');
+      if (/^c26[fgh]-/.test(s.line)) playPortraits += s.portraits;
+      if (s.line === 'c26e-003') break;
+    }
+    const sceneOk = path.includes(first) && !routes.filter((r) => r[3] !== first).some((r) => path.includes(r[3]));
+    check(size + '：' + name + 'の経路は、美空とのやり取り（c26e-002-p8〜p11）から ' + scene + ' を通り、試合後の挨拶（c26e-003）へ合流する。プレー中は立ち絵なし',
+      sceneOk && path.includes('c26e-002-p9') && path.includes('c26e-002-z1') && s.line === 'c26e-003' && sawMisora && playPortraits === 0 && JSON.stringify(s.flags) === JSON.stringify(flags), path.join(','));
+  }
+  // 旧い保存（2026.11-5、自主練のフラグなし）から再開：移行され、位置・フラグ・既読・CG 解放を保ち、共通の描写へ進む
+  const oldFlags = { ryuseiPrep: false, ryuseiRecovery: false, konanPrep: false, konanRecovery: false, aotakePrep: false, aotakeRecovery: false, teireiPrep: false, teireiRecovery: false };
+  await page.evaluate(([key, f]) => {
+    const raw = JSON.parse(localStorage.getItem(key));
+    const schema = { ...raw.flagSchema }; delete schema.hiranoFieldWork; delete schema.hiranoBatWork;
+    const seen = ['c26e-001-p20', 'c26e-002'].map((id) => id + '#' + KitValidate.hashLine(KIT.byId.get(id).line));
+    localStorage.setItem(key, JSON.stringify({ ...raw, dataVersion: '2026.11-5', flagSchema: schema, auto: { at: 'c26e-002', flags: f, dataVersion: '2026.11-5' }, slots: [{ at: 'c13-002', flags: f, dataVersion: '2026.11-5' }, null, null], seen, gallery: { 'c04-misora-arrival': true } }));
+  }, [SAVE_KEY, oldFlags]);
+  await page.reload();
+  await page.waitForFunction(() => window.KIT && window.KIT.s);
+  const mode = await page.evaluate(() => KIT.s.saveMode);
+  await clickText(page, 'つづきから');
+  await page.waitForFunction(() => KIT.s.screen === 'play');
+  s = await st();
+  const kept = await page.evaluate(() => ({ seen: ['c26e-001-p20', 'c26e-002'].every((id) => KIT.s.seen.has(id + '#' + KitValidate.hashLine(KIT.byId.get(id).line))), gallery: !!KIT.s.gallery['c04-misora-arrival'], slot: KIT.s.slots[0] && KIT.s.slots[0].at }));
+  check(size + '：旧版の保存は移行され、位置（c26e-002）・既読・CG 解放・手動保存を保ち、自主練は未選択（両方 false）', mode === 'migrated' && s.line === 'c26e-002' && kept.seen && kept.gallery && kept.slot === 'c13-002' && s.flags.hiranoFieldWork === false && s.flags.hiranoBatWork === false, JSON.stringify({ mode, s, kept }));
+  const p2 = [];
+  for (let i = 0; i < 30 && s.line !== 'c26e-002-z1'; i++) { await advance(page); s = await st(); p2.push(s.line); }
+  check(size + '：旧い保存から進むと、選択を前提にしない共通の描写（c26h-001〜）を通る', p2.includes('c26h-001') && !p2.some((id) => /^c26[fg]-/.test(id)), p2.join(','));
+  if (full) {
+    // 既読SKIP・「次の選択肢まで」：分岐の先の未読の行で止まる（経路どおり）
+    for (const [name, flags, first, stop] of [['守備', { ...F0, hiranoFieldWork: true }, 'c26f-001', 'c26f-004'], ['打撃', { ...F0, hiranoBatWork: true }, 'c26g-001', 'c26g-004'], ['未選択', F0, 'c26h-001', 'c26h-002']]) {
+      const setReads = () => page.evaluate(([first, stop]) => { const ids = [...KIT.byId.keys()]; KIT.s.seen = new Set(); const mark = (a, b) => { for (const id of ids.slice(ids.indexOf(a), ids.indexOf(b) + 1)) KIT.s.seen.add(id + '#' + KitValidate.hashLine(KIT.byId.get(id).line)); }; mark('c26e-002-p1', 'c26e-002-p14'); mark(first, ids[ids.indexOf(stop) - 1]); KIT.persist(); }, [first, stop]);
+      await setReads();
+      await goTo('c26e-002-p2', flags);
+      await page.getByRole('button', { name: '次の選択肢まで（既読の文章だけを進めます）', exact: true }).click();
+      s = await st();
+      const okNc = s.line === stop;
+      await setReads(); // 止まった未読の行は表示で既読になるので、既読SKIP の前に同じ既読へ戻す
+      await goTo('c26e-002-p2', flags);
+      await clickText(page, '既読SKIP');
+      await page.waitForFunction(() => !KIT.s.skip_on, null, { timeout: 15000 }).catch(() => {});
+      const s2 = await st();
+      check(size + '：' + name + 'の経路：「次の選択肢まで」と既読SKIP は、分岐の先の最初の未読の行（' + stop + '）で止まる', okNc && s2.line === stop && JSON.stringify(s2.flags) === JSON.stringify(flags), s.line + ' / ' + s2.line);
+    }
+  }
+  await ctx.close();
+}
+
 async function main() {
   const server = await serve(ROOT, 0, PREFIX);
   const origin = 'http://127.0.0.1:' + server.address().port;
@@ -3400,6 +3520,7 @@ async function main() {
     for (const vp of [SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE, DESKTOP]) await flashbackFlow(browser, vp, vp === SMALL_LANDSCAPE || vp === DESKTOP);
     for (const vp of [SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE, DESKTOP]) await sceneGuideFlow(browser, vp, vp === SMALL_LANDSCAPE || vp === DESKTOP);
     for (const vp of [SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE, DESKTOP]) await renameSaitoFlow(browser, vp);
+    for (const vp of [SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE, DESKTOP]) await hiranoPlayerFlow(browser, vp, vp === SMALL_LANDSCAPE || vp === DESKTOP);
     for (const vp of [SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE, DESKTOP]) await nextChoiceFlow(browser, vp, vp === SMALL_LANDSCAPE || vp === DESKTOP);
     await nextChoiceRoutes(browser, LANDSCAPE);
     for (const vp of [SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE, DESKTOP]) await batch03InPlay(browser, vp);

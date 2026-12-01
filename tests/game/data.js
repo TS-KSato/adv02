@@ -25,7 +25,7 @@ check('固定版の検証に通る', v.ok, v.errors.join(' / '));
 section('作品の識別子・版');
 check('作品IDは novelgame02-koshien', G.id === 'novelgame02-koshien', G.id);
 check('作品名は きみのための甲子園', G.title === 'きみのための甲子園', G.title);
-check('作品データの版は 2026.11-5（c10-015-p1 の削除）', G.dataVersion === '2026.11-5', G.dataVersion);
+check('作品データの版は 2026.12-1（平野の自主練のフラグを追加）', G.dataVersion === '2026.12-1', G.dataVersion);
 check('使うキットの版は 0.1.0', G.kit === '0.1.0', G.kit);
 const kitJs = read('kit/releases/0.1.0/kit.js');
 const kitVersion = (kitJs.match(/const KIT_VERSION = '([^']+)'/) || [])[1];
@@ -247,7 +247,7 @@ const roster = G.scenes['summer-roster'];
 const rosterDoc = read('docs/summer-roster-script.md').split('## 本文\n')[1].trim().split(/\n\n+/);
 const rosterLines = roster.lines.map(l => (l.speaker ? G.speakers[l.speaker] + '｜' : '') + l.text);
 check('本文と話者が docs/summer-roster-script.md と一致する', JSON.stringify(rosterDoc) === JSON.stringify(rosterLines));
-check('夏の名簿から地方大会準々決勝へ進む', roster.next === 'regional-quarterfinal' && !roster.choices);
+check('夏の名簿から夏の自主練（1年目）へ進む', roster.next === 'summer-extra-practice' && !roster.choices);
 
 section('地方予選');
 const quarterfinal = G.scenes['regional-quarterfinal'];
@@ -362,10 +362,10 @@ check('本文と話者が docs/second-scorebook-script.md と一致する', JSON
 check('二冊目から田原と小宮の登場へ進む', secondScorebook.next === 'tahara-and-komiya' && !secondScorebook.choices);
 
 section('田原と小宮');
-const rookieKeys = ['tahara-and-komiya', 'tahara-catching', 'komiya-fielding', 'rookies-teirei'];
+const rookieKeys = ['tahara-and-komiya', 'tahara-catching', 'komiya-fielding', 'rookies-teirei', 'teirei-scrimmage-fielding', 'teirei-scrimmage-batting', 'teirei-scrimmage-plain', 'rookies-teirei-after'];
 const rookieDoc = read('docs/tahara-and-komiya-script.md').split(/^## .+$/m).slice(1);
 const rookieMismatch = rookieKeys.filter((key, i) => {
-  const expected = (rookieDoc[i] || '').trim().split(/\n\n+/).filter(p => !p.startsWith('**選択肢'));
+  const expected = (rookieDoc[i] || '').trim().split(/\n\n+/).filter(p => !p.startsWith('**'));
   const actual = G.scenes[key].lines.map(l => (l.speaker ? G.speakers[l.speaker] + '｜' : '') + l.text);
   return JSON.stringify(expected) !== JSON.stringify(actual);
 });
@@ -373,7 +373,13 @@ check('田原と小宮の本文と話者が原稿と一致する', rookieMismatc
 check('田原か小宮を選ぶ両分岐が帝嶺学院戦で合流する',
   JSON.stringify(G.scenes[rookieKeys[0]].choices.map(c => c.to)) === JSON.stringify(rookieKeys.slice(1, 3)) &&
   rookieKeys.slice(1, 3).every(key => G.scenes[key].next === rookieKeys[3]));
-check('帝嶺学院戦から夏の大会前へ進む', G.scenes[rookieKeys[3]].next === 'finish-it-this-year' && !G.scenes[rookieKeys[3]].choices);
+check('帝嶺学院戦は、平野の出場（守備・打席・共通）を経て、試合のあとへ合流し、夏の大会前へ進む',
+  typeof G.scenes['rookies-teirei'].next === 'function' && !G.scenes['rookies-teirei'].choices
+  && G.scenes['rookies-teirei'].next({ hiranoFieldWork: true, hiranoBatWork: false }) === 'teirei-scrimmage-fielding'
+  && G.scenes['rookies-teirei'].next({ hiranoFieldWork: false, hiranoBatWork: true }) === 'teirei-scrimmage-batting'
+  && G.scenes['rookies-teirei'].next({ hiranoFieldWork: false, hiranoBatWork: false }) === 'teirei-scrimmage-plain'
+  && ['teirei-scrimmage-fielding', 'teirei-scrimmage-batting', 'teirei-scrimmage-plain'].every((k) => G.scenes[k].next === 'rookies-teirei-after' && !G.scenes[k].choices)
+  && G.scenes['rookies-teirei-after'].next === 'finish-it-this-year' && !G.scenes['rookies-teirei-after'].choices);
 
 section('今年こそ終わらせる');
 const finishThisYear = G.scenes['finish-it-this-year'];
@@ -765,14 +771,26 @@ function visitRoute(key, flags, ancestors = []) {
   else endingCounts[key] = (endingCounts[key] || 0) + 1;
 }
 visitRoute(G.start.scene, Object.fromEntries(Object.entries(G.flags).map(([key, def]) => [key, def.default])));
-check('全経路で行き先が存在し、循環せず、孤立した場面がない',
-  routeProblems.size === 0 && reachedScenes.size === scenes.length,
-  [...routeProblems, ...scenes.filter(key => !reachedScenes.has(key))].join(' / '));
+// 新しく始めた経路は、1年目の夏の自主練でどちらかを必ず選ぶ。共通の描写 teirei-scrimmage-plain は、選択を通っていない旧い保存（両方 false）だけが通る
+const LEGACY_ONLY = ['teirei-scrimmage-plain'];
+check('全経路で行き先が存在し、循環せず、孤立した場面がない（旧い保存だけが通る共通の描写を除く）',
+  routeProblems.size === 0 && scenes.every((key) => reachedScenes.has(key) || LEGACY_ONLY.includes(key)),
+  [...routeProblems, ...scenes.filter(key => !reachedScenes.has(key) && !LEGACY_ONLY.includes(key))].join(' / '));
+{
+  // 旧い保存（両方 false）で、龍成戦より前の位置から再開した経路：自主練の場面より後から始まる（例：帝嶺との練習試合の前日）
+  const before = { ...endingCounts }; const r0 = new Set(reachedScenes);
+  for (const k of Object.keys(endingCounts)) delete endingCounts[k];
+  visitRoute('rookies-teirei', Object.fromEntries(Object.entries(G.flags).map(([key, def]) => [key, def.default])));
+  check('旧い保存（自主練を未選択）で帝嶺との練習試合から再開すると、共通の描写を通り、5つの結末へ着く', reachedScenes.has('teirei-scrimmage-plain') && Object.keys(endingCounts).length === 5 && routeProblems.size === 0, JSON.stringify(endingCounts));
+  for (const k of Object.keys(endingCounts)) delete endingCounts[k];
+  Object.assign(endingCounts, before);
+}
+// 1年目の夏の自主練（守備・打撃）の選択で、経路の数は2倍（結末の種類と割合は変わらない）
 const expectedEndings = {
-  'ryusei-summer': 128, 'konan-return-bus': 256, 'aotake-no-tomorrow': 512,
-  'teirei-champion-shinjo': 1024, 'real-promise': 2048,
+  'ryusei-summer': 256, 'konan-return-bus': 512, 'aotake-no-tomorrow': 1024,
+  'teirei-champion-shinjo': 2048, 'real-promise': 4096,
 };
-check('全3968経路が5つの結末に着き、途中で止まらない',
+check('全7936経路が5つの結末に着き、途中で止まらない',
   Object.keys(endingCounts).length === Object.keys(expectedEndings).length &&
   Object.entries(expectedEndings).every(([key, count]) => endingCounts[key] === count),
   JSON.stringify(endingCounts));
@@ -1202,6 +1220,9 @@ check('一枚絵の区間は通常の立ち絵を重ねない', allIds.filter(id
     'kawamoto-results': '1年目・春｜練習後のグラウンド',
     'shinjo-first-meeting': '1年目・5月｜帝嶺との練習試合',
     'summer-roster': '1年目・夏の県大会前｜鳳翔の部室',
+    'summer-extra-practice': '1年目・夏の県大会前｜鳳翔グラウンド',
+    'summer-practice-fielding': '1年目・夏の県大会前｜鳳翔グラウンド',
+    'summer-practice-batting': '1年目・夏の県大会前｜鳳翔グラウンド',
     'regional-quarterfinal': '1年目・夏の県大会準々決勝｜北陵戦',
     'sasaki-called': '1年目・夏の県大会準々決勝｜北陵戦',
     'sasaki-home-run': '1年目・夏の県大会準々決勝｜北陵戦',
@@ -1225,6 +1246,10 @@ check('一枚絵の区間は通常の立ち絵を重ねない', allIds.filter(id
     'tahara-catching': '2年目・4月｜鳳翔グラウンド',
     'komiya-fielding': '2年目・4月｜鳳翔グラウンド',
     'rookies-teirei': '2年目・5月｜帝嶺との練習試合の前日',
+    'teirei-scrimmage-fielding': '2年目・5月｜帝嶺との練習試合',
+    'teirei-scrimmage-batting': '2年目・5月｜帝嶺との練習試合',
+    'teirei-scrimmage-plain': '2年目・5月｜帝嶺との練習試合',
+    'rookies-teirei-after': '2年目・5月｜帝嶺との練習試合',
     'finish-it-this-year': '2年目・夏の県大会前｜鳳翔グラウンド',
     'nohara-reanalysis': '2年目・夏の県大会｜夜の龍成の部室',
     'ryusei-rematch': '2年目・夏の県大会決勝｜龍成戦',
@@ -1282,8 +1307,8 @@ check('一枚絵の区間は通常の立ち絵を重ねない', allIds.filter(id
     'real-promise': '夏の甲子園・決勝｜優勝インタビュー',
   };
   const wrongTitle = Object.keys(G.scenes).filter((k) => G.scenes[k].title !== TITLES[k]);
-  check('全 111 場面の表示名（場面の最初の案内）が docs/scene-titles.md のとおり', Object.keys(TITLES).length === 111 && wrongTitle.length === 0, wrongTitle.join(','));
-  check('場面の数と内部 ID は変えない（111 場面）', Object.keys(G.scenes).length === 111);
+  check('全 118 場面の表示名（場面の最初の案内）が docs/scene-titles.md のとおり', Object.keys(TITLES).length === 118 && wrongTitle.length === 0, wrongTitle.join(','));
+  check('場面の数は 118（平野の自主練と出場で 7 場面を追加。既存の場面 ID は変えない）', Object.keys(G.scenes).length === 118);
   // 場面の途中の切り替え：作品側のファイルから読む（ブラウザ以外ではデータだけを置いて戻る）
   const W = { KIT_GAME: G };
   new Function('window', read('game-scene-label.js'))(W);
@@ -1326,7 +1351,7 @@ check('一枚絵の区間は通常の立ち絵を重ねない', allIds.filter(id
   check('同じ試合・同じ時点の場面は、経路（準備・立て直し・勝利・敗退）が違っても同じ案内', sameName(['regional-quarterfinal', 'sasaki-called', 'sasaki-home-run']) && sameName(Object.keys(G.scenes).filter((k) => /^ryusei-(rematch|prepared|unprepared|middle|recovery-choice|recovered|unrecovered|late|win|loss)$/.test(k)))
     && sameName(['konan-press', 'konan-prepared', 'konan-unprepared']) && sameName(Object.keys(G.scenes).filter((k) => /^konan-(recovery-choice|recovered|unrecovered|coach-brief|ninth|win|loss)$/.test(k)))
     && sameName(Object.keys(G.scenes).filter((k) => /^aotake-(game|recovery-choice|recovered|unrecovered|battery-brief|eighth|win|loss)$/.test(k))) && G.scenes['aotake-prepared'].title === labelAt['c32b-007'] && sameName(['aotake-prepared', 'aotake-unprepared'])
-    && sameName(Object.keys(G.scenes).filter((k) => /^teirei-(?!champion)/.test(k)).concat('last-out')));
+    && sameName(Object.keys(G.scenes).filter((k) => /^teirei-(?!champion|scrimmage)/.test(k)).concat('last-out')) && sameName(['teirei-scrimmage-fielding', 'teirei-scrimmage-batting', 'teirei-scrimmage-plain', 'rookies-teirei-after']) && sameName(['summer-extra-practice', 'summer-practice-fielding', 'summer-practice-batting']));
   // CG 鑑賞の題名：場面案内とは別の役割。先の展開を示す語を使わない（未解放は題名を出さない：固定キットの表示）
   const cgLeak = Object.entries(G.assets.cgs).filter(([, c]) => !c.title || SPOILER.test(c.title)).map(([id, c]) => id + ':' + c.title);
   check('CG 鑑賞の題名は、先の展開・結果を示さない', cgLeak.length === 0, cgLeak.join(' '));
@@ -1383,6 +1408,51 @@ check('一枚絵の区間は通常の立ち絵を重ねない', allIds.filter(id
   const docs = ['game.js', ...fs.readdirSync(path.join(ROOT, 'docs')).filter((f) => f.endsWith('.md')).map((f) => 'docs/' + f)];
   check('変更前の選択肢の文言が、作品データと現行の資料に残らない', !docs.some((f) => OLD.some((t) => read(f).includes(t))));
   check('選択肢は選択前に分からない結論（直球が浮く・肩が開かない など）を先に示さない', !Object.values(EXPECT).flat().some(([t]) => /浮|高くなって|開かない|開いてない|待てる/.test(t)));
+}
+
+
+// 平野の選手としての練習と出場（docs/summer-extra-practice-script.md、docs/tahara-and-komiya-script.md）
+{
+  const xp = G.scenes['summer-extra-practice'];
+  check('1年目の夏の自主練：名簿の場面（csummer-019 で監督を追う）のあとに別の日として入り、北陵戦の前で合流する',
+    G.scenes['summer-roster'].lines.at(-1).id === 'csummer-019' && /名簿を出してから何日か/.test(xp.lines[0].text)
+    && ['summer-practice-fielding', 'summer-practice-batting'].every((k) => G.scenes[k].next === 'regional-quarterfinal'));
+  check('自主練の選択肢は2つ（守備・打撃）。どちらも選手として前へ進む選択で、フラグは hiranoFieldWork・hiranoBatWork だけを立てる',
+    JSON.stringify(xp.choices.map((c) => [c.text, c.to, c.set])) === JSON.stringify([['先輩のノックで、セカンドに入る', 'summer-practice-fielding', { hiranoFieldWork: true }], ['岡田と交代で、置きティーを打つ', 'summer-practice-batting', { hiranoBatWork: true }]]));
+  check('選択前に、両方の行動（先輩のノック・岡田の置きティー）と、記録の仕事が済んでいることを示す', /ノック/.test(lineById.get('cxp-003').text) && /置きティー/.test(lineById.get('cxp-005').text) && /記録の仕事は、もう終わっている/.test(lineById.get('cxp-009').text));
+  const usesNew = Object.entries(G.scenes).filter(([k, sc]) => typeof sc.next === 'function' && /hirano(Field|Bat)Work/.test(String(sc.next))).map(([k]) => k);
+  const prepUsesNew = Object.values(G.scenes).some((sc) => (sc.choices || []).some((c) => c.when && /hiranoF|hiranoB/.test(String(c.when))));
+  check('自主練のフラグは、平野の出場の分かれ道（rookies-teirei）だけで読み、試合の準備・勝敗の判定には使わない', JSON.stringify(usesNew) === '["rookies-teirei"]' && !prepUsesNew);
+  check('技術の整合：ベースへ入る足は中学からの反復（冬の投内連係 cwinter-028 と同じ）。高校で磨くのは打球への1歩目／真っすぐへの間に合わせ方',
+    /ベースへ入る足なら、中学から毎日やってきた/.test(lineById.get('cxf-003').text) && /中学で、ベースの手前で捕って/.test(lineById.get('cwinter-028').text) && /中学では、足を高く上げて/.test(lineById.get('cxb-003').text));
+  check('一度で完成させない：守備は浮くのが早すぎる失敗、打撃は最初の詰まりと、最後まで残る足の上がり', /浮くのが早すぎた/.test(lineById.get('cxf-008').text) && /詰まった/.test(lineById.get('cxb-006').text) && /ときどき足が上がっていた/.test(lineById.get('cxb-012').text));
+  check('帝嶺との練習試合：起用の理由（後半は控えの2年と1年を順に出す）と、出場中の記録は日和が受け持つ', /控えの2年と1年を順に出す/.test(lineById.get('c26e-002-p1').text) && /代わるね/.test(lineById.get('c26e-002-p5').text) && /日和の字/.test(lineById.get('c26e-002-z1').text));
+  check('出場前の美空とのやり取り：近くにいてほしい美空と、「俺も選手ですよ。試合、出たいです」。出場は取り消さない', lineById.get('c26e-002-p8').speaker === 'misora' && /近くにいてくれたほうが/.test(lineById.get('c26e-002-p8').text) && lineById.get('c26e-002-p9').text === '監督、俺も選手ですよ。試合、出たいです。' && /行ってらっしゃい/.test(lineById.get('c26e-002-p11').text));
+  check('成果：守備は1つの打球処理（1塁でアウト）、打撃は1本の中前打。得点は動かさず、旧い保存の共通描写は選択を前提にしない',
+    /1塁手の胸に収まった/.test(lineById.get('c26f-005').text) && /中前/.test(lineById.get('c26g-007').text) && /その回は終わった/.test(lineById.get('c26g-006').text)
+    && !G.scenes['teirei-scrimmage-plain'].lines.some((l) => /去年の夏|ノックのたび|置きティー|岡田|浮かせ|すり足/.test(l.text)));
+  const newLines = ['summer-extra-practice', 'summer-practice-fielding', 'summer-practice-batting', 'teirei-scrimmage-fielding', 'teirei-scrimmage-batting', 'teirei-scrimmage-plain'].flatMap((k) => G.scenes[k].lines.map((l) => l.id));
+  check('平野の立ち絵は出さない。プレー中（出場の3場面）と自主練の場面は、立ち絵を出さない', newLines.every((id) => shownAt(id) === '-') && !G.cues.some((c) => c.portrait && c.portrait.char === 'hirano' && /^(cx|c26[fgh]|c26e-002-)/.test(c.at)));
+  check('既存の見せ場を維持：大山の先発・岡田の声掛け・小宮の中継・試合後の小宮と斎藤の挨拶', ['c26e-001', 'c26e-001-p31', 'c26e-002', 'c26e-003', 'c26e-005', 'c26e-010'].every((id) => lineById.has(id)) && G.scenes['rookies-teirei-after'].lines.slice(2).map((l) => l.id).join(',') === 'c26e-003,c26e-004,c26e-005,c26e-006,c26e-007,c26e-008,c26e-009,c26e-010');
+  check('別枠の笑い（バント守備の練習）：指示どおり1塁でアウトを取った投手の先輩が「まず」を勝手に受け取り、美空は不思議がる。選択肢と分岐は変えない',
+    lineById.get('c06-009a-j2').speaker === 'senpai' && /まず/.test(lineById.get('c06-009a-j2').text) && /なんでにやけてるの/.test(lineById.get('c06-009a-j3').text) && /1塁へ投げ/.test(lineById.get('c06-008').text)
+    && JSON.stringify(G.scenes['coaching-start'].choices.map((c) => c.to)) === '["coaching-ask","coaching-notes"]');
+  const xpDoc = read('docs/summer-extra-practice-script.md').split(/^## .+$/m).slice(1).map((sec) => sec.trim().split(/\n\n+/).filter((p) => !p.startsWith('**')));
+  const xpAct = ['summer-extra-practice', 'summer-practice-fielding', 'summer-practice-batting'].map((k) => G.scenes[k].lines.map((l) => (l.speaker ? G.speakers[l.speaker] + '｜' : '') + l.text));
+  check('本文と話者が docs/summer-extra-practice-script.md と一致する', JSON.stringify(xpDoc) === JSON.stringify(xpAct));
+  // 旧い保存（2026.11-5）からの移行：位置・既存のフラグ・既読・CG 解放は保ち、自主練は「未選択」（両方 false）
+  const prevGame = { ...G, dataVersion: '2026.11-5', flags: Object.fromEntries(Object.entries(G.flags).filter(([k]) => !/^hirano/.test(k))) };
+  const prevFlags = { ryuseiPrep: true, ryuseiRecovery: false, konanPrep: false, konanRecovery: true, aotakePrep: false, aotakeRecovery: false, teireiPrep: false, teireiRecovery: false };
+  const prevRec = { v: 1, game: G.id, dataVersion: '2026.11-5', flagSchema: saves.flagSchema(prevGame), auto: { at: 'c26e-001-p20', flags: prevFlags, dataVersion: '2026.11-5' },
+    slots: [{ at: 'csummer-018', flags: prevFlags, dataVersion: '2026.11-5' }, { at: 'c31a-003', flags: prevFlags, dataVersion: '2026.11-5' }, null],
+    seen: ['c26e-001-p20#' + V.hashLine(lineById.get('c26e-001-p20')), 'c13-002#' + V.hashLine(lineById.get('c13-002'))], gallery: { 'c04-misora-arrival': true } };
+  const mig = saves.assess(G, prevRec, JSON.stringify(prevRec));
+  const want = { ...prevFlags, hiranoFieldWork: false, hiranoBatWork: false };
+  check('旧版 2026.11-5 の保存は移行され、位置・既存のフラグ・既読・CG 解放を保ち、自主練は未選択（両方 false）になる',
+    mig.mode === 'migrated' && mig.record.auto.at === 'c26e-001-p20' && JSON.stringify(mig.record.auto.flags) === JSON.stringify(want)
+    && mig.record.slots[0].at === 'csummer-018' && mig.record.slots[1].at === 'c31a-003' && mig.record.slots.slice(0, 2).every((p) => JSON.stringify(p.flags) === JSON.stringify(want))
+    && mig.record.seen.length === 2 && mig.record.gallery['c04-misora-arrival'] === true, JSON.stringify(mig.record && mig.record.auto));
+  check('それより前の各版（2026.10-1〜2026.11-4）からの移行も、自主練は未選択になる', ['2026.10-1', '2026.11-1', '2026.11-2', '2026.11-3', '2026.11-4'].every((v) => { const f = G.migrations[v].flags({ ryuseiPrep: true, ryuseiRecovery: false, konanPrep: false, konanRecovery: false, aotakePrep: false, aotakeRecovery: false, teireiPrep: false, teireiRecovery: false }, {}); return f.hiranoFieldWork === false && f.hiranoBatWork === false; }));
 }
 
 
