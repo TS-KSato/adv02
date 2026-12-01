@@ -85,7 +85,14 @@ const advance = async (page) => {
   const waiting = await page.evaluate(() => !!(window.KIT && KIT.s.choicesVisible));
   return page.click('.kit-dialogue', waiting ? { force: true } : {});
 };
-const clickText = (page, name) => page.getByRole('button', { name, exact: true }).click();
+// 高さの小さい表示領域では、「次の選択肢まで」・セーブ・タイトル・音はメニューの中にある（game-layout.js）。閉じたメニューの中なら、プレイヤーと同じくメニューを開いてから押す
+const reveal = (page, name) => page.evaluate((name) => {
+  const panel = document.querySelector('.game-menu-panel');
+  if (!panel || !panel.hidden) return;
+  const inside = [...panel.querySelectorAll('button')].some((b) => (b.getAttribute('aria-label') || b.textContent).trim() === name);
+  if (inside) document.querySelector('.game-menu-btn').click();
+}, name);
+const clickText = async (page, name) => { await reveal(page, name); return page.getByRole('button', { name, exact: true }).click(); };
 const waitFull = (page, text) => page.waitForFunction((t) => document.querySelector('.kit-prose').textContent === t, text, { timeout: 8000 });
 const snap = async (page, name) => {
   if (!SHOT_DIR) return;
@@ -1394,13 +1401,15 @@ async function frameAndChoices(browser, viewport) {
       if (KIT.s.cg) cg++; if (l.speaker) spk++; else nospk++;
     }
     return { frame: [...sets.frame], prose: [...sets.prose], bar: [...sets.bar], scene: [...sets.scene], overflow, cg, spk, nospk,
-      vh: innerHeight, frameBottom: d.getBoundingClientRect().bottom, barTop: document.querySelector('.kit-bar').getBoundingClientRect().top };
+      vh: innerHeight, frameBottom: d.getBoundingClientRect().bottom, barTop: document.querySelector('.kit-bar').getBoundingClientRect().top,
+      // 本文枠と操作の列が重ならない（高さのある表示領域では列が本文枠の下、高さの小さい表示領域では本文枠の上の行）
+      barClear: (() => { const a = d.getBoundingClientRect(), b = document.querySelector('.kit-bar').getBoundingClientRect(); return !(a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5); })() };
   });
   check('全行（台詞 ' + all.spk + '・地の文 ' + all.nospk + '・一枚絵の表示中 ' + all.cg + '）で本文枠の位置・幅・高さが一つに決まる', all.frame.length === 1, all.frame.join(' | '));
   check('全行で本文の読み始めの位置が同じ（話者名の有無・文章量で動かない）', all.prose.length === 1, all.prose.join(' | '));
   check('全行で場面名の札とページ表示・操作ボタンの列が動かない', all.bar.length === 1 && all.scene.length === 1, all.bar.join(' | ') + ' / ' + all.scene.join(' | '));
   check('全行の本文が本文枠に収まる（切れない・はみ出さない）', all.overflow.length === 0, all.overflow.slice(0, 8).join(' '));
-  check('本文枠は操作ボタンの列と重ならない', all.frameBottom <= all.barTop, all.frameBottom + ' / ' + all.barTop);
+  check('本文枠は操作ボタンの列と重ならない', all.barClear, all.frameBottom + ' / ' + all.barTop);
   const base = await frameRects(page);
 
   section('選択肢（' + size + '）：本文枠を押し上げず、その上に独立して出る');
@@ -2454,6 +2463,7 @@ async function doubleTapGuard(browser, viewport) {
   await page.locator('.kit-choice').first().tap();
   await settled(page);
   check('選択肢をタップで選べる（選んだ先の最初の行へ進む）', (await st()).line === G.scenes[G.scenes['practice-start'].choices[0].to].lines[0].id, (await st()).line);
+  await reveal(page, 'セーブ');
   await page.getByRole('button', { name: 'セーブ', exact: true }).tap();
   check('セーブをタップで開ける', await page.evaluate(() => document.querySelector('.kit-modal').open));
   g = await guarded([[W / 2, H / 2, 'セーブ画面']]);
@@ -2462,6 +2472,7 @@ async function doubleTapGuard(browser, viewport) {
   await page.getByRole('button', { name: 'AUTO', exact: true }).tap();
   check('AUTO をタップで入れられる', await page.evaluate(() => KIT.s.auto_on));
   await page.getByRole('button', { name: 'AUTO', exact: true }).tap();
+  await reveal(page, 'タイトル');
   await page.getByRole('button', { name: 'タイトル', exact: true }).tap();
   await page.waitForFunction(() => KIT.s.screen === 'title', null, { timeout: 5000 }).catch(() => {});
   check('タイトルへタップで戻れ、倍率は1のまま', (await page.evaluate(() => KIT.s.screen)) === 'title' && (await st()).scale === 1);
@@ -2635,9 +2646,10 @@ async function uiStateFlow(browser, viewport) {
   check('選択待ちでもセーブは開ける', await page.evaluate(() => document.querySelector('.kit-modal').open));
   await clickText(page, '閉じる');
   u = await ui();
-  check('セーブを閉じると、選択待ちの表示と内部状態がそのまま（フォーカスはセーブのボタンへ戻る）', u.waiting && u.uiWaiting && u.next === '選択肢を選んでください' && u.active.includes('kit-btn'), JSON.stringify({ active: u.active, waiting: u.waiting }));
+  check('セーブを閉じると、選択待ちの表示と内部状態がそのまま（フォーカスはセーブのボタン、高さの小さい表示領域ではセーブを含むメニューのボタンへ戻る）', u.waiting && u.uiWaiting && u.next === '選択肢を選んでください' && u.active.includes('kit-btn'), JSON.stringify({ active: u.active, waiting: u.waiting }));
   await page.keyboard.press('Enter');
-  check('操作ボタンにフォーカスがあるとき、Enter はそのボタンを押す（本文を送らない）', await page.evaluate(() => document.querySelector('.kit-modal').open) && (await ui()).line === 'c31d-002');
+  const compactNow = await page.evaluate(() => !!(window.GAME_LAYOUT && GAME_LAYOUT.compact));
+  check('操作ボタンにフォーカスがあるとき、Enter はそのボタンを押す（本文を送らない。高さの小さい表示領域ではメニューが開く）', (compactNow ? await page.evaluate(() => GAME_LAYOUT.menuOpen) : await page.evaluate(() => document.querySelector('.kit-modal').open)) && (await ui()).line === 'c31d-002', await page.evaluate(() => JSON.stringify([document.activeElement.className || document.activeElement.tagName, GAME_LAYOUT.menuOpen, document.querySelector('.kit-modal').open])));
   await page.keyboard.press('Escape');
   await page.waitForTimeout(100);
   // 画面回転：選択待ちのまま縦向き → 横向きに戻すと、選択待ちの表示と内部状態が一致
@@ -2741,6 +2753,11 @@ async function skipTimerFlow(browser, viewport, mode) {
   });
   const page = await openGame(ctx, { speedZero: true });
   const press = async (name) => {
+    if (['タイトル', 'セーブ'].includes(name) && await page.evaluate(() => !!(window.GAME_LAYOUT && GAME_LAYOUT.compact && !GAME_LAYOUT.menuOpen && KIT.s.screen === 'play'))) {
+      // 高さの小さい表示領域ではメニューの中。同じ入力の方法でメニューを開いてから押す
+      const m = page.getByRole('button', { name: 'メニュー', exact: true });
+      if (mode === 'タッチ') await m.tap(); else if (mode === 'キーボード') { await m.focus(); await page.keyboard.press('Enter'); } else await m.click();
+    }
     const b = page.getByRole('button', { name, exact: true });
     if (mode === 'タッチ') await b.tap();
     else if (mode === 'キーボード') { await b.focus(); await page.keyboard.press('Enter'); }
@@ -2988,7 +3005,7 @@ async function flashbackFlow(browser, viewport, withTimers) {
 
 // 「次の選択肢まで」（docs/ui-frame.md、game-nextchoice.js）。既読の行だけを進め、未読の行・選択肢・作品の最後の行で止まる
 const NC = '次の選択肢まで（既読の文章だけを進めます）';
-const ncPress = (page) => page.getByRole('button', { name: NC, exact: true }).click({ force: true });
+const ncPress = async (page) => { await reveal(page, NC); return page.getByRole('button', { name: NC, exact: true }).click({ force: true }); };
 const ncState = (page) => settled(page).then(() => page.evaluate(() => {
   const s = KIT.s; const key = (id) => { const l = KIT.byId.get(id).line; return id + '#' + KitValidate.hashLine(l); };
   const st = KitValidate.stateAt(KIT_GAME, s.lineId); const ap = KIT_STAGE.applied || {};
@@ -3018,15 +3035,24 @@ async function nextChoiceFlow(browser, viewport, full) {
     await resumeHere(page);
   };
   // 配置：操作ボタンの列に収まり、本文枠・ほかのボタン・ページ表示に重ならない。横スクロールなし
-  const lay = await page.evaluate(() => {
-    const R = (e) => e.getBoundingClientRect();
-    const b = R(KIT.ui.nextChoiceBtn), bar = R(document.querySelector('.kit-bar')), d = R(document.querySelector('.kit-dialogue')), pg = R(document.querySelector('.kit-page'));
-    const others = [...document.querySelectorAll('.kit-bar-buttons > *')].filter((e) => e !== KIT.ui.nextChoiceBtn).map(R);
-    const hit = (a, c) => a.left < c.right - 0.5 && c.left < a.right - 0.5 && a.top < c.bottom - 0.5 && c.top < a.bottom - 0.5;
-    return { inside: b.left >= 0 && b.right <= innerWidth && b.top >= bar.top - 0.5 && b.bottom <= bar.bottom + 0.5 && b.bottom <= innerHeight, h: b.height, fits: KIT.ui.nextChoiceBtn.scrollWidth <= KIT.ui.nextChoiceBtn.clientWidth + 1,
-      overlap: others.some((o) => hit(b, o)) || hit(b, pg) || hit(b, d), noHScroll: document.documentElement.scrollWidth <= innerWidth, order: [...document.querySelectorAll('.kit-bar-buttons > *')].map((e) => e.textContent).join('|'), dialogueH: d.height, leftOfButtons: b.left >= pg.right && b.right < R(document.querySelector('.kit-bar-buttons')).left };
-  });
-  check(size + '：「次の選択肢まで」は下の列の左（ページ表示の右）に収まり、文字が切れず、ほかの表示に重ならない。右の操作ボタンの列は元のまま', lay.inside && lay.fits && !lay.overlap && lay.noHScroll && lay.h >= 36 && /^AUTO\|既読SKIP\|セーブ\|タイトル\|/.test(lay.order) && lay.leftOfButtons, JSON.stringify(lay));
+  if (await page.evaluate(() => !!(window.GAME_LAYOUT && GAME_LAYOUT.compact))) {
+    // 高さの小さい表示領域：「次の選択肢まで」はメニューの中（game-layout.js）。メニューを開くと画面内で読めて押せ、表の行は AUTO・既読SKIP・メニュー
+    await reveal(page, NC);
+    const inMenu = await page.evaluate(() => { const b = KIT.ui.nextChoiceBtn, r = b.getBoundingClientRect(); const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      return { panel: !!b.closest('.game-menu-panel'), inside: r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight, h: r.height, fits: b.scrollWidth <= b.clientWidth + 1, top: top === b || b.contains(top), order: [...document.querySelectorAll('.kit-bar-buttons > *')].map((e) => e.textContent).join('|') }; });
+    await page.keyboard.press('Escape');
+    check(size + '：「次の選択肢まで」はメニューの中にあり、開くと画面内で読めて押せる（高さ 44px）。表の行は AUTO・既読SKIP・メニュー', inMenu.panel && inMenu.inside && inMenu.fits && inMenu.top && inMenu.h >= 44 && inMenu.order === 'AUTO|既読SKIP|メニュー', JSON.stringify(inMenu));
+  } else {
+    const lay = await page.evaluate(() => {
+      const R = (e) => e.getBoundingClientRect();
+      const b = R(KIT.ui.nextChoiceBtn), bar = R(document.querySelector('.kit-bar')), d = R(document.querySelector('.kit-dialogue')), pg = R(document.querySelector('.kit-page'));
+      const others = [...document.querySelectorAll('.kit-bar-buttons > *')].filter((e) => e !== KIT.ui.nextChoiceBtn).map(R);
+      const hit = (a, c) => a.left < c.right - 0.5 && c.left < a.right - 0.5 && a.top < c.bottom - 0.5 && c.top < a.bottom - 0.5;
+      return { inside: b.left >= 0 && b.right <= innerWidth && b.top >= bar.top - 0.5 && b.bottom <= bar.bottom + 0.5 && b.bottom <= innerHeight, h: b.height, fits: KIT.ui.nextChoiceBtn.scrollWidth <= KIT.ui.nextChoiceBtn.clientWidth + 1,
+        overlap: others.some((o) => hit(b, o)) || hit(b, pg) || hit(b, d), noHScroll: document.documentElement.scrollWidth <= innerWidth, order: [...document.querySelectorAll('.kit-bar-buttons > *')].map((e) => e.textContent).join('|'), dialogueH: d.height, leftOfButtons: b.left >= pg.right && b.right < R(document.querySelector('.kit-bar-buttons')).left };
+    });
+    check(size + '：「次の選択肢まで」は下の列の左（ページ表示の右）に収まり、文字が切れず、ほかの表示に重ならない。右の操作ボタンの列は元のまま', lay.inside && lay.fits && !lay.overlap && lay.noHScroll && lay.h >= 36 && /^AUTO\|既読SKIP\|セーブ\|タイトル\|/.test(lay.order) && lay.leftOfButtons, JSON.stringify(lay));
+  }
   // 既読がない：押せない。押しても進まない
   let s = await ncState(page);
   check(size + '：既読がない最初の行では押せない状態', s.line === 'c01-001' && s.disabled, JSON.stringify(s));
@@ -3046,12 +3072,14 @@ async function nextChoiceFlow(browser, viewport, full) {
   const sandwich = async () => { await markRead(page, 'c01-001', 'c01-020', true); await page.evaluate(() => { KIT.s.seen = new Set([...KIT.s.seen].filter((k) => !k.startsWith('c01-011#'))); KIT.persist(); }); };
   await sandwich();
   await goTo('c01-003');
+  await reveal(page, NC);
   await page.getByRole('button', { name: NC, exact: true }).dblclick();
   await page.getByRole('button', { name: NC, exact: true }).click({ force: true }).catch(() => {});
   await page.waitForTimeout(200); s = await ncState(page);
   check(size + '：ダブルクリック・連打でも未読の行（c01-011）で止まり、後ろの既読の行へ進まない（実行は1回。止まった未読の行では押せない）', s.line === 'c01-011' && s.runs === 1 && s.disabled, JSON.stringify(s));
   await sandwich();
   await goTo('c01-003');
+  await reveal(page, NC);
   await page.getByRole('button', { name: NC, exact: true }).focus();
   for (let i = 0; i < 6; i++) await page.keyboard.down('Enter'); // 2回目以降は押しっぱなし（repeat）
   await page.keyboard.up('Enter');
@@ -3252,6 +3280,7 @@ async function sceneGuideFlow(browser, viewport, allSwitches) {
     // 「次の選択肢まで」：準々決勝から、その晩の宿の食堂の選択肢で止まる
     await page.evaluate(() => { const ids = [...KIT.byId.keys()]; for (const id of ids.slice(ids.indexOf('c32b-001'), ids.indexOf('c32b-008') + 1)) KIT.s.seen.add(id + '#' + KitValidate.hashLine(KIT.byId.get(id).line)); KIT.persist(); });
     await goTo('c32b-002');
+    await reveal(page, '次の選択肢まで（既読の文章だけを進めます）');
     await page.getByRole('button', { name: '次の選択肢まで（既読の文章だけを進めます）', exact: true }).click();
     g = await guide();
     check(size + '：「次の選択肢まで」で到着した行（' + g.line + '）の札が、その行の案内（宿の食堂）', ok(g, 'c32b-008') && g.choices && g.label === '夏の甲子園・準々決勝の夜｜宿の食堂', JSON.stringify(g));
@@ -3392,6 +3421,7 @@ async function hiranoPlayerFlow(browser, viewport, full) {
     // 「次の選択肢まで」：既読の自主練の本文を進めて選択肢で止まる（自動では選ばない）
     await markRead(page, 'cxp-001', 'cxp-009');
     await goTo('cxp-002', F0);
+    await reveal(page, '次の選択肢まで（既読の文章だけを進めます）');
     await page.getByRole('button', { name: '次の選択肢まで（既読の文章だけを進めます）', exact: true }).click();
     s = await st();
     await page.waitForTimeout(800);
@@ -3443,7 +3473,8 @@ async function hiranoPlayerFlow(browser, viewport, full) {
       const setReads = () => page.evaluate(([first, stop]) => { const ids = [...KIT.byId.keys()]; KIT.s.seen = new Set(); const mark = (a, b) => { for (const id of ids.slice(ids.indexOf(a), ids.indexOf(b) + 1)) KIT.s.seen.add(id + '#' + KitValidate.hashLine(KIT.byId.get(id).line)); }; mark('c26e-002-p1', 'c26e-002-p14'); mark(first, ids[ids.indexOf(stop) - 1]); KIT.persist(); }, [first, stop]);
       await setReads();
       await goTo('c26e-002-p2', flags);
-      await page.getByRole('button', { name: '次の選択肢まで（既読の文章だけを進めます）', exact: true }).click();
+      await reveal(page, '次の選択肢まで（既読の文章だけを進めます）');
+    await page.getByRole('button', { name: '次の選択肢まで（既読の文章だけを進めます）', exact: true }).click();
       s = await st();
       const okNc = s.line === stop;
       await setReads(); // 止まった未読の行は表示で既読になるので、既読SKIP の前に同じ既読へ戻す
@@ -3452,6 +3483,174 @@ async function hiranoPlayerFlow(browser, viewport, full) {
       await page.waitForFunction(() => !KIT.s.skip_on, null, { timeout: 15000 }).catch(() => {});
       const s2 = await st();
       check(size + '：' + name + 'の経路：「次の選択肢まで」と既読SKIP は、分岐の先の最初の未読の行（' + stop + '）で止まる', okNc && s2.line === stop && JSON.stringify(s2.flags) === JSON.stringify(flags), s.line + ' / ' + s2.line);
+    }
+  }
+  await ctx.close();
+}
+
+// 高さの小さい表示領域（docs/ui-frame.md「高さの小さい表示領域」、game-layout.js）。横向きのスマホでブラウザのアドレスバー・タブ表示が出た状態を、
+// 実機の画面写真から求めた表示領域の大きさで再現する（エミュレーション。実機の Safari・Chrome そのものではない）。
+//   874×293：iPhone 17 の Safari（タブ表示あり）　750×346：iPhone 17 の Chrome（左右は安全領域の外）　812×280・667×260：さらに低い画面
+const LOW_VIEWPORTS = [{ width: 874, height: 293 }, { width: 750, height: 346 }, { width: 812, height: 280 }, { width: 667, height: 260 }];
+const hitOk = (page, sel, i) => page.evaluate(([sel, i]) => {
+  const el = document.querySelectorAll(sel)[i]; if (!el) return false;
+  const r = el.getBoundingClientRect(); const x = r.left + r.width / 2, y = r.top + r.height / 2;
+  const top = document.elementFromPoint(x, y);
+  return r.left >= -0.5 && r.top >= -0.5 && r.right <= innerWidth + 0.5 && r.bottom <= innerHeight + 0.5 && !!top && (top === el || el.contains(top)) && el.scrollWidth <= el.clientWidth + 1 && el.scrollHeight <= el.clientHeight + 1;
+}, [sel, i]);
+async function lowViewportFlow(browser, viewport, full) {
+  const size = viewport.width + '×' + viewport.height;
+  section('高さの小さい表示領域（' + size + '、タッチ）');
+  const ctx = await browser.newContext({ viewport, isMobile: true, hasTouch: true });
+  const page = await openGame(ctx, { speedZero: true });
+  const L = () => page.evaluate(() => JSON.parse(JSON.stringify(window.GAME_LAYOUT)));
+  // 初回の読み込み（小さい表示領域のまま）：タイトルのメニューがすべて画面内で押せる
+  const titleBtns = await page.evaluate(() => document.querySelectorAll('.kit-title .kit-btn').length);
+  const titleOk = [];
+  for (let i = 0; i < titleBtns; i++) titleOk.push(await hitOk(page, '.kit-title .kit-btn', i));
+  check(size + '：初回の読み込みで高さの小さい配置になり、タイトルのメニュー（' + titleBtns + '個）がすべて画面内で押せる', (await L()).compact && titleOk.every(Boolean) && titleBtns === 5, JSON.stringify(titleOk));
+  await page.getByRole('button', { name: 'はじめから', exact: true }).tap();
+  await settled(page);
+  // 全行：本文が本文枠に収まり（切り捨てなし）、場面名・操作の行・本文枠が画面内で重ならない。本文枠の位置と高さは行によって変わらない
+  const all = await page.evaluate(() => {
+    const bad = []; const frames = new Set();
+    const R = (e) => e.getBoundingClientRect();
+    const hit = (a, b) => a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5;
+    for (const id of KIT.byId.keys()) {
+      KIT.goLine(id, { jump: true, instant: true });
+      const d = document.querySelector('.kit-dialogue'), p = document.querySelector('.kit-prose'), sc = document.querySelector('.kit-scene'), bar = document.querySelector('.kit-bar');
+      const dr = R(d), pr = R(p), sr = R(sc), br = R(bar);
+      frames.add([Math.round(dr.top), Math.round(dr.height)].join(','));
+      const ok = pr.bottom <= dr.bottom - 4 + 0.5 && d.scrollHeight <= d.clientHeight + 1 && dr.bottom <= innerHeight && sr.left >= 0 && sr.top >= 0 && sc.scrollWidth <= sc.clientWidth + 1
+        && br.right <= innerWidth + 0.5 && !hit(sr, br) && !hit(sr, dr) && !hit(br, dr);
+      if (!ok) bad.push(id);
+    }
+    return { bad, frames: [...frames] };
+  });
+  check(size + '：全 ' + Object.keys(GUIDE.label).length + ' 行で、本文が本文枠に収まり（切り捨てなし）、場面名・操作の行・本文枠が画面内で重ならない。本文枠の位置と高さは1通り', all.bad.length === 0 && all.frames.length === 1, all.bad.slice(0, 6).join(',') + ' ' + all.frames.join('|'));
+  // 立ち絵：顔（元画像の上から約 250px まで）が場面名と操作の行より上に入る（通常・2人・専用の表情差分）
+  const faces = [];
+  for (const id of ['c01-015', 'c04-022', 'c07-005', 'c08-041', 'c09e-008', 'c13-020', 'c17-012', 'c32i-004']) {
+    await page.evaluate((id) => KIT.goLine(id, { jump: true, instant: true }), id);
+    await settled(page); await waitPortraitLoaded(page);
+    const f = await page.evaluate(() => { const rowTop = document.querySelector('.kit-bar').getBoundingClientRect().top;
+      return [...document.querySelectorAll('.kit-portrait img')].map((i) => { const r = i.getBoundingClientRect(); return { file: i.getAttribute('src').split('/').pop(), headTop: r.top, chin: r.top + 250 / 1280 * r.height, rowTop, h: r.height }; }); });
+    faces.push([id, f]);
+  }
+  const SPECIAL = /rage|shock|confronting|hush|flustered|angry/; // 構図が違う差分（顔の位置は個別の配置。docs/portrait-staging.md）
+  const badFace = faces.filter(([, f]) => f.some((x) => !SPECIAL.test(x.file) && (x.chin > x.rowTop + 1)));
+  check(size + '：通常の立ち絵と2人の場面で、顔と顎が場面名・操作の行より上に入る（縮める場合は全員一様）', badFace.length === 0, JSON.stringify(badFace).slice(0, 300));
+  // 全16か所の選択画面：選択肢がすべて画面内で読めて押せる（入りきらない場合は本文枠の上の層）。本文の確認と戻り、タッチ・キーボードでの確定
+  const points = Object.keys(G.scenes).filter((k) => G.scenes[k].choices);
+  const choiceBad = []; let covers = 0;
+  for (const [n, key] of points.entries()) {
+    await page.evaluate((key) => { const ls = KIT_GAME.scenes[key].lines; KIT.goLine(ls[ls.length - 1].id, { jump: true, instant: true }); KIT.s.flags = {}; }, key);
+    await page.evaluate(() => { KIT.s.flags = Object.fromEntries(Object.entries(KIT_GAME.flags).map(([k, d]) => [k, d.default])); });
+    await advance(page);
+    await page.waitForFunction(() => KIT.s.choicesVisible);
+    await page.waitForTimeout(80);
+    const lay = await L();
+    const okAll = [await hitOk(page, '.kit-choice', 0), await hitOk(page, '.kit-choice', 1)];
+    if (!okAll.every(Boolean)) choiceBad.push(key + ' 画面内' + JSON.stringify(okAll));
+    if (lay.cover) {
+      covers++;
+      await page.getByRole('button', { name: '本文を見る', exact: true }).tap();
+      const peek = await page.evaluate(() => ({ hidden: getComputedStyle(document.querySelector('.kit-choices')).visibility === 'hidden', prose: document.querySelector('.kit-prose').textContent, line: KIT.s.lineId }));
+      const want = G.scenes[key].lines.at(-1).text;
+      const backOk = await hitOk(page, '.game-choices-toggle', 0);
+      await page.tap('.kit-dialogue', { force: true, position: { x: 40, y: 40 } });
+      const after = await page.evaluate(() => [KIT.s.choicesVisible, KIT.s.lineId]);
+      await page.getByRole('button', { name: '選択肢に戻る', exact: true }).tap();
+      const back = await page.evaluate(() => getComputedStyle(document.querySelector('.kit-choices')).visibility);
+      if (!(peek.hidden && peek.prose === want && backOk && after[0] && after[1] === peek.line && back === 'visible')) choiceBad.push(key + ' 本文の確認' + JSON.stringify({ peek, backOk, after, back }));
+    }
+    const pick = n % 2;
+    const target = G.scenes[key].choices[pick].to;
+    if (n % 3 === 2) { await page.locator('.kit-choice').nth(pick).focus(); await page.keyboard.press('Enter'); }
+    else await page.locator('.kit-choice').nth(pick).tap();
+    await settled(page);
+    const arrived = await page.evaluate(() => KIT.s.scene);
+    if (arrived !== target || (await L()).cover) choiceBad.push(key + ' 確定 ' + arrived);
+  }
+  check(size + '：全16か所の選択肢が画面内で読めて押せ（文字の欠けなし）、タッチ・キーボードで従来どおりの分岐へ進む。本文枠の上の層では、本文を確認して戻れ、確認中の本文枠のタップで選択・送りが起きない（重ねた画面 ' + covers + ' か所）', points.length === 16 && choiceBad.length === 0, choiceBad.slice(0, 3).join(' / '));
+  // メニュー：開閉と、開閉の入力が本文の送りへ流れないこと。項目の操作。AUTO・既読SKIP は表に残り、作動中の表示とその場での停止
+  await page.evaluate(() => KIT.goLine('c04-010', { jump: true, instant: true }));
+  await settled(page);
+  const line0 = await page.evaluate(() => KIT.s.lineId);
+  await page.getByRole('button', { name: 'メニュー', exact: true }).tap();
+  const items = ['次の選択肢まで（既読の文章だけを進めます）', 'セーブ', 'タイトル', '音を切り替え'];
+  const itemsOk = [];
+  for (let i = 0; i < 4; i++) itemsOk.push(await hitOk(page, '.game-menu-panel > *', i));
+  await page.tap('.kit-dialogue', { force: true, position: { x: 30, y: 50 } });
+  const m1 = await page.evaluate(() => [GAME_LAYOUT.menuOpen, KIT.s.lineId]);
+  await page.getByRole('button', { name: 'メニュー', exact: true }).tap();
+  await page.keyboard.press('Space');
+  const m2 = await page.evaluate(() => [GAME_LAYOUT.menuOpen, KIT.s.lineId]);
+  await page.getByRole('button', { name: 'メニュー', exact: true }).tap();
+  await page.keyboard.press('Escape');
+  const m3 = await page.evaluate(() => [GAME_LAYOUT.menuOpen, document.activeElement && document.activeElement.textContent]);
+  check(size + '：メニューの4項目（次の選択肢まで・セーブ・タイトル・音）が画面内で押せ、メニューの外のタップ・Space・Escape で閉じても本文は進まない', itemsOk.every(Boolean) && !m1[0] && m1[1] === line0 && !m2[0] && m2[1] === line0 && !m3[0] && m3[1] === 'メニュー', JSON.stringify({ itemsOk, m1, m2, m3, line0 }));
+  await page.getByRole('button', { name: 'メニュー', exact: true }).tap();
+  await page.getByRole('button', { name: 'セーブ', exact: true }).tap();
+  const modal = await page.evaluate(() => { const m = document.querySelector('.kit-modal'); const r = m.getBoundingClientRect(); const b = document.querySelector('.kit-modal-body'); return { open: m.open, inside: r.top >= -0.5 && r.bottom <= innerHeight + 0.5, scroll: b.scrollHeight <= b.clientHeight + 1 || getComputedStyle(b).overflowY === 'auto', menu: GAME_LAYOUT.menuOpen }; });
+  await page.locator('.kit-slot').nth(0).getByRole('button', { name: '保存', exact: true }).tap();
+  await page.getByRole('button', { name: '閉じる', exact: true }).tap();
+  check(size + '：メニューのセーブで、セーブ・読込が画面内に開き（中はスクロール）、メニューは閉じる。保存できる', modal.open && modal.inside && modal.scroll && !modal.menu && (await page.evaluate(() => !!KIT.s.slots[0])), JSON.stringify(modal));
+  await page.getByRole('button', { name: 'AUTO', exact: true }).tap();
+  const autoOn = await page.evaluate(() => [KIT.s.auto_on, KIT.ui.autoBtn.getAttribute('aria-pressed')]);
+  await page.getByRole('button', { name: 'AUTO', exact: true }).tap();
+  await page.waitForTimeout(2200);
+  const autoOff = await page.evaluate(() => [KIT.s.auto_on, KIT.s.lineId]);
+  await page.evaluate(() => { const ids = [...KIT.byId.keys()]; for (const id of ids.slice(ids.indexOf('c04-010'), ids.indexOf('c04-030'))) KIT.s.seen.add(id + '#' + KitValidate.hashLine(KIT.byId.get(id).line)); KIT.goLine('c04-010', { jump: true, instant: true }); });
+  await page.getByRole('button', { name: '既読SKIP', exact: true }).tap();
+  const skipOn = await page.evaluate(() => KIT.ui.skipBtn.getAttribute('aria-pressed'));
+  await page.waitForTimeout(500); // 既読の行を送らせてから、表の行の既読SKIP で止める
+  await page.getByRole('button', { name: '既読SKIP', exact: true }).tap();
+  const skipLine = await page.evaluate(() => KIT.s.lineId);
+  await page.waitForTimeout(900);
+  const skipOff = await page.evaluate(() => [KIT.s.skip_on, KIT.ui.skipBtn.getAttribute('aria-pressed'), KIT.s.lineId]);
+  check(size + '：AUTO・既読SKIP は表の行で作動中（aria-pressed）が分かり、その場で止められ、止めたあとに進まない', autoOn[0] && autoOn[1] === 'true' && !autoOff[0] && autoOff[1] === 'c04-010' && skipOn === 'true' && skipLine !== 'c04-010' && !skipOff[0] && skipOff[1] === 'false' && skipOff[2] === skipLine, JSON.stringify({ autoOn, autoOff, skipOn, skipLine, skipOff }));
+  if (full) {
+    // 一枚絵の導入：本文枠を隠して絵を見せ、次の入力で戻す（操作の行は残る）
+    await page.evaluate(() => { KIT.s.seen = new Set([...KIT.s.seen].filter((k) => !k.startsWith('c04-005#'))); KIT.goLine('c04-004', { jump: true, instant: true }); });
+    await advance(page);
+    await page.waitForFunction(() => GAME_REVEAL.phase === 'hidden', null, { timeout: 8000 }).catch(() => {});
+    const rv = await page.evaluate(() => ({ phase: GAME_REVEAL.phase, dlg: getComputedStyle(document.querySelector('.kit-dialogue')).visibility, bar: getComputedStyle(document.querySelector('.kit-bar')).visibility }));
+    await page.tap('.kit-bg', { force: true, position: { x: 100, y: 40 } });
+    const rv2 = await page.evaluate(() => ({ phase: GAME_REVEAL.phase, dlg: getComputedStyle(document.querySelector('.kit-dialogue')).visibility, line: KIT.s.lineId }));
+    check(size + '：一枚絵の導入で本文枠を隠し、タップで同じ行の本文枠を戻す', rv.phase === 'hidden' && rv.dlg === 'hidden' && rv.bar === 'visible' && rv2.phase === 'none' && rv2.dlg === 'visible' && rv2.line === 'c04-005', JSON.stringify({ rv, rv2 }));
+    // バーの開閉相当（高さが変わる）・回転：配置が追従し、往復で元へ戻る。測り直しは循環しない
+    await page.evaluate(() => KIT.goLine('c01-015', { jump: true, instant: true }));
+    const snap = () => page.evaluate(() => { const r = (s) => { const b = document.querySelector(s).getBoundingClientRect(); return [Math.round(b.top), Math.round(b.bottom)]; }; return { d: r('.kit-dialogue'), bar: r('.kit-bar'), compact: GAME_LAYOUT.compact, m: GAME_LAYOUT.measures }; });
+    const s0 = await snap();
+    await page.setViewportSize({ width: viewport.width, height: 402 }); await page.waitForTimeout(250);
+    const s1 = await snap();
+    await page.setViewportSize(viewport); await page.waitForTimeout(250);
+    const s2 = await snap();
+    await page.waitForTimeout(500);
+    const s3 = await snap();
+    check(size + '：バーを隠した高さ（402px）とバーを出した高さの往復で、配置が追従して元に戻り、測り直しが続かない', s1.d[1] - s0.d[1] === 402 - viewport.height && JSON.stringify(s2.d) === JSON.stringify(s0.d) && s3.m === s2.m, JSON.stringify({ s0, s1, s2, s3 }));
+    await page.setViewportSize({ width: viewport.height, height: viewport.width }); await page.waitForTimeout(250);
+    const rot = await page.evaluate(() => !document.querySelector('.kit-rotate').hidden);
+    await page.setViewportSize(viewport); await page.waitForTimeout(250);
+    const back = await snap();
+    check(size + '：縦向きで案内を出し、横向きへ戻ると同じ配置で続けられる', rot && JSON.stringify(back.d) === JSON.stringify(s0.d) && (await page.evaluate(() => KIT.s.lineId)) === 'c01-015', JSON.stringify(back));
+    // 再読み込み・バックグラウンドからの復帰
+    await page.reload(); await page.waitForFunction(() => window.KIT && window.KIT.s);
+    await page.getByRole('button', { name: 'つづきから', exact: true }).tap();
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    await page.waitForTimeout(200);
+    const rl = await snap();
+    check(size + '：再読み込み・復帰のあとも同じ配置で続けられる', rl.compact && JSON.stringify(rl.d) === JSON.stringify(s0.d), JSON.stringify(rl));
+    // 設定・CG 鑑賞・通知（タイトルから）
+    await page.getByRole('button', { name: 'メニュー', exact: true }).tap();
+    await page.getByRole('button', { name: 'タイトル', exact: true }).tap();
+    for (const name of ['設定', 'CG鑑賞', 'セーブ・読込']) {
+      await page.getByRole('button', { name, exact: true }).tap();
+      const mo = await page.evaluate(() => { const m = document.querySelector('.kit-modal').getBoundingClientRect(); return m.top >= -0.5 && m.bottom <= innerHeight + 0.5 && m.right <= innerWidth + 0.5; });
+      const closeOk = await hitOk(page, '.kit-modal-top .kit-btn', 0);
+      await page.getByRole('button', { name: '閉じる', exact: true }).tap();
+      check(size + '：タイトルの「' + name + '」が画面内に開き、閉じるが押せる', mo && closeOk);
     }
   }
   await ctx.close();
@@ -3521,6 +3720,7 @@ async function main() {
     for (const vp of [SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE, DESKTOP]) await sceneGuideFlow(browser, vp, vp === SMALL_LANDSCAPE || vp === DESKTOP);
     for (const vp of [SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE, DESKTOP]) await renameSaitoFlow(browser, vp);
     for (const vp of [SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE, DESKTOP]) await hiranoPlayerFlow(browser, vp, vp === SMALL_LANDSCAPE || vp === DESKTOP);
+    for (const [i, vp] of LOW_VIEWPORTS.entries()) await lowViewportFlow(browser, vp, i < 2);
     for (const vp of [SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE, DESKTOP]) await nextChoiceFlow(browser, vp, vp === SMALL_LANDSCAPE || vp === DESKTOP);
     await nextChoiceRoutes(browser, LANDSCAPE);
     for (const vp of [SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE, DESKTOP]) await batch03InPlay(browser, vp);
