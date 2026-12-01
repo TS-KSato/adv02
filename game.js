@@ -4,7 +4,7 @@
 window.KIT_GAME = {
   id: 'novelgame02-koshien',
   title: 'きみのための甲子園',
-  dataVersion: '2026.11-5',   // 河本の一枚絵のための行 c10-015-p1 を削除（保存位置は c10-016 へ移す）
+  dataVersion: '2026.12-1',   // 平野の自主練のフラグ（hiranoFieldWork・hiranoBatWork）を追加（保存は旧版から移す：末尾の migrations）
   kit: '0.1.0',               // 使うキットの版（kit/releases/0.1.0）
 
   start: { scene: 'opening-ground', line: 'c01-001' },
@@ -16,7 +16,9 @@ window.KIT_GAME = {
   flags: { ryuseiPrep: { type: 'boolean', default: false }, ryuseiRecovery: { type: 'boolean', default: false },
     konanPrep: { type: 'boolean', default: false }, konanRecovery: { type: 'boolean', default: false },
     aotakePrep: { type: 'boolean', default: false }, aotakeRecovery: { type: 'boolean', default: false },
-    teireiPrep: { type: 'boolean', default: false }, teireiRecovery: { type: 'boolean', default: false } },
+    teireiPrep: { type: 'boolean', default: false }, teireiRecovery: { type: 'boolean', default: false },
+    // 平野の自主練（1年目の夏、summer-extra-practice）。試合の準備・勝敗の判定とは独立。どちらも false は「選択を通っていない」（旧い保存）
+    hiranoFieldWork: { type: 'boolean', default: false }, hiranoBatWork: { type: 'boolean', default: false } },
 
   // 素材。背景は assets/backgrounds/ の31枚。立ち絵は assets/portraits/ の45枚（一覧は portraits-list.csv）。キーは人物（話者と同じ）→衣装と差分
   assets: {
@@ -539,6 +541,10 @@ window.KIT_GAME = {
         { id: 'c06-009', text: "「1塁でアウト」と書いた。\n投手が球を返し、次の組と入れ替わり始めたところで、監督の声がした。" },
         { id: 'c06-006', speaker: 'misora', text: "まず1つ。2つ欲しがって、ゼロにするな。" },
         { id: 'c06-009a', text: "グラウンドから揃って「はい」と返った。\n俺は書いたばかりの「アウト」に目を戻した。" },
+        { id: 'c06-009a-j1', text: "列の後ろへ戻る途中で、さっきの投手の先輩がベンチの前を通った。\n帽子のつばを下げていたが、\n口元だけが、つばの影からはみ出していた。" },
+        { id: 'c06-009a-j2', speaker: 'senpai', text: "まず1つ、か……。まず、だもんな。" },
+        { id: 'c06-009a-j3', speaker: 'misora', text: "……あの子、なんでにやけてるの？" },
+        { id: 'c06-009a-j4', speaker: 'hirano', text: "さ、さあ……。" },
         { id: 'c06-009b', text: "2塁で間に合わなかった直後なら分かる。\nでも今の投手は、もう1つ取って、列の後ろへ戻るところだった。" },
         { id: 'c06-010', text: "1つずつ取れ、なら中学のときにもよく聞いた。\nでも、監督がそのあとに続けた言葉まで、どこかで聞いた気がした。" },
       ],
@@ -995,6 +1001,59 @@ window.KIT_GAME = {
         { id: 'csummer-017', text: "控えの欄まで来て、指が止まった。\n練習のノートには書く。\n試合のページでは、代打の欄にもまだ書いた覚えがない。" },
         { id: 'csummer-018', text: "「佐々木」。" },
         { id: 'csummer-019', text: "廊下で監督の足音が遠ざかっていく。俺は紙を持って、戸口まで出た。" },
+      ],
+      next: 'summer-extra-practice',
+    },
+    // 1年目の夏、名簿を出したあとの大会前の練習のあと（docs/summer-extra-practice-script.md）。平野の自主練を選ぶ
+    'summer-extra-practice': {
+      title: '1年目・夏の県大会前｜鳳翔グラウンド',
+      lines: [
+        { id: 'cxp-001', text: "名簿を出してから何日かして、大会前の練習が終わった。\n俺は今日の打撃練習の記録を清書して、\nノートを日和に返した。" },
+        { id: 'cxp-002', text: "ベンチを出ると、グラウンドには、まだ2か所で音が残っていた。" },
+        { id: 'cxp-003', text: "内野では、2年の先輩がノックバットを持って、\nショートの先輩に打球を転がしていた。\n2塁に入る人がいないので、捕るたびに自分で走っている。" },
+        { id: 'cxp-004', speaker: 'senpai', text: "平野、セカンド入れるか。\nベースに入る相手がいないと、送球の確認にならないんだよ。" },
+        { id: 'cxp-005', text: "打撃ケージの横では、岡田がネットに向かって\n置きティーを打っていた。足元のカゴには、\nまだ半分以上残っている。" },
+        { id: 'cxp-006', speaker: 'okada', text: "平野、空いてるなら、ティー交代でやらないか。\n1人だと、球を置くたびに構えが崩れるんだよ。" },
+        { id: 'cxp-007', text: "高校の打球は、中学の軟式より速い。\n春の試合形式の練習でこぼした正面のゴロも、\n捕る形を作りきる前に、グラブまで来ていた。" },
+        { id: 'cxp-008', text: "打席でも同じだった。先輩の真っすぐには、\n足を上げているあいだに差し込まれる。\nファウルにはなるのに、前へ飛ばない。" },
+        { id: 'cxp-009', text: "グラブもバットも、ベンチの同じ袋に入っていた。\n記録の仕事は、もう終わっている。" },
+      ],
+      choices: [
+        { text: '先輩のノックで、セカンドに入る', to: 'summer-practice-fielding', set: { hiranoFieldWork: true } },
+        { text: '岡田と交代で、置きティーを打つ', to: 'summer-practice-batting', set: { hiranoBatWork: true } },
+      ],
+    },
+    'summer-practice-fielding': {
+      title: '1年目・夏の県大会前｜鳳翔グラウンド',
+      lines: [
+        { id: 'cxf-001', text: "グラブを持って2塁の後ろに入ると、\n先輩は1本目を、ショートではなく俺の前へ打ってきた。" },
+        { id: 'cxf-002', speaker: 'senpai', text: "併殺の前に、お前の捕るほうも見せろ。\nショートへ回す球が遅れたら、こっちの確認にならない。" },
+        { id: 'cxf-003', text: "速いゴロだった。ベースへ入る足なら、中学から毎日やってきた。\nでも、打球へ出る1歩目は、\n転がってくるのを見てからになっていた。" },
+        { id: 'cxf-004', text: "捕れはした。体の正面で、足をそろえて。\nそこから投げるまでに、1歩余計に踏んだ。" },
+        { id: 'cxf-005', speaker: 'senpai', text: "捕るのはいい。でも、捕る前に止まってる。\nバットに当たる瞬間に、両足で軽く浮いとけ。" },
+        { id: 'cxf-006', text: "次の打球。先輩がバットを引いたところで、かかとを浮かせた。\n打った音と同時に、右足が前へ出た。" },
+        { id: 'cxf-007', text: "1本目より、1歩手前で捕れた。足を止めずに投げた球が、\nショートの先輩の胸に届いた。" },
+        { id: 'cxf-008', text: "ただ、次の右寄りの打球では、浮くのが早すぎた。\n着いたところで足が止まって、また1歩遅れた。" },
+        { id: 'cxf-009', speaker: 'senpai', text: "今のは早い。打つ瞬間に合わせろ。\n試合なら、投手が足を上げてからだ。" },
+        { id: 'cxf-010', text: "先輩の確認が済むまで、20本ほど受けた。\n合ったのは、半分くらいだった。" },
+      ],
+      next: 'regional-quarterfinal',
+    },
+    'summer-practice-batting': {
+      title: '1年目・夏の県大会前｜鳳翔グラウンド',
+      lines: [
+        { id: 'cxb-001', text: "バットを持って岡田の隣に立つと、\n岡田はティーの台を、ネットから少し離した。" },
+        { id: 'cxb-002', speaker: 'okada', text: "俺が置くから、先にお前が打て。10球で交代な。\n俺、外の球を引っ張っちゃうんだよ。\n人のを見てると、何か分かるかもしれないから。" },
+        { id: 'cxb-003', text: "中学では、足を高く上げてから打っていた。\n軟式の投手なら、それで間に合った。\n止まった球なら、今でも芯に当たる。" },
+        { id: 'cxb-004', speaker: 'okada', text: "平野。置いた球なのに、足上げてるあいだにバットが下がってる。\nそれ、先輩の真っすぐだと間に合わないやつだろ。" },
+        { id: 'cxb-005', text: "構えたときのバットを、肩の上で止めておくことにした。\n足は上げずに、すり足で前へ出す。\n着いたときには、もうトップにいるように。" },
+        { id: 'cxb-006', text: "最初の3球は詰まった。\n体が先に前へ出て、手が遅れた。" },
+        { id: 'cxb-007', text: "4球目から、球がネットの真ん中に刺さるようになった。\n音が変わったのは、自分でも分かった。" },
+        { id: 'cxb-008', speaker: 'okada', text: "それ。……じゃ、交代。俺の外の球、見てて。" },
+        { id: 'cxb-009', text: "岡田の番では、俺が球を置いた。\n岡田はやっぱり外の球を引っ張りにいって、\nネットの端へ打ち上げた。" },
+        { id: 'cxb-010', speaker: 'hirano', text: "外は、もう少し待ってから。……たぶん。" },
+        { id: 'cxb-011', speaker: 'okada', text: "たぶんって何だよ。" },
+        { id: 'cxb-012', text: "カゴが空になるまで、交代で打った。\nすり足のつもりでも、最後のほうでは、\nときどき足が上がっていた。" },
       ],
       next: 'regional-quarterfinal',
     },
@@ -1671,6 +1730,65 @@ window.KIT_GAME = {
         { id: 'c26e-001', text: "翌日の練習試合は、大山の先発で始まった。\n最初の回、田原のミットが鳴るたび、\n帝嶺のベンチでは次の打者が素振りをやめてマウンドを見た。\n田原は1球受けるごとに、大山の胸へ球を返した。" },
         { id: 'c26e-001-p31', text: "3塁の岡田が、帝嶺の打者がバットを短く持つのを見て、\n内野へ「打たせていいぞ！」と声を張った。" },
         { id: 'c26e-002', text: "途中からショートに入った小宮は、左中間への打球で、\n外野からの返球を受けた。捕ると同時に3塁へ投げたので、\n1塁から走ってきた選手は2塁を回ったところで足を止め、\nベースへ引き返した。" },
+        { id: 'c26e-002-p1', text: "7回の守りが終わると、監督が膝の上の紙を開いた。\n練習試合の後半は、控えの2年と1年を順に出すと、\n前から決まっていた。" },
+        { id: 'c26e-002-p2', speaker: 'misora', text: "8回から、セカンド、平野くん。" },
+        { id: 'c26e-002-p3', speaker: 'hiyori', text: "練習の組分けの紙、監督に渡してあるの。\n誰がいつ、どこで何をしてたか、全部書いてあるよ。" },
+        { id: 'c26e-002-p4', text: "俺はスコアブックの8回のページを開いて、日和に差し出した。" },
+        { id: 'c26e-002-p5', speaker: 'hiyori', text: "代わるね。打球の方向は、私の字で書くから。" },
+        { id: 'c26e-002-p6', text: "日和は鉛筆を受け取ると、選手交代の欄に、先に俺の名前を書いた。" },
+        { id: 'c26e-002-p7', text: "グラブを取って立ち上がると、監督がこっちを見上げた。" },
+        { id: 'c26e-002-p8', speaker: 'misora', text: "え、平野くんも出るの？\n……近くにいてくれたほうが、いろいろ楽なんだけど。" },
+        { id: 'c26e-002-p9', speaker: 'hirano', text: "監督、俺も選手ですよ。試合、出たいです。" },
+        { id: 'c26e-002-p10', text: "監督は手元の紙と俺の顔を、一度ずつ見た。\n自分で読み上げたばかりの紙だった。" },
+        { id: 'c26e-002-p11', speaker: 'misora', text: "……そっか。そうだよね。行ってらっしゃい。" },
+        { id: 'c26e-002-p12', speaker: 'misora', text: "日和ちゃん、ボトルって――" },
+        { id: 'c26e-002-p13', speaker: 'hiyori', text: "もう並べてあります。" },
+        { id: 'c26e-002-p14', text: "俺は帽子をかぶって、ベンチを出た。\nセカンドの先輩が、すれ違いざまにグラブで俺の肩を叩いた。" },
+      ],
+      // 1年目の夏の自主練の選択で、平野の出場の内容を分ける。どちらも通っていない旧い保存は、選択を前提にしない共通の描写
+      next: (f) => (f.hiranoFieldWork ? 'teirei-scrimmage-fielding' : f.hiranoBatWork ? 'teirei-scrimmage-batting' : 'teirei-scrimmage-plain'),
+    },
+    'teirei-scrimmage-fielding': {
+      title: '2年目・5月｜帝嶺との練習試合',
+      lines: [
+        { id: 'c26f-001', text: "8回表、1アウト1塁。打席には帝嶺の8番が入った。\nマウンドは、大山から2年の先輩に替わっていた。" },
+        { id: 'c26f-002', text: "投手が足を上げた。打者がバットを引くのに合わせて、\nかかとを浮かせた。去年の夏から、\nノックのたびに合わせてきたところだ。" },
+        { id: 'c26f-003', text: "打球は1塁と2塁のあいだへ、低く跳ねた。\n音と同時に、右足が出ていた。" },
+        { id: 'c26f-004', text: "去年なら、跳ねた球が来るのを待って捕っていた。\n今は、跳ね上がる前のところへグラブが届いた。" },
+        { id: 'c26f-005', text: "2塁へは間に合わない。体はもう1塁を向いていた。\n止まらずに投げた球が、1塁手の胸に収まった。" },
+        { id: 'c26f-006', text: "2アウト2塁。1塁の先輩は球を回しながら、\n「今の、捕るの早え」とだけ言った。" },
+        { id: 'c26f-007', text: "ベンチを見ると、日和がスコアブックに何か書いていた。\nたぶん「4-3」だ。\n自分で書かなくても、どこに何と書くかは分かった。" },
+      ],
+      next: 'rookies-teirei-after',
+    },
+    'teirei-scrimmage-batting': {
+      title: '2年目・5月｜帝嶺との練習試合',
+      lines: [
+        { id: 'c26g-001', text: "8回裏、2アウト走者なし。打席に入ると、\n帝嶺は投手を替えていた。真っすぐの速い、背の高い投手だった。" },
+        { id: 'c26g-002', text: "初球は真っすぐ。足を上げずに前へ出したのに、\n振り出しが遅れた。打球は1塁側のファウルゾーンへ切れた。" },
+        { id: 'c26g-003', text: "足が着いたときには、もうトップにいる。\n去年の夏、岡田と置きティーで何度もそこへ戻した。\nそのあとも、カゴが空になるまで続けてきた。" },
+        { id: 'c26g-004', text: "2球目は外へ外れた。3球目、また真っすぐ。\n今度は、足が着いたところで、バットがもう肩の上にあった。" },
+        { id: 'c26g-005', text: "打球は投手の足元を抜けて、センターの前で弾んだ。\n強い当たりではない。でも、詰まってはいなかった。" },
+        { id: 'c26g-006', text: "1塁を回りかけて、戻った。\n次の打者が初球を打ち上げて、その回は終わった。" },
+        { id: 'c26g-007', text: "ベンチへ戻ると、日和がスコアブックの俺の欄を、\n指でたたいて見せた。日和の字で「中前」とあった。" },
+      ],
+      next: 'rookies-teirei-after',
+    },
+    'teirei-scrimmage-plain': {
+      title: '2年目・5月｜帝嶺との練習試合',
+      lines: [
+        { id: 'c26h-001', text: "8回表、1アウト1塁。\nマウンドは、大山から2年の先輩に替わっていた。" },
+        { id: 'c26h-002', text: "打球は俺の正面へ転がってきた。腰を落として捕り、1塁へ投げた。\n走者は2塁へ進み、2アウトになった。" },
+        { id: 'c26h-003', text: "その裏、2アウトで打席が回ってきた。帝嶺は投手を替えていた。\n初球の真っすぐをファウルにして、\n3球目を引っかけた。セカンドゴロだった。" },
+        { id: 'c26h-004', text: "ベンチへ戻ると、日和がスコアブックの俺の欄を見せた。\n「4-3」と「4ゴロ」が、日和の字で並んでいた。" },
+      ],
+      next: 'rookies-teirei-after',
+    },
+    'rookies-teirei-after': {
+      title: '2年目・5月｜帝嶺との練習試合',
+      lines: [
+        { id: 'c26e-002-z1', text: "9回が終わると、日和がスコアブックを返してくれた。\n8回からのページは、日和の字だった。" },
+        { id: 'c26e-002-z2', text: "読みやすい字だった。それでも、\n自分の名前の欄だけは、閉じる前にもう一度見た。" },
         { id: 'c26e-003', text: "試合が終わって道具を片づけていると、\n小宮が帝嶺の斎藤を見つけ、帽子を取って近づいた。" },
         { id: 'c26e-004', speaker: 'komiya', text: "斎藤さん。鳳翔の小宮です。ご挨拶が遅くなりました。" },
         { id: 'c26e-005', speaker: 'shinjo', text: "小宮くん、だよね。さっきの中継、早かったね。" },
@@ -2571,6 +2689,9 @@ window.KIT_GAME = {
     { at: 'csummer-001', bg: 'hosho-clubroom' }, // 幕間：部室
     { at: 'csummer-010', bg: 'hosho-field-afternoon' }, // 練習：打撃ケージ
     { at: 'csummer-014', bg: 'hosho-clubroom' }, // 帰り支度の部室
+    { at: 'cxp-001', bg: 'hosho-field-sunset' }, // 1年目の夏：大会前の練習のあと（自主練の選択と両分岐）
+    { at: 'cxf-001', bg: 'hosho-field-sunset' }, // 分岐：先輩のノックでセカンドに入る
+    { at: 'cxb-001', bg: 'hosho-field-sunset' }, // 分岐：岡田と交代で置きティー
     { at: 'c14-001', bg: 'regional-stadium-dugout' }, // 5-14：準々決勝のベンチ
     { at: 'c15-001', bg: 'regional-stadium-dugout' }, // 5-15：ベンチ
     { at: 'c15-008', bg: 'hosho-school-corridor' }, // 回想：名簿を持って監督を追い、廊下で佐々木の登録を確かめる。c15-014（回想の終わり）で試合中のベンチへ
@@ -2623,6 +2744,10 @@ window.KIT_GAME = {
     { at: 'c26a-001', bg: 'hosho-field-afternoon' }, // 分岐：ブルペン（朝。光は目立たないと判断）
     { at: 'c26b-001', bg: 'hosho-field-afternoon' }, // 分岐：内野のノック
     { at: 'c26e-001-p1', bg: 'hosho-field-bench' }, // 合流：5月の帝嶺との練習試合。鳳翔のグラウンドで開催（ベンチで記録し、試合後に片づける）
+    { at: 'c26f-001', bg: 'hosho-field-afternoon' }, // 平野の出場：守備（グラウンドから。プレー中は立ち絵なし）
+    { at: 'c26g-001', bg: 'hosho-field-afternoon' }, // 平野の出場：打席
+    { at: 'c26h-001', bg: 'hosho-field-afternoon' }, // 平野の出場：選択を通っていない旧い保存の共通描写
+    { at: 'c26e-002-z1', bg: 'hosho-field-bench' }, // 合流：試合後のベンチ（c26e-003〜の挨拶と片づけ）
     { at: 'c27-001', bg: 'hosho-field-bench' }, // 5-27：練習の終わり、ベンチの前
     { at: 'c27-002', bg: 'insert-cleats-dirt' }, // 挿絵：1塁の先輩がスタートを切る瞬間
     { at: 'c27-003', bg: 'hosho-field-bench' }, // 挿絵の解除：ベンチの前へ戻す
@@ -2844,6 +2969,8 @@ window.KIT_GAME = {
     { at: 'csummer-010', portrait: { slot: 'right', char: 'sasaki', expr: 'practice-normal' } }, // 打撃ケージの後ろで球を拾う佐々木
     { at: 'csummer-014', portrait: { slot: 'right', char: 'misora', expr: 'game-uniform-normal' } }, // 部室の戸を少し開けて名簿を差し入れる監督（佐々木は残さない）
     { at: 'csummer-016', portrait: { slot: 'right', clear: true } }, // 名簿を読む平野。名簿の「佐々木」は本人を出さない
+    { at: 'cxp-001', portrait: { slot: 'left', clear: true } }, // 自主練の場面：先輩・岡田は立ち絵なし（平野の視点）
+    { at: 'cxp-001', portrait: { slot: 'right', clear: true } }, // （同じ）
     { at: 'c14-001', portrait: { slot: 'left', clear: true } }, // 5-14 北陵戦の朝：場面の始まり
     { at: 'c14-001', portrait: { slot: 'right', clear: true } }, // （同じ）
     { at: 'c14-002-p1', portrait: { slot: 'left', char: 'hiyori', expr: 'school-summer-trackpants-cap-normal' } }, // 試合前：北陵の結果を広げる日和
@@ -2969,6 +3096,10 @@ window.KIT_GAME = {
     { at: 'c26e-001-p1', portrait: { slot: 'left', char: 'hiyori', expr: 'jersey-cap-normal' } }, // 合流：前日の練習後、映像を探す日和（映像の斎藤は出さない）
     { at: 'c26e-001-p1', portrait: { slot: 'right', clear: true } }, // 場面の始まり
     { at: 'c26e-001', portrait: { slot: 'left', clear: true } }, // 翌日の練習試合（試合の経過は背景で進める）
+    { at: 'c26e-002-p1', portrait: { slot: 'right', char: 'misora', expr: 'game-uniform-normal' } }, // 8回からの交代を読み上げる監督
+    { at: 'c26e-002-p3', portrait: { slot: 'left', char: 'hiyori', expr: 'jersey-cap-normal' } }, // 組分けの紙を渡してある日和（記録を代わる）
+    { at: 'c26e-002-p14', portrait: { slot: 'left', clear: true } }, // 平野が守備へ出る（プレー中は立ち絵を出さない）
+    { at: 'c26e-002-p14', portrait: { slot: 'right', clear: true } }, // （同じ）
     { at: 'c26e-003', portrait: { slot: 'left', char: 'komiya', expr: 'game-uniform-normal' } }, // 試合後：斎藤に挨拶する小宮
     { at: 'c26e-003', portrait: { slot: 'right', char: 'shinjo', expr: 'game-uniform-normal' } }, // （同じ）
     { at: 'c26e-009', portrait: { slot: 'right', clear: true } }, // 斎藤が道具を取りに行く
@@ -3157,4 +3288,15 @@ window.KIT_GAME = {
   Object.keys(removed).forEach(function (id) { lines[id] = removed[id]; });
   Object.keys(game.migrations).forEach(function (ver) { game.migrations[ver].lines = lines; });
   game.migrations['2026.11-4'] = { lines: lines };
+  game.migrations['2026.11-5'] = { lines: lines };
+  // 版 2026.12-1：平野の自主練のフラグ（hiranoFieldWork・hiranoBatWork）を追加した。行IDは変えていない。
+  // 旧い版の保存は、1年目の夏の自主練の選択を通っていないか、通っていても選択が記録されていない。
+  // どちらかへ勝手に割り当てず、両方 false（未選択）にする。帝嶺との練習試合では、選択を前提にしない共通の描写へ進む。
+  Object.keys(game.migrations).forEach(function (ver) {
+    var before = game.migrations[ver].flags;
+    game.migrations[ver].flags = function (f, schema) {
+      var out = typeof before === 'function' ? before(f, schema) : Object.assign({}, f);
+      return Object.assign({}, out, { hiranoFieldWork: false, hiranoBatWork: false });
+    };
+  });
 })(window.KIT_GAME);
