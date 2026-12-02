@@ -18,6 +18,8 @@
   var SHORT_MAX_H = 360; // タイトルのメニューを2列にする高さ
   var CHIN = 272; // 立ち絵の元画像（1280px）の上端から顎の下まで（余裕を含む）。上端そろえの 165% で顎が操作の行より上に入らないときだけ縮める
   var state = window.GAME_LAYOUT = { compact: false, short: false, w: 0, h: 0, k: 1, menuOpen: false, cover: false, peek: false, measures: 0 };
+  // 一枚絵の導入（game-reveal.js）で絵だけを見せるとき、開いているメニューを閉じる（戻したときに開き直さない）
+  state.closeMenu = function () { if (state.menuOpen) setMenu(false); };
 
   // メニュー（高さの小さい表示領域だけ表示。CSS）
   var menuBtn = kit.button('メニュー', function () { setMenu(!state.menuOpen); });

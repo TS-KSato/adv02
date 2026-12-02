@@ -2272,16 +2272,17 @@ async function revealFlow(browser, viewport) {
   k = await st();
   check('AUTO 中に手で先に本文枠を戻すと、演出のタイマーは残らない', k.line === 'c35-019' && k.phase === 'none' && !k.timer && k.prose === k.text, JSON.stringify(k));
   await clickText(page, 'AUTO');
-  // AUTO を切っても隠れたままにならない（タップで戻せる）
+  // 隠している間は AUTO ボタンも隠れて押せない。元の位置を押すと、AUTO は切り替えず、同じ行の本文枠を戻すだけ（演出のタイマーは残らない）
   await goTo('c20-003');
   await clickText(page, 'AUTO');
   await page.waitForFunction(() => KIT.s.lineId === 'c20-004', null, { timeout: 15000 });
   await waitPhase('hidden');
-  await clickText(page, 'AUTO');
+  const autoBox = await page.evaluate(() => { const b = KIT.ui.autoBtn.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; });
+  await page.mouse.click(autoBox.x, autoBox.y); await page.waitForTimeout(60);
   k = await st();
-  check('隠している間に AUTO を切ると、演出のタイマーを取り消し、隠したまま待つ', k.phase === 'hidden' && !k.timer, JSON.stringify(k));
-  await tapPicture(); await page.waitForTimeout(60);
-  check('AUTO を切ったあとも、タップで本文枠を戻せる（操作不能にならない）', (await st()).phase === 'none' && (await st()).prose === (await st()).text);
+  check('隠している間に元の AUTO の位置を押すと、AUTO は切り替わらず、同じ行の本文枠を戻し、演出のタイマーは残らない', k.line === 'c20-004' && k.phase === 'none' && !k.timer && k.prose === k.text && (await page.evaluate(() => KIT.s.auto_on)), JSON.stringify(k));
+  await page.evaluate(() => { if (KIT.s.auto_on) KIT.toggleAuto(); });
+  check('そのあと AUTO を切ると、同じ行に留まる（操作不能にならない）', (await st()).phase === 'none' && !(await page.evaluate(() => KIT.s.auto_on)));
   // 既読SKIP：読んだ c20-003〜c20-005 を送り抜けても一拍を挟まない
   await goTo('c20-003');
   await page.evaluate(() => { window.__ph = []; const tick = () => { if (GAME_REVEAL.phase !== 'none' && !window.__ph.includes(KIT.s.lineId + ':' + GAME_REVEAL.phase)) window.__ph.push(KIT.s.lineId + ':' + GAME_REVEAL.phase); if (window.__phOn !== false) requestAnimationFrame(tick); }; requestAnimationFrame(tick); });
@@ -2305,9 +2306,9 @@ async function revealFlow(browser, viewport) {
   await resumeHere(page);
   k = await st();
   check('隠している間の保存からも、つづきからは本文枠が見える状態で再開する（一拍を繰り返さない）', k.line === 'c29h-012' && k.phase === 'none' && !k.hidden && k.prose === k.text && k.cg === 'c29h-misora-shadowed-smile.webp', JSON.stringify(k));
-  // タイトルへ往復しても、隠した状態を残さない
+  // タイトルへ往復しても、隠した状態を残さない（隠している間はタイトルのボタンも押せないので、キットの関数で移る）
   await goTo('c35-018'); await advance(page); await waitPhase('hidden');
-  await clickText(page, 'タイトル');
+  await page.evaluate(() => KIT.showTitle());
   await page.waitForFunction(() => KIT.s.screen === 'title');
   k = await st();
   check('隠している間にタイトルへ戻ると、隠した状態・タイマーを残さない', k.phase === 'none' && !k.timer && !(await page.evaluate(() => document.querySelector('.kit-play').classList.contains('game-reveal-hidden'))), JSON.stringify(k));
@@ -2322,9 +2323,8 @@ async function revealFlow(browser, viewport) {
   await page.waitForTimeout(150);
   await page.setViewportSize(viewport);
   await page.waitForTimeout(150);
-  await tapPicture(); await page.waitForTimeout(80);
   k = await st();
-  check('隠している間に画面を回転して戻しても、タップで同じ行の本文枠を戻せる', k.line === 'c20-004' && k.phase === 'none' && k.prose === k.text && !(await page.evaluate(() => KIT.s.rotated)), JSON.stringify(k));
+  check('隠している間に画面を回転すると、隠した状態を残さず、横向きに戻すと同じ行の本文枠が見える（次の行へは進まない）', k.line === 'c20-004' && k.phase === 'none' && !k.hidden && k.prose === k.text && !(await page.evaluate(() => KIT.s.rotated)), JSON.stringify(k));
   // 剛（c24-011）と幕切れ（c36-020）は本文枠を隠さない。幕切れは結末の処理を妨げず、タイトルへ移ったあとに画像を残さない
   await goTo('c24-010'); await advance(page); await settled(page);
   k = await st();
@@ -3611,14 +3611,14 @@ async function lowViewportFlow(browser, viewport, full) {
   const skipOff = await page.evaluate(() => [KIT.s.skip_on, KIT.ui.skipBtn.getAttribute('aria-pressed'), KIT.s.lineId]);
   check(size + '：AUTO・既読SKIP は表の行で作動中（aria-pressed）が分かり、その場で止められ、止めたあとに進まない', autoOn[0] && autoOn[1] === 'true' && !autoOff[0] && autoOff[1] === 'c04-010' && skipOn === 'true' && skipLine !== 'c04-010' && !skipOff[0] && skipOff[1] === 'false' && skipOff[2] === skipLine, JSON.stringify({ autoOn, autoOff, skipOn, skipLine, skipOff }));
   if (full) {
-    // 一枚絵の導入：本文枠を隠して絵を見せ、次の入力で戻す（操作の行は残る）
+    // 一枚絵の導入：本文枠と操作の行を隠して絵を見せ、次の入力で戻す
     await page.evaluate(() => { KIT.s.seen = new Set([...KIT.s.seen].filter((k) => !k.startsWith('c04-005#'))); KIT.goLine('c04-004', { jump: true, instant: true }); });
     await advance(page);
     await page.waitForFunction(() => GAME_REVEAL.phase === 'hidden', null, { timeout: 8000 }).catch(() => {});
     const rv = await page.evaluate(() => ({ phase: GAME_REVEAL.phase, dlg: getComputedStyle(document.querySelector('.kit-dialogue')).visibility, bar: getComputedStyle(document.querySelector('.kit-bar')).visibility }));
     await page.tap('.kit-bg', { force: true, position: { x: 100, y: 40 } });
     const rv2 = await page.evaluate(() => ({ phase: GAME_REVEAL.phase, dlg: getComputedStyle(document.querySelector('.kit-dialogue')).visibility, line: KIT.s.lineId }));
-    check(size + '：一枚絵の導入で本文枠を隠し、タップで同じ行の本文枠を戻す', rv.phase === 'hidden' && rv.dlg === 'hidden' && rv.bar === 'visible' && rv2.phase === 'none' && rv2.dlg === 'visible' && rv2.line === 'c04-005', JSON.stringify({ rv, rv2 }));
+    check(size + '：一枚絵の導入で本文枠と操作の行を隠し、タップで同じ行の本文枠を戻す', rv.phase === 'hidden' && rv.dlg === 'hidden' && rv.bar === 'hidden' && rv2.phase === 'none' && rv2.dlg === 'visible' && rv2.line === 'c04-005', JSON.stringify({ rv, rv2 }));
     // バーの開閉相当（高さが変わる）・回転：配置が追従し、往復で元へ戻る。測り直しは循環しない
     await page.evaluate(() => KIT.goLine('c01-015', { jump: true, instant: true }));
     const snap = () => page.evaluate(() => { const r = (s) => { const b = document.querySelector(s).getBoundingClientRect(); return [Math.round(b.top), Math.round(b.bottom)]; }; return { d: r('.kit-dialogue'), bar: r('.kit-bar'), compact: GAME_LAYOUT.compact, m: GAME_LAYOUT.measures }; });
@@ -3859,6 +3859,161 @@ async function batch09Flow(browser, viewport, full) {
   await ctx.close();
 }
 
+// 一枚絵の導入で絵だけを見せる間は、ゲーム内の UI をすべて隠し、操作もできない（game-reveal.js、docs/ui-frame.md）
+async function revealUiFlow(browser, viewport, full) {
+  const size = viewport.width + '×' + viewport.height;
+  section('一枚絵の導入：絵だけの間は UI をすべて隠す（' + size + '）');
+  const ctx = await browser.newContext({ viewport });
+  const page = await openGame(ctx, { speedZero: true });
+  await clickText(page, 'はじめから');
+  await settled(page);
+  const goTo = async (id) => {
+    await page.evaluate(([key, at]) => { const raw = JSON.parse(localStorage.getItem(key)); raw.auto.at = at; localStorage.setItem(key, JSON.stringify(raw)); }, [SAVE_KEY, id]);
+    await resumeHere(page);
+  };
+  const waitPhase = (ph) => page.waitForFunction((p) => GAME_REVEAL.phase === p, ph, { timeout: 10000 }).catch(() => {});
+  // 作品画面の UI の表示状態・位置と、入力の結果
+  const st = () => page.evaluate(() => {
+    const R = (e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.width, r.height].map((v) => Math.round(v * 10) / 10).join(','); };
+    const vis = (e) => getComputedStyle(e).visibility === 'visible' && !e.closest('[hidden]') && e.getClientRects().length > 0;
+    const play = KIT.ui.play;
+    const ctrls = [...play.querySelectorAll('.kit-bar button')];
+    const shown = ctrls.filter((b) => !b.closest('[hidden]') && b.getClientRects().length > 0); // 通常時に表に出ているボタン
+    const line = KIT.byId.get(KIT.s.lineId).line;
+    const a = document.activeElement;
+    return {
+      line: KIT.s.lineId, phase: GAME_REVEAL.phase, timer: !!GAME_REVEAL.timer, inert: play.inert,
+      scene: vis(KIT.ui.scene), dialogue: vis(KIT.ui.dialogue), page: vis(KIT.ui.page), pageText: KIT.ui.page.textContent,
+      buttons: shown.map((b) => (b.getAttribute('aria-label') || b.textContent.trim()) + ':' + (vis(b) ? 'v' : 'h')).join(' '),
+      anyVisible: [...play.querySelectorAll('*')].some(vis), menuOpen: !!(window.GAME_LAYOUT && GAME_LAYOUT.menuOpen),
+      focusIn: !!(a && a !== document.body && play.contains(a)),
+      prose: KIT.ui.prose.textContent === line.text, seen: KIT.s.seen.has(line.id + '#' + KitValidate.hashLine(line)),
+      auto: KIT.s.auto_on, skip: KIT.s.skip_on, modal: KIT.isModalOpen(), screen: KIT.s.screen,
+      rects: [KIT.ui.dialogue, KIT.ui.scene, KIT.ui.page, ...shown].map(R).join('|'), autoRect: (() => { const r = KIT.ui.autoBtn.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })(),
+      k: window.GAME_LAYOUT ? GAME_LAYOUT.k : 1, ph: KIT.host.style.getPropertyValue('--ph'),
+      cgRect: KIT.ui.cg.hidden ? '' : R(KIT.ui.cg),
+    };
+  });
+  const targets = [['c04-004', 'c04-005', '美空の登場'], ['c20-003', 'c20-004', '美空の涙'], ['c29h-011', 'c29h-012', '影の笑み'], ['c35-018', 'c35-019', '満面の笑み']];
+  for (const [prev, at, name] of targets) {
+    await goTo(prev);
+    const before = await st();
+    await advance(page);
+    await waitPhase('hidden');
+    const h = await st();
+    check(size + '：' + name + '（' + at + '）の絵だけの間は、本文枠・場面名・ページ数・AUTO・既読SKIP・メニューなど作品画面の UI がすべて見えず、作品画面は inert', h.line === at && h.phase === 'hidden' && !h.scene && !h.dialogue && !h.page && !h.anyVisible && h.inert && !/:v/.test(h.buttons) && h.buttons.length > 0, JSON.stringify({ h: [h.line, h.phase, h.scene, h.dialogue, h.page, h.anyVisible, h.inert], b: h.buttons }));
+    check(size + '：' + name + '：隠しても UI の位置・大きさ、一枚絵、立ち絵の尺度は変わらず、本文は既読にしない', h.rects === before.rects && h.k === before.k && h.ph === before.ph && !h.seen && !h.prose, JSON.stringify({ b: before.rects, h: h.rects, k: [before.k, h.k] }));
+    if (at === 'c04-005') await snap(page, 'reveal-ui-' + viewport.width + 'x' + viewport.height + '-hidden');
+    // Tab：見えないボタンへフォーカスが移らない
+    await page.keyboard.press('Tab'); await page.keyboard.press('Tab');
+    const t = await st();
+    check(size + '：' + name + '：絵だけの間は Tab でも見えないボタンにフォーカスが移らない', !t.focusIn && t.phase === 'hidden', JSON.stringify({ focusIn: t.focusIn, phase: t.phase }));
+    // 元の AUTO ボタンの位置をクリック：AUTO は入らず、同じ行の本文と UI を戻す
+    await page.mouse.click(before.autoRect.x, before.autoRect.y);
+    await page.waitForTimeout(100);
+    const v = await st();
+    check(size + '：' + name + '：元の AUTO ボタンの位置を押すと、AUTO は入らず、同じ行の本文と UI を戻す（次の行へ進まない）', v.line === at && v.phase === 'none' && !v.auto && !v.skip && !v.modal && !v.inert && v.dialogue && v.scene && v.page && !/:h/.test(v.buttons) && v.prose && v.seen && !v.timer, JSON.stringify(v));
+    check(size + '：' + name + '：戻したとき、本文枠・操作の行・一枚絵の位置と大きさが跳ねず、立ち絵の尺度も同じ', v.rects === before.rects && v.cgRect === h.cgRect && v.k === before.k && v.ph === before.ph, JSON.stringify({ b: before.rects, v: v.rects }));
+    if (at === 'c04-005') await snap(page, 'reveal-ui-' + viewport.width + 'x' + viewport.height + '-shown');
+  }
+  // 送りキー：フォーカスしていたボタンを押さず、同じ行を戻す
+  await goTo('c20-003');
+  await page.evaluate(() => KIT.ui.skipBtn.focus());
+  await page.evaluate(() => KIT.next());
+  await waitPhase('hidden');
+  let k = await st();
+  check(size + '：ボタンにフォーカスがあっても、絵だけの間はフォーカスを外す', k.phase === 'hidden' && !k.focusIn, JSON.stringify(k.focusIn));
+  await page.keyboard.press('Enter'); await page.waitForTimeout(80);
+  k = await st();
+  check(size + '：絵だけの間の Enter は、ボタンを押さず（既読SKIP が入らない）、同じ行の本文と UI を戻す', k.line === 'c20-004' && k.phase === 'none' && !k.skip && !k.auto && k.prose && k.page && !k.inert, JSON.stringify(k));
+  await page.keyboard.press('Space'); await page.waitForTimeout(80);
+  check(size + '：戻したあとの送りキーで、次の行（c20-005）へ進む（本文を読み飛ばさない）', (await st()).line === 'c20-005');
+  // 通常の一枚絵（剛 c24-011）・本文と同時に出す一枚絵（就任初日 c11m-001k）は UI を隠さない
+  for (const [prev, at] of [['c24-010', 'c24-011'], ['c11m-001j', 'c11m-001k']]) {
+    await goTo(prev); await advance(page); await settled(page);
+    k = await st();
+    check(size + '：通常の一枚絵の行（' + at + '）では UI が見え、作品画面は inert にならない', k.line === at && k.phase === 'none' && k.cgRect !== '' && k.dialogue && k.page && !/:h/.test(k.buttons) && !k.inert, JSON.stringify(k));
+  }
+  if (full) {
+    // メニューを開いた状態から導入へ：メニューを閉じ、戻したときに開き直さない
+    const compact = await page.evaluate(() => GAME_LAYOUT.compact);
+    if (compact) {
+      await goTo('c35-018');
+      await page.getByRole('button', { name: 'メニュー', exact: true }).click();
+      await page.evaluate(() => KIT.next());
+      await waitPhase('hidden');
+      const m1 = await st();
+      await page.mouse.click(Math.round(viewport.width / 2), Math.round(viewport.height * 0.3)); await page.waitForTimeout(80);
+      const m2 = await st();
+      check(size + '：メニューを開いたまま導入に入ると、メニューは閉じて見えず、戻したあとも開き直さない', !m1.menuOpen && !m1.anyVisible && m2.phase === 'none' && !m2.menuOpen && m2.line === 'c35-019' && m2.prose, JSON.stringify({ m1: [m1.menuOpen, m1.anyVisible], m2: [m2.phase, m2.menuOpen, m2.line] }));
+      // 元のメニューボタンの位置を押しても、メニューは開かず、同じ行を戻す
+      await goTo('c35-018'); await advance(page); await waitPhase('hidden');
+      const box = await page.evaluate(() => { const r = document.querySelector('.game-menu-btn').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+      await page.mouse.click(box.x, box.y); await page.waitForTimeout(80);
+      k = await st();
+      check(size + '：元のメニューボタンの位置を押すと、メニューは開かず、同じ行の本文と UI を戻す', k.line === 'c35-019' && k.phase === 'none' && !k.menuOpen && k.prose, JSON.stringify(k));
+    } else {
+      // PC：元のセーブ・タイトルの位置を押しても、モーダル・タイトルへ移らない
+      for (const label of ['セーブ', 'タイトル']) {
+        await goTo('c35-018'); await advance(page); await waitPhase('hidden');
+        const box = await page.evaluate((label) => { const b = [...document.querySelectorAll('.kit-bar .kit-btn')].find((x) => x.textContent.trim() === label); const r = b.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }, label);
+        await page.mouse.click(box.x, box.y); await page.waitForTimeout(80);
+        k = await st();
+        check(size + '：元の「' + label + '」の位置を押すと、その機能は動かず、同じ行の本文と UI を戻す', k.screen === 'play' && !k.modal && k.line === 'c35-019' && k.phase === 'none' && k.prose, JSON.stringify(k));
+      }
+    }
+    // AUTO：約1秒で戻り、手で先に戻すとタイマーを残さない（タイマーは同時に1本）
+    await goTo('c29h-011');
+    await clickText(page, 'AUTO');
+    await page.waitForFunction(() => KIT.s.lineId === 'c29h-012', null, { timeout: 15000 });
+    await waitPhase('hidden');
+    const a1 = await st();
+    await waitPhase('none');
+    const a2 = await st();
+    check(size + '：AUTO：絵だけの間は UI が見えず、約1秒後に同じ行の本文と UI を戻す', a1.phase === 'hidden' && !a1.anyVisible && a1.timer && a2.line === 'c29h-012' && a2.page && a2.dialogue && !a2.inert, JSON.stringify({ a1: [a1.phase, a1.anyVisible, a1.timer], a2: [a2.line, a2.page] }));
+    await clickText(page, 'AUTO');
+    // 既読SKIP：既読の対象行は導入を省き、UI を隠さない
+    await goTo('c20-003');
+    await page.evaluate(() => { window.__hid = 0; const tick = () => { if (KIT.ui.play.classList.contains('game-reveal-hidden') || KIT.ui.play.inert) window.__hid++; if (KIT.s.skip_on) requestAnimationFrame(tick); }; requestAnimationFrame(tick); });
+    await clickText(page, '既読SKIP');
+    await page.waitForFunction(() => !KIT.s.skip_on, null, { timeout: 30000 }).catch(() => {});
+    if (await page.evaluate(() => KIT.s.skip_on)) await clickText(page, '既読SKIP');
+    await settled(page);
+    k = await st();
+    check(size + '：既読SKIP：既読の対象行では導入を省き、UI を隠さない（止まったあとも隠れたままにならない）', (await page.evaluate(() => window.__hid)) === 0 && k.phase === 'none' && !k.inert && k.page, JSON.stringify(k));
+    // 保存からの再開：絵だけの間に保存 → 再開は本文と UI が見える
+    await goTo('c35-018'); await advance(page); await waitPhase('hidden');
+    await resumeHere(page);
+    k = await st();
+    check(size + '：絵だけの間の保存から再開すると、本文と UI が見える状態から始まる', k.line === 'c35-019' && k.phase === 'none' && !k.inert && k.page && k.dialogue && k.prose, JSON.stringify(k));
+    // タイトル往復（キットの関数で移る）
+    await goTo('c35-018'); await advance(page); await waitPhase('hidden');
+    await page.evaluate(() => KIT.showTitle());
+    await page.waitForFunction(() => KIT.s.screen === 'title');
+    const tt = await st();
+    await clickText(page, 'つづきから'); await page.waitForFunction(() => KIT.s.screen === 'play'); await settled(page);
+    k = await st();
+    check(size + '：絵だけの間にタイトルへ移ると、隠した状態と inert を残さず、つづきからは本文と UI が見える', tt.phase === 'none' && !tt.inert && !tt.timer && k.phase === 'none' && !k.inert && k.page && k.prose, JSON.stringify({ tt: [tt.phase, tt.inert], k: [k.phase, k.inert, k.page] }));
+    // 回転：縦向きの案内が出たら、隠した状態を残さず同じ行の本文と UI を戻す
+    await goTo('c20-003'); await advance(page); await waitPhase('hidden');
+    await page.setViewportSize({ width: viewport.height, height: viewport.width }); await page.waitForTimeout(200);
+    const rot = await st();
+    await page.setViewportSize(viewport); await page.waitForTimeout(250);
+    k = await st();
+    check(size + '：絵だけの間に回転すると、隠した状態を残さず、横向きに戻すと同じ行の本文と UI が見え、配置も元どおり', rot.phase === 'none' && !rot.inert && !rot.timer && k.line === 'c20-004' && k.phase === 'none' && k.prose && k.page && !k.inert && k.k === (await st()).k, JSON.stringify({ rot: [rot.phase, rot.inert], k: [k.line, k.phase, k.prose, k.page] }));
+    // 表示領域の高さの変化（ブラウザのバーの開閉に相当）：UI は隠したまま再表示されず、タップで戻せる
+    await goTo('c35-018'); await advance(page); await waitPhase('hidden');
+    await page.setViewportSize({ width: viewport.width, height: viewport.height + 40 }); await page.waitForTimeout(200);
+    const rs = await st();
+    await page.setViewportSize(viewport); await page.waitForTimeout(200);
+    const rs2 = await st();
+    await page.mouse.click(Math.round(viewport.width / 2), Math.round(viewport.height * 0.3)); await page.waitForTimeout(80);
+    k = await st();
+    check(size + '：絵だけの間に表示領域の高さが変わっても、操作の行やページ数だけが再表示されず、タップで同じ行の本文と UI を戻す', rs.phase === 'hidden' && !rs.anyVisible && rs.inert && rs2.phase === 'hidden' && !rs2.anyVisible && k.line === 'c35-019' && k.phase === 'none' && k.page && !k.inert, JSON.stringify({ rs: [rs.phase, rs.anyVisible], k: [k.line, k.phase] }));
+  }
+  await ctx.close();
+}
+
 async function main() {
   const server = await serve(ROOT, 0, PREFIX);
   const origin = 'http://127.0.0.1:' + server.address().port;
@@ -3910,6 +4065,7 @@ async function main() {
     for (const vp of [SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE, DESKTOP]) await sasakiDaydreamFlow(browser, vp);
     for (const vp of [SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE, DESKTOP]) await revealFlow(browser, vp);
     await revealLoadFailure(browser);
+    for (const vp of [DESKTOP, LANDSCAPE, LOW_VIEWPORTS[0], LOW_VIEWPORTS[3]]) await revealUiFlow(browser, vp, vp !== LOW_VIEWPORTS[3]);
     for (const vp of [SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE]) await doubleTapGuard(browser, vp);
     for (const vp of [SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE, DESKTOP]) await hiyoriOutfitFlow(browser, vp);
     for (const vp of [SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE, DESKTOP]) await uiStateFlow(browser, vp);
