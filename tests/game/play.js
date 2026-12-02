@@ -3806,6 +3806,59 @@ async function oyamaRetortFlow(browser, viewport) {
   await ctx.close();
 }
 
+// 第9便：田原と武藤の立ち絵（docs/portrait-staging.md）。従来の倍率・位置のまま、顔が読め、操作の行・本文枠に顎が隠れず、隣の顔に重ならない
+async function batch09Flow(browser, viewport, full) {
+  const size = viewport.width + '×' + viewport.height;
+  section('第9便：田原と武藤（' + size + '）');
+  const ctx = await browser.newContext({ viewport });
+  const page = await openGame(ctx, { speedZero: true });
+  await clickText(page, 'はじめから');
+  await settled(page);
+  const measure = () => settled(page).then(() => page.waitForFunction(() => [...document.querySelectorAll('.kit-portrait img')].every((i) => i.complete), null, { timeout: 8000 }).catch(() => {})).then(() => page.evaluate(() => {
+    const lim = Math.min(document.querySelector('.kit-bar').getBoundingClientRect().top, document.querySelector('.kit-dialogue').getBoundingClientRect().top);
+    return { line: KIT.s.lineId, lim, imgs: [...document.querySelectorAll('.kit-portrait img')].map((i) => { const r = i.getBoundingClientRect(); return { file: i.getAttribute('src').split('/').pop(), ok: i.complete && i.naturalWidth === 859 && i.naturalHeight === 1280, top: r.top, h: r.height, left: r.left, right: r.right }; }) };
+  }));
+  // 顔の範囲（元画像の上から、髪・帽子の上端〜顎）。田原 21〜250px、武藤 28〜265px（第9便の素材で確認）
+  const FACE = { 'tahara-practice-normal.webp': [21, 250], 'tahara-game-uniform-normal.webp': [21, 250], 'muto-game-uniform-normal.webp': [28, 265] };
+  const bad = []; const rects = {};
+  for (const id of ['c26-001', 'c26a-001', 'c26a-008', 'c26a-009a', 'c32i-001', 'c33e-001', 'c19-019', 'c29d-004']) {
+    await page.evaluate((id) => KIT.goLine(id, { jump: true, instant: true }), id);
+    const m = await measure();
+    for (const im of m.imgs) {
+      if (!im.ok) bad.push(id + ' 読み込み ' + im.file);
+      const f = FACE[im.file]; if (!f) continue;
+      rects[id] = im;
+      const top = im.top + f[0] / 1280 * im.h, chin = im.top + f[1] / 1280 * im.h;
+      if (top < -1) bad.push(id + ' 頭が切れる ' + im.file);
+      if (chin > m.lim + 1) bad.push(id + ' 顎が操作の行・本文枠に隠れる ' + im.file + ' ' + Math.round(chin) + '>' + Math.round(m.lim));
+    }
+  }
+  check(size + '：田原（初対面・捕球・求婚・試合）と武藤（初登場・野原との場面）の立ち絵が読み込まれ、頭が切れず、顎が操作の行と本文枠より上に入る', bad.length === 0, bad.slice(0, 4).join(' / '));
+  const a = rects['c26a-001'], g = rects['c32i-001'];
+  check(size + '：田原の練習着と試合用で、位置と大きさが同じ（衣装の切り替えで体が跳ねない）', a && g && ['top', 'h', 'left', 'right'].every((k) => Math.abs(a[k] - g[k]) < 1), JSON.stringify([a, g]));
+  if (full) {
+    // 進め方と再開：同じ画像と配置
+    const goTo = async (id) => { await page.evaluate(([key, at]) => { const raw = JSON.parse(localStorage.getItem(key)); raw.auto.at = at; localStorage.setItem(key, JSON.stringify(raw)); }, [SAVE_KEY, id]); await resumeHere(page); };
+    const sig = (m) => m.imgs.map((i) => i.file + '@' + Math.round(i.top) + ',' + Math.round(i.left) + ',' + Math.round(i.h)).join('+');
+    await page.evaluate(() => KIT.goLine('c26-001', { jump: true, instant: true }));
+    const base = sig(await measure());
+    await goTo('c26-001'); const r1 = sig(await measure());
+    await goTo('c25-019'); for (let i = 0; i < 60 && (await page.evaluate(() => KIT.s.lineId)) !== 'c26-001'; i++) await advance(page);
+    const r2 = sig(await measure());
+    // c26-001 の手前までを既読にする（c26-001 は未読のまま。既読SKIP と「次の選択肢まで」はそこで止まる）
+    const seenUpTo = () => page.evaluate(() => { const ids = [...KIT.byId.keys()]; KIT.s.seen = new Set(); for (const id of ids.slice(ids.indexOf('csecond-001'), ids.indexOf('c26-001'))) KIT.s.seen.add(id + '#' + KitValidate.hashLine(KIT.byId.get(id).line)); KIT.persist(); });
+    await seenUpTo();
+    await goTo('csecond-001'); await clickText(page, '既読SKIP');
+    await page.waitForFunction(() => !KIT.s.skip_on, null, { timeout: 15000 }).catch(() => {});
+    const r3 = sig(await measure()); const l3 = await page.evaluate(() => KIT.s.lineId);
+    await seenUpTo();
+    await goTo('csecond-001'); await clickText(page, '次の選択肢まで（既読の文章だけを進めます）');
+    const r4 = sig(await measure()); const l4 = await page.evaluate(() => KIT.s.lineId);
+    check(size + '：c26-001 の田原と大山は、保存からの再開・通常の送り・既読SKIP・「次の選択肢まで」で同じ画像と配置になる', [r1, r2, r3, r4].every((r) => r === base) && l3 === 'c26-001' && l4 === 'c26-001', JSON.stringify({ base, r1, r2, r3, r4, l3, l4 }));
+  }
+  await ctx.close();
+}
+
 async function main() {
   const server = await serve(ROOT, 0, PREFIX);
   const origin = 'http://127.0.0.1:' + server.address().port;
@@ -3874,6 +3927,7 @@ async function main() {
     for (const vp of [LOW_VIEWPORTS[0], DESKTOP]) await bareJokeRemovedFlow(browser, vp);
     for (const vp of [DESKTOP, LANDSCAPE, LOW_VIEWPORTS[0], LOW_VIEWPORTS[3]]) await batch08Flow(browser, vp);
     for (const vp of [DESKTOP, LOW_VIEWPORTS[0], LOW_VIEWPORTS[3]]) await oyamaRetortFlow(browser, vp);
+    for (const vp of [DESKTOP, SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE, ...LOW_VIEWPORTS]) await batch09Flow(browser, vp, vp === DESKTOP || vp === LOW_VIEWPORTS[0]);
     for (const vp of [SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE, DESKTOP]) await nextChoiceFlow(browser, vp, vp === SMALL_LANDSCAPE || vp === DESKTOP);
     await nextChoiceRoutes(browser, LANDSCAPE);
     for (const vp of [SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE, DESKTOP]) await batch03InPlay(browser, vp);
