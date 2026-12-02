@@ -883,7 +883,7 @@ window.KIT_GAME = {
         { id: 'c11a-004', speaker: 'hirano', text: "じゃあ、結婚って言ったのは――" },
         { id: 'c11a-005', speaker: 'kawamoto', text: "お前、あそこで本人にその先まで言わせるのか？" },
         { id: 'c11a-006', text: "むしろ俺のほうが気の利かないことを言ったみたいな顔をされた。" },
-        { id: 'c11a-007', text: "近くにいた先輩まで、カゴを持ったまま小さくうなずいた。" },
+        { id: 'c11a-007', speaker: 'oyama', text: "平野、お前モテねえだろ。" },
       ],
       next: 'testimony-end',
     },
