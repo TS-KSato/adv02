@@ -1507,4 +1507,17 @@ check('c11a-007 は大山「平野、お前モテねえだろ。」。直前の�
   && G.scenes['testimony-ask'].lines.at(-1).id === 'c11a-007' && !G.scenes['testimony-ask'].lines.some((l) => /うなずいた/.test(l.text)) && G.scenes['testimony-ask'].next === 'testimony-end');
 
 
+// 第9便：田原と武藤の立ち絵を差し替え（作者判断。docs/portrait-staging.md）。納品ファイルのまま、同名で置く
+{
+  const crypto = require('crypto');
+  const sha = (f) => crypto.createHash('sha256').update(fs.readFileSync(path.join(ROOT, 'assets', 'portraits', f + '.webp'))).digest('hex');
+  check('第9便の3枚（田原の練習着・試合用、武藤の試合用）は納品ファイルのまま（SHA-256 一致）',
+    sha('tahara-practice-normal') === '68a3df3441adf18b13ecf9efc50ff650580bd78733de40cae00786a9db9eaff3'
+    && sha('tahara-game-uniform-normal') === '68ba254a206c445eeace64f4a9b8b15e038811a1ad067a975dbf7844670110bb'
+    && sha('muto-game-uniform-normal') === '5f453b29829ce6c657af17c0a5c23cb0154f422badfb91c78893d055a1e2864a');
+  check('本文は変えない：csecond-012 の大山の呼び方と、c26-001 の肩幅の記述', /あのデブ、使えそうだな/.test(lineById.get('csecond-012').text) && /大山より肩幅があった/.test(lineById.get('c26-001').text));
+  check('田原・武藤の立ち絵に専用の倍率・位置の指定を足していない（従来の規則のまま）', !/tahara|muto/.test(read('game.css')));
+}
+
+
 process.exitCode = summary() ? 1 : 0;
