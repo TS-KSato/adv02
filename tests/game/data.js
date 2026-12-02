@@ -25,7 +25,7 @@ check('固定版の検証に通る', v.ok, v.errors.join(' / '));
 section('作品の識別子・版');
 check('作品IDは novelgame02-koshien', G.id === 'novelgame02-koshien', G.id);
 check('作品名は きみのための甲子園', G.title === 'きみのための甲子園', G.title);
-check('作品データの版は 2026.12-1（平野の自主練のフラグを追加）', G.dataVersion === '2026.12-1', G.dataVersion);
+check('作品データの版は 2026.12-2（バント守備の追加の4行を削除）', G.dataVersion === '2026.12-2', G.dataVersion);
 check('使うキットの版は 0.1.0', G.kit === '0.1.0', G.kit);
 const kitJs = read('kit/releases/0.1.0/kit.js');
 const kitVersion = (kitJs.match(/const KIT_VERSION = '([^']+)'/) || [])[1];
@@ -1434,8 +1434,10 @@ check('一枚絵の区間は通常の立ち絵を重ねない', allIds.filter(id
   const newLines = ['summer-extra-practice', 'summer-practice-fielding', 'summer-practice-batting', 'teirei-scrimmage-fielding', 'teirei-scrimmage-batting', 'teirei-scrimmage-plain'].flatMap((k) => G.scenes[k].lines.map((l) => l.id));
   check('平野の立ち絵は出さない。プレー中（出場の3場面）と自主練の場面は、立ち絵を出さない', newLines.every((id) => shownAt(id) === '-') && !G.cues.some((c) => c.portrait && c.portrait.char === 'hirano' && /^(cx|c26[fgh]|c26e-002-)/.test(c.at)));
   check('既存の見せ場を維持：大山の先発・岡田の声掛け・小宮の中継・試合後の小宮と斎藤の挨拶', ['c26e-001', 'c26e-001-p31', 'c26e-002', 'c26e-003', 'c26e-005', 'c26e-010'].every((id) => lineById.has(id)) && G.scenes['rookies-teirei-after'].lines.slice(2).map((l) => l.id).join(',') === 'c26e-003,c26e-004,c26e-005,c26e-006,c26e-007,c26e-008,c26e-009,c26e-010');
-  check('別枠の笑い（バント守備の練習）：指示どおり1塁でアウトを取った投手の先輩が「まず」を勝手に受け取り、美空は不思議がる。選択肢と分岐は変えない',
-    lineById.get('c06-009a-j2').speaker === 'senpai' && /まず/.test(lineById.get('c06-009a-j2').text) && /なんでにやけてるの/.test(lineById.get('c06-009a-j3').text) && /1塁へ投げ/.test(lineById.get('c06-008').text)
+  // バント守備に足した笑い（c06-009a-j1〜j4）は作者の判断で削除した（版 2026.12-2、docs/baseball-review.md）
+  const cs = G.scenes['coaching-start'].lines.map((l) => l.id);
+  check('バント守備の追加の笑い（c06-009a-j1〜j4）は削除し、c06-009a のあとは c06-009b へ続く。選択肢と分岐は変えない',
+    !cs.some((id) => /^c06-009a-j/.test(id)) && cs[cs.indexOf('c06-009a') + 1] === 'c06-009b' && !read('docs/source-of-coaching-script.md').includes('にやけてる')
     && JSON.stringify(G.scenes['coaching-start'].choices.map((c) => c.to)) === '["coaching-ask","coaching-notes"]');
   const xpDoc = read('docs/summer-extra-practice-script.md').split(/^## .+$/m).slice(1).map((sec) => sec.trim().split(/\n\n+/).filter((p) => !p.startsWith('**')));
   const xpAct = ['summer-extra-practice', 'summer-practice-fielding', 'summer-practice-batting'].map((k) => G.scenes[k].lines.map((l) => (l.speaker ? G.speakers[l.speaker] + '｜' : '') + l.text));
@@ -1453,6 +1455,25 @@ check('一枚絵の区間は通常の立ち絵を重ねない', allIds.filter(id
     && mig.record.slots[0].at === 'csummer-018' && mig.record.slots[1].at === 'c31a-003' && mig.record.slots.slice(0, 2).every((p) => JSON.stringify(p.flags) === JSON.stringify(want))
     && mig.record.seen.length === 2 && mig.record.gallery['c04-misora-arrival'] === true, JSON.stringify(mig.record && mig.record.auto));
   check('それより前の各版（2026.10-1〜2026.11-4）からの移行も、自主練は未選択になる', ['2026.10-1', '2026.11-1', '2026.11-2', '2026.11-3', '2026.11-4'].every((v) => { const f = G.migrations[v].flags({ ryuseiPrep: true, ryuseiRecovery: false, konanPrep: false, konanRecovery: false, aotakePrep: false, aotakeRecovery: false, teireiPrep: false, teireiRecovery: false }, {}); return f.hiranoFieldWork === false && f.hiranoBatWork === false; }));
+}
+
+
+// 野球の表現の考査（docs/baseball-review.md）。自然さは通読と根拠で確かめる。ここでは、直した状況の整合（表裏・打順・保存の移し先）を確かめる
+{
+  // 版 2026.12-1 の保存：削除した行の位置は c06-009b へ。フラグ（自主練の選択を含む）・手動保存・既読・CG 解放は保つ
+  const prev = { ...G, dataVersion: '2026.12-1' };
+  const f = { ryuseiPrep: true, ryuseiRecovery: false, konanPrep: false, konanRecovery: true, aotakePrep: false, aotakeRecovery: false, teireiPrep: false, teireiRecovery: false, hiranoFieldWork: false, hiranoBatWork: true };
+  const rec = { v: 1, game: G.id, dataVersion: '2026.12-1', flagSchema: saves.flagSchema(prev), auto: { at: 'c06-009a-j3', flags: f, dataVersion: '2026.12-1' },
+    slots: [{ at: 'c06-009a-j1', flags: f, dataVersion: '2026.12-1' }, { at: 'c29a-001-p14', flags: f, dataVersion: '2026.12-1' }, null],
+    seen: ['c06-009a#' + V.hashLine(lineById.get('c06-009a')), 'c06-009a-j2#00000000'], gallery: { 'c04-misora-arrival': true } };
+  const m = saves.assess(G, rec, JSON.stringify(rec));
+  check('版 2026.12-1 の保存は移行され、削除した行（c06-009a-j1〜j4）の位置は c06-009b から再開する。フラグ・自主練の選択・手動保存・既読・CG 解放は保つ',
+    m.mode === 'migrated' && m.record.auto.at === 'c06-009b' && m.record.slots[0].at === 'c06-009b' && m.record.slots[1].at === 'c29a-001-p14'
+    && JSON.stringify(m.record.auto.flags) === JSON.stringify(f) && m.record.seen.length === 1 && m.record.gallery['c04-misora-arrival'] === true, JSON.stringify(m.record && m.record.auto));
+  // 表裏：鳳翔が後攻の試合で、7回表が終わって次が鳳翔の攻撃
+  check('龍成戦（2年目）：7回表が終わって鳳翔の攻撃の前（大山がヘルメット、田原が次の攻撃を待つ）。立て直しの根拠は「前の回」', /^7回表が終わっても/.test(lineById.get('c29d-008').text) && /ヘルメット/.test(lineById.get('c29d-008-p3').text) && /次の攻撃/.test(lineById.get('c29e-001').text) && /^前の回、走者がいたときも/.test(lineById.get('c29f-002-p1').text));
+  check('青岳戦：7回表が終わって2対2、そのあと鳳翔の7回裏', /^7回表が終わって2対2/.test(lineById.get('c32e-004').text) && /鳳翔の7回裏が始まった/.test(lineById.get('c32h-001').text));
+  check('武藤を語る先輩（c29a-001-p15）：詰まっても飛ばされた経験を、外野への警戒と「捕るまで打ち取ったと思わない」につなげる', /詰まっても持ってく/.test(lineById.get('c29a-001-p15').text) && /頭越されんな/.test(lineById.get('c29a-001-p15').text) && !/ちゃんと捕る/.test(lineById.get('c29a-001-p15').text) && /挙げた手のずっと上を越えてった/.test(lineById.get('c29a-001-p11').text));
 }
 
 
