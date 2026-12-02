@@ -3764,6 +3764,48 @@ async function batch08Flow(browser, viewport) {
   await ctx2.close();
 }
 
+// 河本の証言・平野が聞き返す分岐の末尾（c11a-007）：大山「平野、お前モテねえだろ。」の話者と本文が、どの進め方でも正しく出る
+async function oyamaRetortFlow(browser, viewport) {
+  const size = viewport.width + '×' + viewport.height;
+  section('平野が聞き返す分岐の末尾（' + size + '）');
+  const ctx = await browser.newContext({ viewport });
+  const page = await openGame(ctx, { speedZero: true });
+  await clickText(page, 'はじめから');
+  await settled(page);
+  const goTo = async (id) => {
+    await page.evaluate(([key, at]) => { const raw = JSON.parse(localStorage.getItem(key)); raw.auto.at = at; localStorage.setItem(key, JSON.stringify(raw)); }, [SAVE_KEY, id]);
+    await resumeHere(page);
+  };
+  const view = () => settled(page).then(() => page.evaluate(() => {
+    const sp = document.querySelector('.kit-speaker'), pr = document.querySelector('.kit-prose'), d = document.querySelector('.kit-dialogue');
+    const r = (e) => e.getBoundingClientRect();
+    return { line: KIT.s.lineId, speaker: sp.hidden ? '' : sp.textContent, prose: pr.textContent, fits: r(sp).right <= r(d).right && r(pr).bottom <= r(d).bottom && d.scrollHeight <= d.clientHeight + 1 && r(d).bottom <= innerHeight };
+  }));
+  const ok = (v) => v.line === 'c11a-007' && v.speaker === '大山' && v.prose === '平野、お前モテねえだろ。' && v.fits;
+  const bad = [];
+  await goTo('c11a-006'); await advance(page);
+  let v = await view(); if (!ok(v)) bad.push('送り ' + JSON.stringify(v));
+  await advance(page); v = await view(); if (v.line !== 'c11e-001') bad.push('合流 ' + v.line);
+  await goTo('c11a-007'); v = await view(); if (!ok(v)) bad.push('再開 ' + JSON.stringify(v));
+  await goTo('c11a-006');
+  await clickText(page, 'AUTO');
+  await page.waitForFunction(() => KIT.s.lineId === 'c11a-007', null, { timeout: 15000 }).catch(() => {});
+  await clickText(page, 'AUTO');
+  v = await view(); if (!ok(v)) bad.push('AUTO ' + JSON.stringify(v));
+  // 既読SKIP・「次の選択肢まで」：c11a-001〜006 を既読にして、未読の c11a-007 で止まる
+  await page.evaluate(() => { const ids = [...KIT.byId.keys()]; KIT.s.seen = new Set(); for (const id of ids.slice(ids.indexOf('c11a-001'), ids.indexOf('c11a-006') + 1)) KIT.s.seen.add(id + '#' + KitValidate.hashLine(KIT.byId.get(id).line)); KIT.persist(); });
+  await goTo('c11a-002');
+  await clickText(page, '既読SKIP');
+  await page.waitForFunction(() => !KIT.s.skip_on, null, { timeout: 15000 }).catch(() => {});
+  v = await view(); if (!ok(v)) bad.push('既読SKIP ' + JSON.stringify(v));
+  await page.evaluate(() => { KIT.s.seen = new Set([...KIT.s.seen].filter((k) => !k.startsWith('c11a-007#'))); KIT.persist(); });
+  await goTo('c11a-002');
+  await clickText(page, '次の選択肢まで（既読の文章だけを進めます）');
+  v = await view(); if (!ok(v)) bad.push('次の選択肢まで ' + JSON.stringify(v));
+  check(size + '：c11a-007 は話者「大山」・本文「平野、お前モテねえだろ。」で、通常の送り・保存からの再開・AUTO・既読SKIP・「次の選択肢まで」のどれでも欠けずに出て、合流（c11e-001）へ進む', bad.length === 0, bad.join(' / '));
+  await ctx.close();
+}
+
 async function main() {
   const server = await serve(ROOT, 0, PREFIX);
   const origin = 'http://127.0.0.1:' + server.address().port;
@@ -3831,6 +3873,7 @@ async function main() {
     for (const [i, vp] of LOW_VIEWPORTS.entries()) await lowViewportFlow(browser, vp, i < 2);
     for (const vp of [LOW_VIEWPORTS[0], DESKTOP]) await bareJokeRemovedFlow(browser, vp);
     for (const vp of [DESKTOP, LANDSCAPE, LOW_VIEWPORTS[0], LOW_VIEWPORTS[3]]) await batch08Flow(browser, vp);
+    for (const vp of [DESKTOP, LOW_VIEWPORTS[0], LOW_VIEWPORTS[3]]) await oyamaRetortFlow(browser, vp);
     for (const vp of [SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE, DESKTOP]) await nextChoiceFlow(browser, vp, vp === SMALL_LANDSCAPE || vp === DESKTOP);
     await nextChoiceRoutes(browser, LANDSCAPE);
     for (const vp of [SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE, DESKTOP]) await batch03InPlay(browser, vp);

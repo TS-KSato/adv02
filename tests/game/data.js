@@ -1500,4 +1500,11 @@ check('c12-009 は「……それだけ？」、c12-018 は「……あの人、
 }
 
 
+// 河本の証言・平野が聞き返す分岐の末尾（c11a-007）：先輩の同調を、大山の一言に置き換えた（行IDは維持）
+check('c11a-007 は大山「平野、お前モテねえだろ。」。直前の河本の台詞と平野の地の文は維持し、先輩のうなずきは残さない',
+  lineById.get('c11a-007').speaker === 'oyama' && lineById.get('c11a-007').text === '平野、お前モテねえだろ。'
+  && lineById.get('c11a-005').speaker === 'kawamoto' && lineById.get('c11a-006').text === 'むしろ俺のほうが気の利かないことを言ったみたいな顔をされた。'
+  && G.scenes['testimony-ask'].lines.at(-1).id === 'c11a-007' && !G.scenes['testimony-ask'].lines.some((l) => /うなずいた/.test(l.text)) && G.scenes['testimony-ask'].next === 'testimony-end');
+
+
 process.exitCode = summary() ? 1 : 0;
