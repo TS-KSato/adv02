@@ -3656,6 +3656,34 @@ async function lowViewportFlow(browser, viewport, full) {
   await ctx.close();
 }
 
+// 野球の表現の考査（docs/baseball-review.md）：削除したバント守備の4行（c06-009a-j1〜j4）で保存した旧い保存（版 2026.12-1）から再開する
+async function bareJokeRemovedFlow(browser, viewport) {
+  const size = viewport.width + '×' + viewport.height;
+  section('削除した行からの再開（' + size + '）');
+  const ctx = await browser.newContext({ viewport });
+  const page = await openGame(ctx, { speedZero: true });
+  await clickText(page, 'はじめから');
+  await settled(page);
+  const f = { ryuseiPrep: false, ryuseiRecovery: false, konanPrep: false, konanRecovery: false, aotakePrep: false, aotakeRecovery: false, teireiPrep: false, teireiRecovery: false, hiranoFieldWork: true, hiranoBatWork: false };
+  await page.evaluate(([key, f]) => {
+    const raw = JSON.parse(localStorage.getItem(key));
+    const seen = ['c06-009a'].map((id) => id + '#' + KitValidate.hashLine(KIT.byId.get(id).line));
+    localStorage.setItem(key, JSON.stringify({ ...raw, dataVersion: '2026.12-1', auto: { at: 'c06-009a-j3', flags: f, dataVersion: '2026.12-1' }, slots: [{ at: 'c06-009a-j1', flags: f, dataVersion: '2026.12-1' }, null, null], seen, gallery: { 'c04-misora-arrival': true } }));
+  }, [SAVE_KEY, f]);
+  await page.reload();
+  await page.waitForFunction(() => window.KIT && window.KIT.s);
+  const mode = await page.evaluate(() => KIT.s.saveMode);
+  await clickText(page, 'つづきから');
+  await page.waitForFunction(() => KIT.s.screen === 'play');
+  const s = await show(page);
+  const kept = await page.evaluate(() => ({ flags: KIT.s.flags, slot: KIT.s.slots[0] && KIT.s.slots[0].at, cg: !!KIT.s.gallery['c04-misora-arrival'], seen: KIT.s.seen.has('c06-009a#' + KitValidate.hashLine(KIT.byId.get('c06-009a').line)) }));
+  check(size + '：削除した行（c06-009a-j3）の旧い保存は移行され、続きの c06-009b から再開する。フラグ（自主練の選択）・手動保存・既読・CG 解放は保つ', mode === 'migrated' && s.lineId === 'c06-009b' && kept.flags.hiranoFieldWork === true && kept.slot === 'c06-009b' && kept.cg && kept.seen, JSON.stringify({ mode, line: s.lineId, kept }));
+  await page.evaluate(() => KIT.goLine('c06-009a', { jump: true, instant: true }));
+  await advance(page);
+  check(size + '：c06-009a の次は c06-009b（削除した4行は出ない）', (await show(page)).lineId === 'c06-009b');
+  await ctx.close();
+}
+
 async function main() {
   const server = await serve(ROOT, 0, PREFIX);
   const origin = 'http://127.0.0.1:' + server.address().port;
@@ -3721,6 +3749,7 @@ async function main() {
     for (const vp of [SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE, DESKTOP]) await renameSaitoFlow(browser, vp);
     for (const vp of [SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE, DESKTOP]) await hiranoPlayerFlow(browser, vp, vp === SMALL_LANDSCAPE || vp === DESKTOP);
     for (const [i, vp] of LOW_VIEWPORTS.entries()) await lowViewportFlow(browser, vp, i < 2);
+    for (const vp of [LOW_VIEWPORTS[0], DESKTOP]) await bareJokeRemovedFlow(browser, vp);
     for (const vp of [SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE, DESKTOP]) await nextChoiceFlow(browser, vp, vp === SMALL_LANDSCAPE || vp === DESKTOP);
     await nextChoiceRoutes(browser, LANDSCAPE);
     for (const vp of [SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE, DESKTOP]) await batch03InPlay(browser, vp);

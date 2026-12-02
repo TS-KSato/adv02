@@ -69,6 +69,7 @@ npm run test:game        # 新作：作品データ・取り込みの記録・�
 - [5-13「斎藤との接触」](docs/shinjo-first-meeting-script.md)
 - [幕間「夏の名簿」](docs/summer-roster-script.md)
 - [幕間「夏の自主練」（1年目、守備か打撃を選ぶ）](docs/summer-extra-practice-script.md)
+- [野球の台詞・用語・行動の考査（2026年12月）](docs/baseball-review.md)
 - [5-14「地方予選」](docs/regional-quarterfinal-script.md)
 - [5-15「佐々木の指名」](docs/sasaki-called-script.md)
 - [5-16「一度だけの本塁打」](docs/sasaki-home-run-script.md)
