@@ -989,8 +989,10 @@ check('試合中の中田は試合用ユニフォーム（北陵戦・龍成戦�
 check('名簿に佐々木の名前を見つける行（csummer-016〜019）では、佐々木本人を出さない', ['csummer-016', 'csummer-017', 'csummer-018', 'csummer-019'].every((id) => shownAt(id) === '-'));
 check('回想の廊下（c15-008〜c15-013）は美空だけで、現在の佐々木を残さない', ['c15-008', 'c15-013'].every((id) => shownAt(id) === 'misora/game-uniform-normal'));
 check('北陵ベンチ・龍成ベンチへの転換で、鳳翔の人物を残さない（北陵監督は立ち絵なし）', ['c15-017', 'c15-023', 'c16-017', 'c16-018'].every((id) => shownAt(id) === '-') && ['c19-013', 'c20-005g', 'c29h-006'].every((id) => shownAt(id) === 'nohara/game-uniform-normal'));
-check('佐々木の陶酔の差分は c16-004a の1行だけで右に出し、c16-002（心の声）・c16-004（一枚絵）・c16-005 以降には出さない。ほかの人物は出さない',
-  JSON.stringify(allIds.filter((id) => shownAt(id).includes('sasaki/game-uniform-daydream'))) === JSON.stringify(['c16-004a']) && shownAt('c16-004a') === 'sasaki/game-uniform-daydream' &&
+check('佐々木の陶酔の差分は c16-004a・c16-015（右）と翌朝の cnews-013a〜cnews-013b（左、右は大山）だけに出し、c16-002（心の声）・c16-004（一枚絵）・c16-005〜c16-014・c16-016 以降・cnews-014 以降には出さない',
+  JSON.stringify(allIds.filter((id) => shownAt(id).includes('sasaki/game-uniform-daydream'))) === JSON.stringify(['c16-004a', 'c16-015', 'cnews-013a', 'cnews-013b']) && shownAt('c16-004a') === 'sasaki/game-uniform-daydream' &&
+  shownAt('c16-015') === 'sasaki/game-uniform-daydream' && ['cnews-013a', 'cnews-013b'].every((id) => shownAt(id) === 'sasaki/game-uniform-daydream,oyama/practice-normal') &&
+  ['c16-014', 'c16-016', 'c16-017', 'c16-020', 'c16-022', 'cnews-013', 'cnews-014', 'cnews-016', 'c17-001', 'c17-002'].every((id) => !shownAt(id).includes('sasaki')) &&
   V.stateAt(G, 'c16-004a').portraits.right?.expr === 'game-uniform-daydream' && ['c16-002', 'c16-004', 'c16-005', 'c16-006'].every((id) => shownAt(id) === '-'));
 check('陶酔の差分は通常の佐々木と同じ寸法・同じ描画範囲で、game.css に専用の大きさ・位置の指定がない（急に拡大しない）', !/sasaki-game-uniform-daydream/.test(read('game.css')));
 check('新聞の一枚絵の区間は立ち絵を重ねず、大山は cnews-014 で部室を出たあと残らない', ['cnews-010', 'cnews-011c'].every((id) => shownAt(id) === '-') && shownAt('cnews-014') === 'oyama/practice-normal' && shownAt('cnews-015') === '-');
@@ -1046,7 +1048,7 @@ const portraitSpans = [
   ['c14-001', '-'], ['c14-002-p1', 'hiyori/school-summer-trackpants-cap-normal,nakata/game-uniform-normal'], ['c14-002-p11', '-'], ['c14-005', 'nakata/game-uniform-normal'], ['c14-010', 'hiyori/school-summer-trackpants-cap-normal,nakata/game-uniform-normal'],
   ['c14-011-p1', '-'], ['c14-011-p6', 'misora/game-uniform-normal'], ['c14-011-p10', '-'],
   ['c15-002', 'misora/game-uniform-normal'], ['c15-005', 'misora/game-uniform-normal,sasaki/game-uniform-normal'], ['c15-007', '-'], ['c15-014', 'sasaki/game-uniform-normal'], ['c15-016a', 'sasaki/game-uniform-normal'],
-  ['c15-025', 'misora/game-uniform-normal'], ['c15-029', 'misora/game-uniform-normal,sasaki/game-uniform-normal'], ['c16-001', '-'], ['c16-015', 'sasaki/game-uniform-normal'], ['c16-016', 'sasaki/game-uniform-normal'],
+  ['c15-025', 'misora/game-uniform-normal'], ['c15-029', 'misora/game-uniform-normal,sasaki/game-uniform-normal'], ['c16-001', '-'], ['c16-015', 'sasaki/game-uniform-daydream'], ['c16-016', '-'],
   ['c16-023', 'misora/game-uniform-normal'], ['cnews-001', '-'], ['cnews-005', 'oyama/practice-normal'], ['cnews-012', 'oyama/practice-normal'],
   ['c17-002', 'misora/game-uniform-normal'], ['c17-005', '-'], ['c17-024', 'misora/loungewear-summer-normal'], ['c18-pre-c', 'nakata/practice-normal,oyama/practice-normal'], ['c18-pre-f', '-'], ['c18-001-p4', 'nakata/game-uniform-normal'],
   ['c18-001-p7', 'oyama/game-uniform-normal'], ['c18-012', '-'], ['c18-017', 'hiyori/school-summer-trackpants-normal'], ['c18-027', 'hiyori/school-summer-trackpants-normal,oyama/school-summer-injured'],
@@ -1517,6 +1519,24 @@ check('c11a-007 は大山「平野、お前モテねえだろ。」。直前の�
     && sha('muto-game-uniform-normal') === '5f453b29829ce6c657af17c0a5c23cb0154f422badfb91c78893d055a1e2864a');
   check('本文は変えない：csecond-012 の大山の呼び方と、c26-001 の肩幅の記述', /あのデブ、使えそうだな/.test(lineById.get('csecond-012').text) && /大山より肩幅があった/.test(lineById.get('c26-001').text));
   check('田原・武藤の立ち絵に専用の倍率・位置の指定を足していない（従来の規則のまま）', !/tahara|muto/.test(read('game.css')));
+}
+
+// 佐々木の本塁打から翌朝・北陵戦の回想まで（2026年12月の作者指示。docs/newspaper-and-scorebook-script.md ほか）
+{
+  const order = Object.values(G.scenes).flatMap((sc) => sc.lines.map((l) => l.id));
+  const t = (id) => lineById.get(id).text;
+  check('c16-004（花嫁の一枚絵）は「花嫁姿の美空が、佐々木に微笑んでいた。／……佐々木には、そう見えていた。」に変え、一枚絵の表示・解除（c16-004〜c16-004a）と前後の心の声は維持',
+    t('c16-004') === '花嫁姿の美空が、佐々木に微笑んでいた。\n……佐々木には、そう見えていた。' && V.stateAt(G, 'c16-004').cg === 'c16-sasaki-daydream-bride' && !V.stateAt(G, 'c16-004a').cg
+    && /この打席のためだったんだね/.test(t('c16-002')) && /俺の嫁に/.test(t('c16-004a')));
+  check('翌朝の二言（cnews-013a 佐々木・cnews-013b 大山）は、大山の退出（cnews-014）の直前に置き、映像の声とスコアブック（cnews-014〜cnews-015）へつなぐ',
+    lineById.get('cnews-013a').speaker === 'sasaki' && t('cnews-013a') === 'ふふ……大山。俺の勝ちだ……。' && lineById.get('cnews-013b').speaker === 'oyama' && t('cnews-013b') === 'うるせえ！　なんだ、その顔！'
+    && order.indexOf('cnews-013a') === order.indexOf('cnews-013') + 1 && order.indexOf('cnews-013b') === order.indexOf('cnews-013a') + 1 && order.indexOf('cnews-014') === order.indexOf('cnews-013b') + 1
+    && /^大山は新聞の切れ端に目もくれず、部室を出た。\n廊下の向こうで、再生を少し戻してくれという声が聞こえた。$/.test(t('cnews-014')) && /大山のマスから佐々木先輩のマスまで/.test(t('cnews-015'))
+    && !/誰だてめえ/.test(t('cnews-013b')));
+  check('翌朝の末尾（cnews-016）と回想の入り（c17-001）を、スコアブックを見返す流れにつなぐ。回想の本文（c17-002〜）は維持',
+    t('cnews-016') === '新聞の切れ端を重ねて机の端に寄せ、\nもう一度、昨日のスコアに目を落とした。' && t('c17-001') === '昨日のスコアを見返しているうちに、\n監督の妙な笑顔を思い出した。'
+    && /^まだ負けていた。/.test(t('c17-002')) && G.scenes['newspaper-and-scorebook'].next === 'what-her-face-means');
+  check('c16-015（生還して監督を探す）の本文は変えない', t('c16-015') === 'ホームを踏むと、ベンチの部員が一斉に先輩の名前を叫んだ。\n佐々木先輩は何人もの腕の間から、監督の顔を探していた。');
 }
 
 

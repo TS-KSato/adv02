@@ -2147,9 +2147,9 @@ async function sasakiDaydreamFlow(browser, viewport) {
       const l = (await layoutNow(page)).find((x) => x.file === 'sasaki-game-uniform-daydream.webp');
       check('c16-004a で一枚絵を終え、球場（regional-stadium-field）の通常画面に陶酔の差分だけを出す', got === 'regional-stadium-field.webp||sasaki-game-uniform-daydream.webp', got);
       check('陶酔の差分の顔（元画像の上から約250pxまで）が本文枠の上にある', l && l.top + 250 / 1280 * l.height <= l.dialogueTop && l.top + 40 / 1280 * l.height >= 0, JSON.stringify(l));
-      await goTo('c16-015'); await settled(page); await waitPortraitLoaded(page);
+      await goTo('c15-028'); await settled(page); await waitPortraitLoaded(page);
       const n = (await layoutNow(page)).find((x) => x.file === 'sasaki-game-uniform-normal.webp');
-      check('陶酔の差分は、通常の佐々木（c16-015、同じ右の枠）と同じ位置・大きさ（急に拡大しない）', l && n && ['left', 'top', 'width', 'height'].every((k) => Math.abs(l[k] - n[k]) < 1), JSON.stringify({ d: l && [l.left, l.top, l.width, l.height], n: n && [n.left, n.top, n.width, n.height] }));
+      check('陶酔の差分は、通常の佐々木（c15-028、同じ右の枠）と同じ位置・大きさ（急に拡大しない）', l && n && ['left', 'top', 'width', 'height'].every((k) => Math.abs(l[k] - n[k]) < 1), JSON.stringify({ d: l && [l.left, l.top, l.width, l.height], n: n && [n.left, n.top, n.width, n.height] }));
       await goTo('c16-004a');
     }
     if (id === 'c16-005') check('c16-005 で陶酔の差分を消し、プレーを追う通常画面へ戻る（一枚絵も残らない）', got === 'regional-stadium-field.webp||', got);
@@ -2184,7 +2184,7 @@ async function sasakiDaydreamFlow(browser, viewport) {
   const sk = await page.evaluate(() => window.__sk);
   const end = (await show(page)).lineId;
   const order = await page.evaluate(() => Object.values(KIT_GAME.scenes).flatMap((s) => s.lines.map((l) => l.id)));
-  const leak = sk.filter((k) => { const [id, cg, ports] = k.split('|'); return (cg.includes('c16-sasaki') && id !== 'c16-004') || (ports.includes('daydream') && id !== 'c16-004a'); });
+  const leak = sk.filter((k) => { const [id, cg, ports] = k.split('|'); return (cg.includes('c16-sasaki') && id !== 'c16-004') || (ports.includes('daydream') && !['c16-004a', 'c16-015', 'cnews-013a', 'cnews-013b'].includes(id)); });
   check('既読SKIP で c16-007 より先まで送り抜けても、一枚絵・陶酔の差分が後の行に残らない', order.indexOf(end) >= order.indexOf('c16-007') && leak.length === 0 && !(await shownState()).includes('daydream') && !(await shownState()).includes('c16-sasaki'), end + ' ' + leak.slice(0, 3).join(' / '));
   // CG 鑑賞：佐々木の花嫁は場面名「北陵戦・終盤」として解放され（docs/scene-titles.md）、陶酔の差分は登録しない
   await clickText(page, 'タイトル');
@@ -4014,6 +4014,95 @@ async function revealUiFlow(browser, viewport, full) {
   await ctx.close();
 }
 
+// 佐々木の本塁打から翌朝・北陵戦の回想まで（docs/newspaper-and-scorebook-script.md、docs/portrait-staging.md）
+async function sasakiMorningFlow(browser, viewport, full) {
+  const size = viewport.width + '×' + viewport.height;
+  section('本塁打後と翌朝の佐々木（' + size + '）');
+  const ctx = await browser.newContext({ viewport });
+  const page = await openGame(ctx, { speedZero: true });
+  await clickText(page, 'はじめから');
+  await settled(page);
+  const goTo = async (id) => {
+    await page.evaluate(([key, at]) => { const raw = JSON.parse(localStorage.getItem(key)); raw.auto.at = at; localStorage.setItem(key, JSON.stringify(raw)); }, [SAVE_KEY, id]);
+    await resumeHere(page);
+  };
+  // 表示：立ち絵（ファイル・枠）、顔（元画像の上から 30〜260px）が画面内で本文枠・操作の行より上にあるか、左右の顔が重ならないか、本文が枠に収まるか
+  const st = () => settled(page).then(() => page.waitForFunction(() => [...document.querySelectorAll('.kit-portrait img')].every((i) => i.complete), null, { timeout: 8000 }).catch(() => {})).then(() => page.evaluate(() => {
+    const lim = Math.min(document.querySelector('.kit-bar').getBoundingClientRect().top, KIT.ui.dialogue.getBoundingClientRect().top);
+    const imgs = [...document.querySelectorAll('.kit-portrait img')].map((i) => { const r = i.getBoundingClientRect(); return { file: i.getAttribute('src').split('/').pop().replace('.webp', ''), slot: i.closest('.kit-portrait-left') ? 'L' : 'R', top: r.top + 30 / 1280 * r.height, chin: r.top + 260 / 1280 * r.height, left: r.left + 0.2 * r.width, right: r.right - 0.2 * r.width, faceL: r.left + 0.3 * r.width, faceR: r.right - 0.3 * r.width, vw: innerWidth }; });
+    const pr = KIT.ui.prose, d = KIT.ui.dialogue.getBoundingClientRect(), p = pr.getBoundingClientRect();
+    return { line: KIT.s.lineId, ports: imgs.map((i) => i.slot + ':' + i.file).sort().join('+'), faceOk: imgs.every((i) => i.top >= -1 && i.chin <= lim + 1 && i.left >= -1 && i.right <= i.vw + 1),
+      apart: imgs.length < 2 || imgs[0].faceR <= imgs[1].faceL || imgs[1].faceR <= imgs[0].faceL, // 顔の幅（中央の4割）で判定。肩・腕の端の重なりは従来の2人の場面と同じく許容 cg: KIT.ui.cg.hidden ? '' : KIT.ui.cg.getAttribute('src').split('/').pop(),
+      fb: KIT.host.classList.contains('game-flashback'), scene: KIT.ui.scene.textContent, textFits: p.bottom <= d.bottom + 1 && pr.scrollWidth <= pr.clientWidth + 1 && p.top >= d.top - 1 };
+  }));
+  const D = 'R:sasaki-game-uniform-daydream', M = 'L:sasaki-game-uniform-daydream+R:oyama-practice-normal';
+  const WANT = { 'c16-014': '', 'c16-015': D, 'c16-016': '', 'c16-017': '', 'cnews-013': 'R:oyama-practice-normal', 'cnews-013a': M, 'cnews-013b': M, 'cnews-014': 'R:oyama-practice-normal', 'cnews-015': '', 'cnews-016': '', 'c17-001': '', 'c17-002': 'R:misora-game-uniform-normal' };
+  // 通常送り：c16-014〜c16-017、cnews-013〜c17-002
+  const bad = [];
+  for (const [from, to] of [['c16-014', 'c16-017'], ['cnews-013', 'c17-002']]) {
+    await goTo(from);
+    for (let i = 0; i < 12; i++) {
+      const s = await st();
+      if (WANT[s.line] !== undefined && s.ports !== WANT[s.line]) bad.push(s.line + ' ' + s.ports);
+      if (!s.faceOk || !s.apart || !s.textFits) bad.push(s.line + ' 見切れ・重なり ' + JSON.stringify(s));
+      if (s.line === 'c16-015' || s.line === 'cnews-013a') await snap(page, 'sasaki-' + viewport.width + 'x' + viewport.height + '-' + s.line);
+      if (s.line === to) break;
+      await advance(page);
+    }
+  }
+  check(size + '：通常送りで、陶酔の佐々木は c16-015（右）と cnews-013a〜cnews-013b（左、右は大山）だけに出て、c16-016・cnews-014 で消える。顔と本文は見切れず、左右の顔は重ならない', bad.length === 0, bad.slice(0, 3).join(' / '));
+  // 回想への入り：c17-001 は通常、c17-002 から回想（色調）、神条家（c17-007）で現在へ戻る
+  await goTo('c17-001'); const r1 = await st();
+  await advance(page); const r2 = await st();
+  await goTo('c17-007'); const r3 = await st();
+  check(size + '：翌朝のスコアブック（cnews-016 → c17-001）から北陵戦の回想（c17-002）へ入り、神条家（c17-007）で現在へ戻る。回想の色調と場面案内は従来どおり', !r1.fb && r2.line === 'c17-002' && r2.fb && /回想/.test(r2.scene) && !r3.fb && /神条家/.test(r3.scene) && !r1.ports.includes('sasaki'), JSON.stringify([r1, r2, r3].map((r) => [r.line, r.fb, r.scene, r.ports])));
+  if (full) {
+    // 保存からの再開
+    const rb = [];
+    for (const id of ['c16-015', 'c16-016', 'cnews-013a', 'cnews-013b', 'cnews-014', 'c17-001']) { await goTo(id); const s = await st(); if (s.line !== id || s.ports !== WANT[id]) rb.push(id + ' ' + s.ports); }
+    check(size + '：c16-015・c16-016・cnews-013a・cnews-013b・cnews-014・c17-001 の保存から再開すると、同じ立ち絵（差分の有無）になる', rb.length === 0, rb.join(' / '));
+    // AUTO・既読SKIP・次の選択肢まで：表示した行ごとの立ち絵を記録し、差分が範囲外に出ない
+    const record = () => page.evaluate(() => { window.__rec = []; window.__recOn = true; const tick = () => { if (KIT.s.screen === 'play' && !KIT_STAGE.pending) { const k = KIT.s.lineId + '|' + [...document.querySelectorAll('.kit-portrait img')].map((p) => p.getAttribute('src').split('/').pop()).join('+'); if (window.__rec.at(-1) !== k) window.__rec.push(k); } if (window.__recOn) requestAnimationFrame(tick); }; requestAnimationFrame(tick); });
+    const leaks = async () => (await page.evaluate(() => { window.__recOn = false; return window.__rec; })).filter((k) => { const [id, p] = k.split('|'); return p.includes('daydream') && !['c16-004a', 'c16-015', 'cnews-013a', 'cnews-013b'].includes(id); });
+    const ALLOWED = ['c16-004a', 'c16-015', 'cnews-013a', 'cnews-013b'];
+    const markSeen = (a, b) => page.evaluate(([a, b]) => { const ids = [...KIT.byId.keys()]; for (const id of ids.slice(ids.indexOf(a), ids.indexOf(b))) KIT.s.seen.add(id + '#' + KitValidate.hashLine(KIT.byId.get(id).line)); KIT.persist(); }, [a, b]);
+    await goTo('cnews-012'); await page.evaluate(() => { KIT.s.speed = 30; });
+    await record(); await clickText(page, 'AUTO');
+    await page.waitForFunction(() => KIT.s.lineId === 'c17-001', null, { timeout: 60000 }).catch(() => {});
+    await clickText(page, 'AUTO'); await page.evaluate(() => { KIT.s.speed = 0; });
+    const la = await leaks(); const sa = await st();
+    check(size + '：AUTO で cnews-012 から c17-001 まで進めても、差分は二言の間だけで、回想の前に残らない', la.length === 0 && sa.line === 'c17-001' && !sa.ports.includes('sasaki'), la.join(' / ') + ' ' + sa.line);
+    await markSeen('c16-001', 'c17-003');
+    await goTo('c16-014'); await record(); await clickText(page, '既読SKIP');
+    await page.waitForFunction(() => !KIT.s.skip_on, null, { timeout: 60000 }).catch(() => {});
+    if (await page.evaluate(() => KIT.s.skip_on)) await clickText(page, '既読SKIP');
+    const ls = await leaks(); const ss = await st();
+    check(size + '：既読SKIP で c16-014 から回想（c17-003）まで送り抜けても、差分が後の行に残らない', ls.length === 0 && ss.line === 'c17-003' && !ss.ports.includes('sasaki'), ls.join(' / ') + ' ' + ss.line + ' ' + ss.ports);
+    await page.evaluate(() => { KIT.s.seen = new Set([...KIT.s.seen].filter((k) => !k.startsWith('c17-003#'))); KIT.persist(); }); // 既読SKIP で表示した c17-003 を未読に戻す
+    await goTo('c16-014'); await clickText(page, '次の選択肢まで（既読の文章だけを進めます）');
+    const sn = await st();
+    check(size + '：「次の選択肢まで」で c16-014 から最初の未読（c17-003）まで進めても、差分は残らない', sn.line === 'c17-003' && !sn.ports.includes('sasaki'), sn.line + ' ' + sn.ports);
+    // 変えた本文（c16-004・cnews-016・c17-001）は、古い本文で読んだ記録があっても未読。追加の二言は既読にならない
+    const ss2 = await page.evaluate((key) => {
+      const raw = JSON.parse(localStorage.getItem(key));
+      const H = (text, speaker) => KitValidate.hashLine(speaker ? { speaker, text } : { text });
+      const old = { 'c16-004': '佐々木の目には、打席の白線の先で白いヴェールが揺れていた。\n花嫁姿の美空が、さっきベンチで見せたのと同じ小さなうなずきで、\n佐々木を迎えていた。', 'cnews-016': '新聞の切れ端を重ねて机の端に寄せ、次の試合のページを開いた。', 'c17-001': '北陵戦のスコアを清書していて、\n試合の途中で美空監督が笑ったのを思い出した。' };
+      raw.seen = raw.seen.filter((k) => !/^(c16-004|cnews-016|c17-001|cnews-013a|cnews-013b)#/.test(k)).concat(Object.entries(old).map(([id, t]) => id + '#' + H(t)));
+      raw.auto.at = 'cnews-012';
+      localStorage.setItem(key, JSON.stringify(raw));
+      return raw.seen.length;
+    }, SAVE_KEY);
+    await resumeHere(page);
+    const rs = await page.evaluate(() => { const has = (id) => KIT.s.seen.has(id + '#' + KitValidate.hashLine(KIT.byId.get(id).line)); return { c16004: has('c16-004'), cnews016: has('cnews-016'), c17001: has('c17-001'), a: has('cnews-013a'), b: has('cnews-013b'), keep: has('c16-005') && has('cnews-015'), line: KIT.s.lineId }; });
+    check(size + '：古い本文で読んだ c16-004・cnews-016・c17-001 は未読として扱い、追加の二言も未読。ほかの既読と保存位置は残る', ss2 > 0 && !rs.c16004 && !rs.cnews016 && !rs.c17001 && !rs.a && !rs.b && rs.keep && rs.line === 'cnews-012', JSON.stringify(rs));
+    await clickText(page, '既読SKIP');
+    await page.waitForFunction(() => !KIT.s.skip_on, null, { timeout: 30000 }).catch(() => {});
+    const st2 = await st();
+    check(size + '：既読SKIP は追加の二言（未読の cnews-013a）で止まり、既読にしない', st2.line === 'cnews-013a' && st2.ports === M, st2.line + ' ' + st2.ports);
+  }
+  await ctx.close();
+}
+
 async function main() {
   const server = await serve(ROOT, 0, PREFIX);
   const origin = 'http://127.0.0.1:' + server.address().port;
@@ -4066,6 +4155,7 @@ async function main() {
     for (const vp of [SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE, DESKTOP]) await revealFlow(browser, vp);
     await revealLoadFailure(browser);
     for (const vp of [DESKTOP, LANDSCAPE, LOW_VIEWPORTS[0], LOW_VIEWPORTS[3]]) await revealUiFlow(browser, vp, vp !== LOW_VIEWPORTS[3]);
+    for (const vp of [DESKTOP, SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE, ...LOW_VIEWPORTS]) await sasakiMorningFlow(browser, vp, vp === DESKTOP || vp === LOW_VIEWPORTS[0]);
     for (const vp of [SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE]) await doubleTapGuard(browser, vp);
     for (const vp of [SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE, DESKTOP]) await hiyoriOutfitFlow(browser, vp);
     for (const vp of [SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE, DESKTOP]) await uiStateFlow(browser, vp);

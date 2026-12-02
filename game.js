@@ -1151,7 +1151,7 @@ window.KIT_GAME = {
         { id: 'c16-001', text: "監督はベンチに座り直し、膝に置いた打順表を畳んだ。\nグラウンドでは、佐々木先輩が打席の手前で素振りをした。" },
         { id: 'c16-001a', text: "バットはいつもの高さを通った。練習で見慣れた振りだった。\n佐々木先輩はそこで白線をまたいだ。" },
         { id: 'c16-002', speaker: 'sasaki', text: "（監督……いや、美空。\n今まで俺を出さなかったのは、この打席のためだったんだね。）" },
-        { id: 'c16-004', text: "佐々木の目には、打席の白線の先で白いヴェールが揺れていた。\n花嫁姿の美空が、さっきベンチで見せたのと同じ小さなうなずきで、\n佐々木を迎えていた。" },
+        { id: 'c16-004', text: "花嫁姿の美空が、佐々木に微笑んでいた。\n……佐々木には、そう見えていた。" },
         { id: 'c16-004a', speaker: 'sasaki', text: "（俺がどんな男か、ここで見せる。\n他のやつにはできないことをやってみせる。\nそうしたら……俺の嫁に……。）" },
         { id: 'c16-005', text: "佐々木は右足で打席の土をならした。\n顔を上げると、正面には投手がいた。もうベンチには目を戻さなかった。" },
         { id: 'c16-005a', text: "北陵ベンチ。監督は、構えに入った佐々木を見ていた。" },
@@ -1202,16 +1202,18 @@ window.KIT_GAME = {
         { id: 'cnews-011c', speaker: 'hirano', text: "何言ってんだよ……あー、もう無理だ、これ。" },
         { id: 'cnews-012', speaker: 'oyama', text: "次の相手の映像、もうあるんだろ。" },
         { id: 'cnews-013', speaker: 'hirano', text: "あるよ。向こうの部屋で先輩たちが見てる。" },
+        { id: 'cnews-013a', speaker: 'sasaki', text: "ふふ……大山。俺の勝ちだ……。" },
+        { id: 'cnews-013b', speaker: 'oyama', text: "うるせえ！　なんだ、その顔！" },
         { id: 'cnews-014', text: "大山は新聞の切れ端に目もくれず、部室を出た。\n廊下の向こうで、再生を少し戻してくれという声が聞こえた。" },
         { id: 'cnews-015', text: "俺は昨日のスコアブックを開いた。\n1塁に大山がいなければ、佐々木先輩が柵越えを打っても同点だった。\n大山のマスから佐々木先輩のマスまで、鉛筆の線を目でたどった。" },
-        { id: 'cnews-016', text: "新聞の切れ端を重ねて机の端に寄せ、次の試合のページを開いた。" },
+        { id: 'cnews-016', text: "新聞の切れ端を重ねて机の端に寄せ、\nもう一度、昨日のスコアに目を落とした。" },
       ],
       next: 'what-her-face-means',
     },
     'what-her-face-means': {
       title: '1年目・県大会準決勝の前｜鳳翔の部室',
       lines: [
-        { id: 'c17-001', text: "北陵戦のスコアを清書していて、\n試合の途中で美空監督が笑ったのを思い出した。" },
+        { id: 'c17-001', text: "昨日のスコアを見返しているうちに、\n監督の妙な笑顔を思い出した。" },
         { id: 'c17-002', text: "まだ負けていた。味方が1人、凡退して戻ってきたところだった。\n監督は膝の上で何か指を折っていて、\n最後の指を折ると、口元がほんの少し緩んだ。" },
         { id: 'c17-003', text: "ちょうど北陵の捕手が、ベンチの前を通った。\n監督と目が合ったあと、マスクをかぶり直す手が止まった。\nマウンドへ戻りかけた投手を呼び止め、\nグラブで口元を隠して何か話していた。" },
         { id: 'c17-004', text: "その次に鳳翔が点を取られたときは、監督の眉間に深いしわが寄った。" },
@@ -2997,13 +2999,15 @@ window.KIT_GAME = {
     { at: 'c16-001', portrait: { slot: 'right', clear: true } }, // （同じ）
     { at: 'c16-004a', portrait: { slot: 'right', char: 'sasaki', expr: 'game-uniform-daydream' } }, // 一枚絵（c16-004）のあと、打席の佐々木の陶酔：美化の差分をこの1行だけ
     { at: 'c16-005', portrait: { slot: 'right', clear: true } }, // 打席の土をならし、投手を見る：プレーを追う通常画面へ
-    { at: 'c16-015', portrait: { slot: 'right', char: 'sasaki', expr: 'game-uniform-normal' } }, // 生還してベンチに戻り、監督を探す佐々木
-    { at: 'c16-017', portrait: { slot: 'right', clear: true } }, // 北陵ベンチへ転換
+    { at: 'c16-015', portrait: { slot: 'right', char: 'sasaki', expr: 'game-uniform-daydream' } }, // 生還してベンチに戻り、監督を探す佐々木：「美空は俺のもの」の陶酔が続く（美化の差分。この1行だけ）
+    { at: 'c16-016', portrait: { slot: 'right', clear: true } }, // スコアの記入へ：陶酔の差分を残さない
     { at: 'c16-022', portrait: { slot: 'right', char: 'misora', expr: 'game-uniform-normal' } }, // 試合後の通路：記者に呼び止められる監督
     { at: 'cnews-001', portrait: { slot: 'right', clear: true } }, // 章間「新聞と記録」：場面の始まり
     { at: 'cnews-005', portrait: { slot: 'right', char: 'oyama', expr: 'practice-normal' } }, // 新聞をのぞき込む大山（朝の部室）
     { at: 'cnews-010', portrait: { slot: 'right', clear: true } }, // 新聞の一枚絵の区間は立ち絵を重ねない
     { at: 'cnews-012', portrait: { slot: 'right', char: 'oyama', expr: 'practice-normal' } }, // 一枚絵のあと：次の映像を聞く大山
+    { at: 'cnews-013a', portrait: { slot: 'left', char: 'sasaki', expr: 'game-uniform-daydream' } }, // 同じ部室の佐々木：新聞の写真の陶酔が続く（美化の差分。二言の間だけ）
+    { at: 'cnews-014', portrait: { slot: 'left', clear: true } }, // 大山が部室を出る行：佐々木の差分を残さない
     { at: 'cnews-015', portrait: { slot: 'right', clear: true } }, // 大山が部室を出たあと
     { at: 'c17-002', portrait: { slot: 'right', char: 'misora', expr: 'game-uniform-normal' } }, // 回想：北陵戦のベンチの監督
     { at: 'c17-005', portrait: { slot: 'right', clear: true } }, // 内野へ声を張る場面（中田は守備中。並べない）
