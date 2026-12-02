@@ -1133,11 +1133,12 @@ const CG_BATCH02 = {
   'c16-sasaki-daydream-bride': { lines: ['c16-004'], release: 'c16-004a', bg: 'regional-stadium-field' },
   'hirano-field-visit-vision': { lines: ['c01-009', 'c01-010', 'c01-011'], release: 'c01-012', bg: 'hosho-field-fence-morning' },
   'cbus-oyama-daydream-bride': { lines: ['cbus-003a'], release: 'cbus-004', bg: 'bus-interior' },
+  'c11m-misora-first-impression': { lines: ['c11m-001k'], release: 'c11m-002', bg: 'hosho-field-afternoon' },
 };
 const cgIds = Object.keys(G.assets.cgs);
-check('一枚絵は10枚（新聞・平野の朝練見学・佐々木の花嫁・大山の白無垢、第5便の涙・影の笑み・剛・満面の笑み・幕切れ、第7便の美空の登場）', JSON.stringify([...cgIds].sort()) === JSON.stringify([cgKey, 'c36-ending-leap', ...Object.keys(CG_BATCH02)].sort()), cgIds.join(','));
+check('一枚絵は11枚（新聞・平野の朝練見学・佐々木の花嫁・大山の白無垢、第5便の涙・影の笑み・剛・満面の笑み・幕切れ、第7便の美空の登場、第8便の就任初日）', JSON.stringify([...cgIds].sort()) === JSON.stringify([cgKey, 'c36-ending-leap', ...Object.keys(CG_BATCH02)].sort()), cgIds.join(','));
 check('一枚絵の ID はファイル名と同じで、assets/cg/ に実ファイルがある', cgIds.every((id) => G.assets.cgs[id].src === 'assets/cg/' + id + '.webp' && fs.existsSync(path.join(ROOT, G.assets.cgs[id].src))));
-check('assets/cg には登録した10枚だけがある（削除した4枚・CSV・ZIP・PNG原本を置かない）', JSON.stringify(fs.readdirSync(path.join(ROOT, 'assets', 'cg')).sort()) === JSON.stringify(cgIds.map((id) => id + '.webp').sort()));
+check('assets/cg には登録した11枚だけがある（削除した4枚・CSV・ZIP・PNG原本を置かない）', JSON.stringify(fs.readdirSync(path.join(ROOT, 'assets', 'cg')).sort()) === JSON.stringify(cgIds.map((id) => id + '.webp').sort()));
 const badCg = cgIds.filter((id) => { const b = fs.readFileSync(path.join(ROOT, G.assets.cgs[id].src));
   return !(b.toString('ascii', 0, 4) === 'RIFF' && b.toString('ascii', 8, 16) === 'WEBPVP8 ' && (b.readUInt16LE(26) & 0x3fff) === 1920 && (b.readUInt16LE(28) & 0x3fff) === 1080); });
 check('一枚絵はすべて不透明な WebP で、1920×1080px', badCg.length === 0, badCg.join(','));
@@ -1482,6 +1483,21 @@ check('c12-009 は「……それだけ？」、c12-018 は「……あの人、
   lineById.get('c12-009').speaker === 'misora' && lineById.get('c12-009').text === '……それだけ？'
   && lineById.get('c12-018').speaker === 'misora' && lineById.get('c12-018').text === '……あの人、何の用だったの？'
   && G.scenes['kawamoto-results'].lines.map((l) => l.id).join(',') === ['c12-001', 'c12-002', 'c12-003', 'c12-004', 'c12-005', 'c12-006', 'c12-007', 'c12-008', 'c12-009', 'c12-010', 'c12-011', 'c12-012', 'c12-013', 'c12-014', 'c12-015', 'c12-016', 'c12-017', 'c12-018', 'c12-019', 'c12-020'].join(','));
+
+
+// 第8便：就任初日の美空（docs/cg-staging.md）。河本の記憶に焼き付いた初対面の美空。c11m-001k の1行だけ、台詞と同時に出す
+{
+  const crypto = require('crypto');
+  const id = 'c11m-misora-first-impression';
+  const f = path.join(ROOT, 'assets', 'cg', id + '.webp');
+  check('第8便の一枚絵は納品ファイルのまま（SHA-256 一致、1920×1080 の不透明 WebP）', crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex') === 'a4390e06d55f528eaa4121ddd6f06ac303ef7adaeb0ff94ddbf6e1af7f05a456');
+  check('CG 鑑賞の題名は「就任初日」', G.assets.cgs[id].title === '就任初日');
+  const lines = allIds.filter((l) => V.stateAt(G, l).cg === id);
+  check('表示は c11m-001k（河本「……う、美しい……。」）の1行だけ。前後（c11m-001j・c11m-002）は通常の回想の画面', JSON.stringify(lines) === '["c11m-001k"]' && lineById.get('c11m-001k').text === '……う、美しい……。' && !V.stateAt(G, 'c11m-001j').cg && !V.stateAt(G, 'c11m-002').cg);
+  check('表示中は立ち絵を重ねず、解除の行（c11m-002）でその行本来の美空（就任初日のスーツ、右）へ戻る。背景は回想のグラウンドのまま', shownAt('c11m-001k') === '-' && shownAt('c11m-001j') === 'misora/pantsuit-first-day' && shownAt('c11m-002') === 'misora/pantsuit-first-day' && shownAt('c11m-003') === 'misora/pantsuit-first-day' && ['c11m-001j', 'c11m-001k', 'c11m-002'].every((l) => V.stateAt(G, l).bg === 'hosho-field-afternoon'));
+  check('一枚絵の導入で本文枠を隠す行（game-reveal.js）には加えない（台詞と同時に出す）', !read('game-reveal.js').includes('c11m-001k'));
+  check('素材一覧・ZIP・管理IDの一覧を assets/cg に置かない', !fs.readdirSync(path.join(ROOT, 'assets', 'cg')).some((n) => /\.(csv|zip|png)$/i.test(n)));
+}
 
 
 process.exitCode = summary() ? 1 : 0;

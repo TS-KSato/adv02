@@ -154,6 +154,8 @@ window.KIT_GAME = {
       'cbus-oyama-daydream-bride': { src: 'assets/cg/cbus-oyama-daydream-bride.webp', title: '行きのバス' },
       'c35-misora-full-smile': { src: 'assets/cg/c35-misora-full-smile.webp', title: '優勝インタビュー' },
       'c36-ending-leap': { src: 'assets/cg/c36-ending-leap.webp', title: '優勝インタビュー' },
+      // 第8便
+      'c11m-misora-first-impression': { src: 'assets/cg/c11m-misora-first-impression.webp', title: '就任初日' },
     },
     bgm: {},
     ambience: {},
@@ -2934,6 +2936,8 @@ window.KIT_GAME = {
     { at: 'c11m-001', portrait: { slot: 'left', clear: true } }, // 場面の始まり（美空の就任初日）：左を明示して消す
     { at: 'c11m-001', portrait: { slot: 'right', clear: true } }, // 場面の始まり（美空の就任初日）：右を明示して消す
     { at: 'c11m-001d', portrait: { slot: 'right', char: 'misora', expr: 'pantsuit-first-day' } }, // 回想：長い黒髪の女が歩いてくる（就任初日のスーツ）
+    { at: 'c11m-001k', portrait: { slot: 'right', clear: true } }, // 第8便の一枚絵（河本「……う、美しい……。」）：立ち絵を重ねない
+    { at: 'c11m-002', portrait: { slot: 'right', char: 'misora', expr: 'pantsuit-first-day' } }, // 一枚絵の解除：この行本来の美空（就任初日のスーツ）へ戻す
     { at: 'c11m-021', portrait: { slot: 'right', clear: true } }, // 回想：外周を走る
     { at: 'c11m-029', portrait: { slot: 'right', char: 'misora', expr: 'pantsuit-first-day' } }, // 回想：1周して美空の前に戻る
     { at: 'c11p-001', portrait: { slot: 'left', clear: true } }, // 場面の始まり（河本の証言）：左を明示して消す
@@ -3253,6 +3257,7 @@ window.KIT_GAME = {
     // 一枚絵第2便。人物の心理・主観の絵。区間の次の行で、その行の背景と立ち絵に戻る
     { at: 'c01-009', cg: { id: 'hirano-field-visit-vision', until: 'c01-011' } }, // 5-1：朝練を見る平野の主観（c01-012 で解除）
     { at: 'c04-005', cg: { id: 'c04-misora-arrival', until: 'c04-007' } }, // 5-4：美空の登場（平野が一瞬で受け取った美しさ・光・髪の動き）。c04-008 で通常画面へ。c04-005 は最初に本文枠を隠す（game-reveal.js）
+    { at: 'c11m-001k', cg: { id: 'c11m-misora-first-impression' } }, // 第8便：河本の記憶に焼き付いた初対面の美空（この1行だけ。台詞と同時に出す。c11m-002 で回想の通常画面へ）
     { at: 'c16-004', cg: { id: 'c16-sasaki-daydream-bride' } }, // 5-16：佐々木の妄想（この1行だけ。c16-004a で打席の通常画面へ）
     { at: 'c20-004', cg: { id: 'c20-misora-tears', until: 'c20-005a' } }, // 5-20：美空の涙（c20-005b で夕日のベンチへ）。c20-004 は最初に本文枠を隠して絵を見せる（game-reveal.js）
     { at: 'c24-011', cg: { id: 'c24-tsuyoshi-looming' } }, // 5-24：大山の目に映った剛（この1行だけ。c24-012 で広場へ）
