@@ -4203,6 +4203,120 @@ async function proofreadFlow(browser, viewport, full) {
   await ctx.close();
 }
 
+// 美空の確認と口止め→父への質問（5-8。docs/convenient-scorer-script.md）と、新入生の場面の大山の移動（c26-006-p3）
+async function misoraSecretFlow(browser, viewport, full) {
+  const size = viewport.width + '×' + viewport.height;
+  section('美空の確認と口止め→父への質問（' + size + '）');
+  const ctx = await browser.newContext({ viewport });
+  const page = await openGame(ctx, { speedZero: true });
+  await clickText(page, 'はじめから');
+  await settled(page);
+  const goTo = async (id) => {
+    await page.evaluate(([key, at]) => { const raw = JSON.parse(localStorage.getItem(key)); raw.auto = { ...raw.auto, at }; localStorage.setItem(key, JSON.stringify(raw)); }, [SAVE_KEY, id]);
+    await resumeHere(page);
+  };
+  const st = () => settled(page).then(() => page.evaluate(() => {
+    const line = KIT.byId.get(KIT.s.lineId).line;
+    const pr = KIT.ui.prose, d = KIT.ui.dialogue.getBoundingClientRect(), p = pr.getBoundingClientRect();
+    return { line: KIT.s.lineId, speaker: KIT.ui.speaker.hidden ? '' : KIT.ui.speaker.textContent, prose: pr.textContent === line.text,
+      fits: p.bottom <= d.bottom + 1 && p.top >= d.top - 1 && pr.scrollWidth <= pr.clientWidth + 1 && pr.scrollHeight <= pr.clientHeight + 1,
+      ports: [...document.querySelectorAll('.kit-portrait img')].map((i) => (i.closest('.kit-portrait-left') ? 'L:' : 'R:') + i.getAttribute('src').split('/').pop().replace('.webp', '')).join('+'),
+      choices: [...document.querySelectorAll('.kit-choices button')].map((b) => b.textContent) };
+  }));
+  const CHANGED = ['c08-014', 'c08-001a', 'c08-001b', 'c08-001c', 'c08-010', 'c08-001d', 'c08-013', 'c08-015', 'c08-017a', 'c08-017b', 'c08-003', 'c08-007', 'c08-008', 'c08-009', 'c26-006-p3'];
+  const bad = [];
+  for (const id of CHANGED) {
+    await page.evaluate((id) => KIT.goLine(id, { jump: true, instant: true }), id);
+    const s = await st();
+    if (s.line !== id || !s.prose || !s.fits) bad.push(id + ' ' + JSON.stringify(s));
+  }
+  check(size + '：変更・追加した本文（c08-001a〜c08-017b、c08-003・c08-007〜c08-010・c08-013〜c08-015、c26-006-p3）が本文枠に欠けずに収まる', bad.length === 0, bad.slice(0, 2).join(' / '));
+  if (full) await page.evaluate(() => KIT.goLine('c08-017a', { jump: true, instant: true })).then(() => snap(page, 'misora-secret-' + viewport.width + 'x' + viewport.height));
+  // 通常送り：呼び戻し（c07-030）から、確認→答え→認める→口止め→紙→質問を書く
+  const ORDER = await page.evaluate(() => KIT_GAME.scenes['convenient-scorer'].lines.map((l) => l.id));
+  const walk = async (from, to) => {
+    await goTo(from);
+    const got = [];
+    for (let i = 0; i < 120; i++) {
+      const s = await st();
+      got.push(s.line);
+      if (!s.prose || !s.fits) got.push('欠け ' + s.line);
+      if (s.line === to) break;
+      await advance(page);
+    }
+    return got;
+  };
+  const w = await walk('c07-030', 'c08-006');
+  const wantW = ['c07-030', 'c07-031', 'c07-032', 'c07-033', ...ORDER.slice(0, ORDER.indexOf('c08-006') + 1)];
+  check(size + '：通常送りで、呼び戻し（c07-030）から c08-014 → c08-001a「……なんでわかったの？」→ 平野の答え → 父の関与と口止め（c08-015〜c08-018）→ 紙（c08-002〜c08-005）→ c08-006 の順に進む', JSON.stringify(w) === JSON.stringify(wantW), JSON.stringify(w));
+  if (full) {
+    // バント守備の両経路から、同じ順序で合流する（していない質問を前提にしない文は data.js で確かめる）
+    for (const [choice, first] of [['指示の意味を聞く', 'c06a-001'], ['去年の資料を見返す', 'c06b-001']]) {
+      await goTo('c06-010');
+      await advance(page);
+      await clickText(page, choice);
+      const got = [];
+      for (let i = 0; i < 140; i++) {
+        const s = await st();
+        got.push(s.line);
+        if (s.line === 'c08-005') break;
+        await advance(page);
+      }
+      const scene = await page.evaluate((f) => { const key = Object.keys(KIT_GAME.scenes).find((k) => KIT_GAME.scenes[k].lines[0].id === f); return KIT_GAME.scenes[key].lines.map((l) => l.id); }, first);
+      const want = [...scene, ...await page.evaluate(() => ['coaching-end', 'fifty-laps'].flatMap((k) => KIT_GAME.scenes[k].lines.map((l) => l.id))), ...ORDER.slice(0, ORDER.indexOf('c08-005') + 1)];
+      check(size + '：「' + choice + '」の経路から、給水・外周50周を通って、確認→答え→口止め→紙（c08-005）まで通常送りで進む', JSON.stringify(got) === JSON.stringify(want), got.slice(-8).join(','));
+    }
+    // 保存からの再開
+    const rb = [];
+    for (const id of ['c08-001a', 'c08-017a', 'c08-003', 'c08-008']) { await goTo(id); const s = await st(); if (s.line !== id || s.ports !== 'R:misora-game-uniform-normal' || !s.prose) rb.push(id + ' ' + JSON.stringify(s)); }
+    check(size + '：c08-001a・c08-017a・c08-003・c08-008 の保存から再開すると、同じ行から美空（右）の通常の会話画面で始まる', rb.length === 0, rb.join(' / '));
+    // AUTO
+    await goTo('c08-001'); await page.evaluate(() => { KIT.s.speed = 30; window.__ids = []; window.__on = true; const tick = () => { if (KIT.s.screen === 'play' && window.__ids.at(-1) !== KIT.s.lineId) window.__ids.push(KIT.s.lineId); if (window.__on) requestAnimationFrame(tick); }; requestAnimationFrame(tick); });
+    await clickText(page, 'AUTO');
+    await page.waitForFunction(() => KIT.s.lineId === 'c08-006', null, { timeout: 90000 }).catch(() => {});
+    await clickText(page, 'AUTO');
+    const ai = await page.evaluate(() => { window.__on = false; KIT.s.speed = 0; return window.__ids; });
+    check(size + '：AUTO で c08-001 から c08-006 まで、確認→口止め→紙の順に進む', JSON.stringify(ai) === JSON.stringify(ORDER.slice(0, ORDER.indexOf('c08-006') + 1)), ai.join(','));
+    // 既読：旧本文で読んだ記録は、変えた行で未読になる。既読SKIP・次の選択肢までは最初の変更行 c08-014 で止まる
+    const OLD = {
+      'c08-003': 'さっきの質問、ここに書いて。',
+      'c08-007': '「2つ欲しがって、ゼロにするな」。\n去年のファイルに挟まっていた、前の監督の資料と同じ言い方だった。\nだから、今の監督もそれを読んだんだと思っていた。',
+      'c08-008': 'でも、どういうときなら2塁でいいのか聞いたとき、監督は答えなかった。\n今、その答えを父親に聞こうとしている。',
+      'c08-009': '給水台のほうから、空のボトルをカゴに入れる音がした。\n監督は紙の端を押さえたまま、俺の字が増えるのを待っていた。',
+      'c08-010': '……まさか。',
+      'c08-013': 'あまりあっさり返ってきたので、\n今のが答えだったのかと思って、監督の顔を見た。',
+      'c08-014': '監督はもう、俺の後ろを見ていた。\n声が届くか確かめるように、給水台のほうへ顔を向けてから、\n少し身をかがめた。',
+      'c08-015': 'あ……あと。父さんに聞いてること、内緒にして。',
+    };
+    const seedOld = (at) => page.evaluate(([key, at, OLD]) => {
+      const raw = JSON.parse(localStorage.getItem(key));
+      const ids = [...KIT.byId.keys()];
+      raw.seen = ids.slice(ids.indexOf('c06e-001'), ids.indexOf('c08b-001')).filter((id) => !/^c08-001[a-d]$|^c08-017[ab]$/.test(id))
+        .map((id) => id + '#' + KitValidate.hashLine(OLD[id] ? { ...KIT.byId.get(id).line, text: OLD[id] } : KIT.byId.get(id).line));
+      raw.auto.at = at;
+      localStorage.setItem(key, JSON.stringify(raw));
+    }, [SAVE_KEY, at, OLD]);
+    await seedOld('c07-025'); await resumeHere(page);
+    const sv = await page.evaluate((OLD) => { const has = (id) => KIT.s.seen.has(id + '#' + KitValidate.hashLine(KIT.byId.get(id).line)); return { changed: Object.keys(OLD).filter(has), added: ['c08-001a', 'c08-001b', 'c08-001c', 'c08-001d', 'c08-017a', 'c08-017b'].filter(has), keep: ['c08-001', 'c08-002', 'c08-004', 'c08-011', 'c08-012', 'c08-016', 'c08-017', 'c08-018', 'c08-024', 'c08-027'].every(has) }; }, OLD);
+    check(size + '：旧本文で読んだ c08-003・c08-007〜c08-010・c08-013〜c08-015 と、追加した6行は未読。変えていない行の既読は残る', sv.changed.length === 0 && sv.added.length === 0 && sv.keep, JSON.stringify(sv));
+    await clickText(page, '既読SKIP');
+    await page.waitForFunction(() => !KIT.s.skip_on, null, { timeout: 30000 }).catch(() => {});
+    let s = await st();
+    check(size + '：既読SKIP は呼び戻しの場面を送り抜け、最初の変更行 c08-014（未読）で止まる', s.line === 'c08-014', s.line);
+    await seedOld('c07-025'); await resumeHere(page);
+    await clickText(page, '次の選択肢まで（既読の文章だけを進めます）');
+    s = await st();
+    check(size + '：「次の選択肢まで」も c08-014（未読）で止まる', s.line === 'c08-014', s.line);
+    // 新入生の場面：田原の経路はブルペン、小宮の経路は内野へ。選択肢と分岐先は変えない
+    await goTo('c26-006-p3');
+    s = await st();
+    const toChoice = [];
+    for (let i = 0; i < 12 && !s.choices.length; i++) { await advance(page); s = await st(); toChoice.push(s.line); }
+    check(size + '：c26-006-p3 から c26-009 を通って、同じ選択肢（小宮のいる内野へ行く ほか）が出る', s.line === 'c26-009' && s.choices.includes('小宮のいる内野へ行く'), toChoice.join(',') + ' ' + JSON.stringify(s.choices));
+  }
+  await ctx.close();
+}
+
 // 第10便：決勝の敗戦後の中田の後ろ姿（c20-009〜c20-010）と、駅前の平野の心の声（c24-007b-p1）
 async function batch10Flow(browser, viewport, full) {
   const size = viewport.width + '×' + viewport.height;
@@ -4340,6 +4454,7 @@ async function main() {
     for (const vp of [DESKTOP, LANDSCAPE, LOW_VIEWPORTS[0], LOW_VIEWPORTS[3]]) await revealUiFlow(browser, vp, vp !== LOW_VIEWPORTS[3]);
     for (const vp of [DESKTOP, SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE, ...LOW_VIEWPORTS]) await sasakiMorningFlow(browser, vp, vp === DESKTOP || vp === LOW_VIEWPORTS[0]);
     for (const vp of [DESKTOP, SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE, ...LOW_VIEWPORTS]) await batch10Flow(browser, vp, vp === DESKTOP || vp === LOW_VIEWPORTS[0]);
+    for (const vp of [DESKTOP, SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE, ...LOW_VIEWPORTS]) await misoraSecretFlow(browser, vp, vp === DESKTOP || vp === LOW_VIEWPORTS[0]);
     for (const vp of [SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE]) await doubleTapGuard(browser, vp);
     for (const vp of [SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE, DESKTOP]) await hiyoriOutfitFlow(browser, vp);
     for (const vp of [SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE, DESKTOP]) await uiStateFlow(browser, vp);
