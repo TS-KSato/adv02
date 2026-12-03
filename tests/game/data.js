@@ -813,14 +813,14 @@ const portraitCsv = read('assets/portraits/portraits-list.csv').replace(/^﻿/, 
 check('素材一覧の見出しは ファイル名・人物・衣装・差分・使用予定場面', portraitCsv[0] === 'ファイル名,人物,衣装,差分,使用予定場面', portraitCsv[0]);
 const listedPortraits = portraitCsv.slice(1).map((row) => row.split(',')[0]);
 const portraitFiles = fs.readdirSync(path.join(ROOT, 'assets', 'portraits')).filter((f) => f !== 'portraits-list.csv').sort();
-check('素材一覧は50件（通常37＋表情差分13）で、重複がない', listedPortraits.length === 50 && new Set(listedPortraits).size === 50, String(listedPortraits.length));
+check('素材一覧は51件（通常37＋表情差分14。第10便の中田の泣く後ろ姿〈試作〉を含む）で、重複がない', listedPortraits.length === 51 && new Set(listedPortraits).size === 51, String(listedPortraits.length));
 check('素材一覧に Magnific の管理IDを書かない', !/magnific/i.test(read('assets/portraits/portraits-list.csv')));
 check('素材一覧と assets/portraits の実ファイルが1対1で一致する（一覧以外のファイルがない）',
   JSON.stringify([...listedPortraits].sort()) === JSON.stringify(portraitFiles),
   portraitFiles.filter((f) => !listedPortraits.includes(f)).concat(listedPortraits.filter((f) => !portraitFiles.includes(f))).join(','));
 const registered = Object.entries(G.assets.portraits).flatMap(([char, exprs]) => Object.entries(exprs).map(([expr, file]) => ({ char, expr, file })));
-check('50枚すべてが assets.portraits に一度ずつ登録されている',
-  registered.length === 50 && JSON.stringify(registered.map((r) => r.file).sort()) === JSON.stringify(listedPortraits.map((f) => 'assets/portraits/' + f).sort()));
+check('51枚すべてが assets.portraits に一度ずつ登録されている',
+  registered.length === 51 && JSON.stringify(registered.map((r) => r.file).sort()) === JSON.stringify(listedPortraits.map((f) => 'assets/portraits/' + f).sort()));
 // ファイル名の人物の部分は、人物のキーと同じ。例外は改名した斎藤だけで、人物のキー（話者・保存に関わる内部 ID）は旧名由来の shinjo のまま、
 // ファイル名は現行の saito-（docs/characters-and-timeline.md「名前の変更」）
 const FILE_PERSON = { shinjo: 'saito' };
@@ -966,7 +966,7 @@ const usedPortraits = new Set(allIds.flatMap((id) => { const p = V.stateAt(G, id
 check('使う立ち絵（衣装・差分）は次のとおり。ベンチコート、パンツスーツ、日和の体操服・冬服、斎藤の制服は、合う場面がないので使わない',
   [...usedPortraits].sort().join(',') === ['gen/casual-normal', 'hiyori/jersey-cap-normal', 'hiyori/jersey-normal', 'hiyori/school-summer-normal', 'hiyori/school-summer-trackpants-cap-normal', 'hiyori/school-summer-trackpants-normal', 'kawamoto/casual-angry', 'kawamoto/casual-normal', 'kawamoto/casual-shock',
     'komiya/game-uniform-normal', 'komiya/practice-normal', 'misora/game-uniform-angry', 'misora/game-uniform-flustered-chibi', 'misora/game-uniform-hush', 'misora/game-uniform-normal', 'misora/game-uniform-pale', 'misora/loungewear-summer-normal', 'misora/loungewear-winter-normal',
-    'misora/outing-normal', 'misora/pantsuit-first-day', 'misora/windbreaker-normal', 'muto/game-uniform-normal', 'nakata/game-uniform-normal', 'nakata/practice-bashful', 'nakata/practice-confronting', 'nakata/practice-normal',
+    'misora/outing-normal', 'misora/pantsuit-first-day', 'misora/windbreaker-normal', 'muto/game-uniform-normal', 'nakata/game-uniform-crying-back', 'nakata/game-uniform-normal', 'nakata/practice-bashful', 'nakata/practice-confronting', 'nakata/practice-normal',
     'nakata/practice-rage', 'nakata/practice-shock', 'nohara/game-uniform-normal', 'oyama/game-uniform-normal', 'oyama/practice-angry', 'oyama/practice-frustrated', 'oyama/practice-normal', 'oyama/school-summer-injured',
     'oyama/school-winter-normal', 'sasaki/game-uniform-daydream', 'sasaki/game-uniform-normal', 'sasaki/practice-normal', 'shinjo/game-uniform-normal', 'tahara/game-uniform-normal', 'tahara/practice-normal', 'tsuyoshi/formal-suit-normal'].sort().join(','), [...usedPortraits].sort().join(','));
 check('神条家の居間：厳（左）と、通常頭身の部屋着の美空（右）。夏 c17-007〜c17-024（厳は c17-024 で退出）、冬 c23-005〜c23-018、夏 c27-020〜c27-023b。デフォルメの部屋着は登録も使用もしない',
@@ -1053,7 +1053,7 @@ const portraitSpans = [
   ['c17-002', 'misora/game-uniform-normal'], ['c17-005', '-'], ['c17-024', 'misora/loungewear-summer-normal'], ['c18-pre-c', 'nakata/practice-normal,oyama/practice-normal'], ['c18-pre-f', '-'], ['c18-001-p4', 'nakata/game-uniform-normal'],
   ['c18-001-p7', 'oyama/game-uniform-normal'], ['c18-012', '-'], ['c18-017', 'hiyori/school-summer-trackpants-normal'], ['c18-027', 'hiyori/school-summer-trackpants-normal,oyama/school-summer-injured'],
   ['c19-001', '-'], ['c19-004', 'misora/game-uniform-normal'], ['c19-010', 'nakata/game-uniform-normal,misora/game-uniform-normal'], ['c19-014', 'nohara/game-uniform-normal'], ['c19-019', 'muto/game-uniform-normal'], ['c19-022', '-'],
-  ['c19-025', 'nakata/game-uniform-normal,misora/game-uniform-normal'], ['c20-004', '-'], ['c20-005h', 'nohara/game-uniform-normal'], ['c20-008', 'oyama/school-summer-injured'], ['c20-010', '-'], ['c20-014', '-'],
+  ['c19-025', 'nakata/game-uniform-normal,misora/game-uniform-normal'], ['c20-004', '-'], ['c20-005h', 'nohara/game-uniform-normal'], ['c20-008', 'oyama/school-summer-injured'], ['c20-009', 'nakata/game-uniform-crying-back'], ['c20-010', 'nakata/game-uniform-crying-back'], ['c20-011', '-'], ['c20-014', '-'],
   ['cblank-006', 'hiyori/school-summer-trackpants-normal'], ['cblank-012', '-'], ['c21-005', 'oyama/practice-normal'], ['c21-022a', 'oyama/practice-normal'],
   ['c22-009', 'nakata/practice-normal'], ['c22-016', 'hiyori/school-summer-normal'], ['c23-001', 'misora/windbreaker-normal'], ['c23-012', 'gen/casual-normal,misora/loungewear-winter-normal'],
   ['c24-003', 'misora/outing-normal,tsuyoshi/formal-suit-normal'], ['c24a-002', '-'], ['c24a-007a', 'tsuyoshi/formal-suit-normal'], ['c24b-003', 'misora/outing-normal,tsuyoshi/formal-suit-normal'], ['c24b-006', '-'], ['c24e-001', '-'],
@@ -1537,6 +1537,24 @@ check('c11a-007 は大山「平野、お前モテねえだろ。」。直前の�
     t('cnews-016') === '新聞の切れ端を重ねて机の端に寄せ、\nもう一度、昨日のスコアに目を落とした。' && t('c17-001') === '昨日のスコアを見返しているうちに、\n監督の妙な笑顔を思い出した。'
     && /^まだ負けていた。/.test(t('c17-002')) && G.scenes['newspaper-and-scorebook'].next === 'what-her-face-means');
   check('c16-015（生還して監督を探す）の本文は変えない', t('c16-015') === 'ホームを踏むと、ベンチの部員が一斉に先輩の名前を叫んだ。\n佐々木先輩は何人もの腕の間から、監督の顔を探していた。');
+}
+
+// 第10便（試作）：中田の泣く後ろ姿（docs/portrait-staging.md）と、駅前の平野の心の声
+{
+  const crypto = require('crypto');
+  const order = Object.values(G.scenes).flatMap((sc) => sc.lines.map((l) => l.id));
+  check('第10便の中田の後ろ姿は納品ファイルのまま（SHA-256 一致）。立ち絵の差分として登録し、一枚絵・CG 鑑賞には登録しない',
+    crypto.createHash('sha256').update(fs.readFileSync(path.join(ROOT, 'assets', 'portraits', 'nakata-game-uniform-crying-back.webp'))).digest('hex') === '2f6ee869ce2d477894675a935c1c02069b7db1d4b12352e0d10b2f2d76a681b2'
+    && G.assets.portraits.nakata['game-uniform-crying-back'] === 'assets/portraits/nakata-game-uniform-crying-back.webp' && !JSON.stringify(G.assets.cgs).includes('crying-back') && G.assets.portraits.nakata['game-uniform-normal']);
+  check('中田の後ろ姿は c20-009〜c20-010 の右だけに出し、c20-011（控えの先輩）で消す。美空の涙の一枚絵（c20-004〜c20-005a）には重ねず、ほかの人物も出さない',
+    JSON.stringify(allIds.filter((id) => shownAt(id).includes('crying-back'))) === JSON.stringify(['c20-009', 'c20-010']) && ['c20-009', 'c20-010'].every((id) => shownAt(id) === 'nakata/game-uniform-crying-back' && !V.stateAt(G, id).cg)
+    && ['c20-008', 'c20-011', 'c20-014', 'c20-018'].every((id) => !shownAt(id).includes('nakata')) && V.stateAt(G, 'c20-005a').cg === 'c20-misora-tears' && !shownAt('c20-005a').includes('nakata'));
+  check('中田の後ろ姿に専用の倍率・位置・揺れの指定を足していない（通常の立ち絵と同じ規則）', !/crying-back/.test(read('game.css')) && !/crying-back/.test(['game-reveal.js', 'game-layout.js', 'game-stage.js'].map(read).join('')));
+  check('c20-009・c20-010 の本文は変えない', lineById.get('c20-009').text === '声のした方を向きかけて、中田先輩の肩が揺れているのに気づいた。' && lineById.get('c20-010').text === '美空監督は……今年こそ、俺と結婚したかったはずなのに……。');
+  const h = lineById.get('c24-007b-p1');
+  check('駅前：美空の紹介（c24-007b）の直後、平野の挨拶（c24-007c）の前に、平野の心の声 c24-007b-p1「（全然似てない……遺伝子どうなってるんだ。）」を置く（分岐の前の共通部分）',
+    h && h.speaker === 'hirano' && h.text === '（全然似てない……遺伝子どうなってるんだ。）' && order.indexOf('c24-007b-p1') === order.indexOf('c24-007b') + 1 && order.indexOf('c24-007c') === order.indexOf('c24-007b-p1') + 1
+    && lineById.get('c24-007c').text === 'はじめまして。野球部の平野です。' && G.scenes['tsuyoshi-sighting'].lines.some((l) => l.id === 'c24-007b-p1') && (G.scenes['tsuyoshi-sighting'].choices || []).length > 0);
 }
 
 
