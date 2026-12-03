@@ -1130,7 +1130,7 @@ const CG_BATCH02 = {
   'c04-misora-arrival': { lines: ['c04-005', 'c04-006', 'c04-007'], release: 'c04-008', bg: 'hosho-field-bench' },
   'c20-misora-tears': { lines: ['c20-004', 'c20-005', 'c20-005a'], release: 'c20-005b', bg: 'regional-stadium-dugout-sunset' },
   'c24-tsuyoshi-looming': { lines: ['c24-011'], release: 'c24-012', bg: 'station-plaza-autumn' },
-  'c29h-misora-shadowed-smile': { lines: ['c29h-012', 'c29h-013'], release: 'c29i-001', bg: 'regional-stadium-dugout' },
+  'c29h-misora-shadowed-smile': { lines: ['c29h-012', 'c29h-013'], release: 'c29h-013a', bg: 'regional-stadium-dugout' },
   'c35-misora-full-smile': { lines: ['c35-019', 'c35-020', 'c35-021', 'c36-001', 'c36-002'], release: 'c36-003', bg: 'koshien-dugout' },
   'c16-sasaki-daydream-bride': { lines: ['c16-004'], release: 'c16-004a', bg: 'regional-stadium-field' },
   'hirano-field-visit-vision': { lines: ['c01-009', 'c01-010', 'c01-011'], release: 'c01-012', bg: 'hosho-field-fence-morning' },
@@ -1154,7 +1154,7 @@ for (const [id, s] of Object.entries(CG_BATCH02)) {
     cgLines(id).join(','));
 }
 check('幕切れ（c36-ending-leap）は最後の2行（c36-020〜c36-021）だけで、本文の結末まで出す', JSON.stringify(cgLines('c36-ending-leap')) === JSON.stringify(['c36-020', 'c36-021']) && G.scenes['real-promise'].lines.at(-1).id === 'c36-021' && !G.scenes['real-promise'].next);
-check('影の笑みは勝敗どちらの経路でも解除される（勝利 c29i-001・敗北 c29j-001）', !V.stateAt(G, 'c29i-001').cg && !V.stateAt(G, 'c29j-001').cg && V.stateAt(G, 'c29i-001').bg === 'regional-stadium-dugout');
+check('影の笑みは分岐の前の大山の心の声（c29h-013a）で解除し、勝敗どちらの経路にも残らない（勝利 c29i-001・敗北 c29j-001）', !V.stateAt(G, 'c29h-013a').cg && V.stateAt(G, 'c29h-013a').bg === 'regional-stadium-dugout' && !V.stateAt(G, 'c29i-001').cg && !V.stateAt(G, 'c29j-001').cg && V.stateAt(G, 'c29i-001').bg === 'regional-stadium-dugout');
 check('満面の笑みは場面をまたいで同じ画像を続ける（キットの制約で c35-019〜c35-021 と c36-001〜c36-002 の2区間。同じ ID）', G.cues.filter((c) => c.cg && c.cg.id === 'c35-misora-full-smile').map((c) => c.at + '〜' + c.cg.until).join(',') === 'c35-019〜c35-021,c36-001〜c36-002');
 check('本文枠を最初に隠す演出は c04-005・c20-004・c29h-012・c35-019 の4行だけ（game-reveal.js）、index.html は画像切り替えの後に読む',
   /REVEAL = \{ 'c04-005': 'c04-misora-arrival', 'c20-004': 'c20-misora-tears', 'c29h-012': 'c29h-misora-shadowed-smile', 'c35-019': 'c35-misora-full-smile' \}/.test(read('game-reveal.js')) && read('index.html').indexOf('./game-reveal.js') > read('index.html').indexOf('./game-stage.js'));
@@ -1537,6 +1537,32 @@ check('c11a-007 は大山「平野、お前モテねえだろ。」。直前の�
     t('cnews-016') === '新聞の切れ端を重ねて机の端に寄せ、\nもう一度、昨日のスコアに目を落とした。' && t('c17-001') === '昨日のスコアを見返しているうちに、\n監督の妙な笑顔を思い出した。'
     && /^まだ負けていた。/.test(t('c17-002')) && G.scenes['newspaper-and-scorebook'].next === 'what-her-face-means');
   check('c16-015（生還して監督を探す）の本文は変えない', t('c16-015') === 'ホームを踏むと、ベンチの部員が一斉に先輩の名前を叫んだ。\n佐々木先輩は何人もの腕の間から、監督の顔を探していた。');
+}
+
+// 龍成戦（2年目）：美空の小遣いの一文と、分岐の前の大山の心の声（2026年12月の作者指示。docs/ryusei-rematch-script.md）
+{
+  const order = Object.values(G.scenes).flatMap((sc) => sc.lines.map((l) => l.id));
+  const late = G.scenes['ryusei-late'];
+  check('c29h-011 は「この試合に勝てば、また小遣いがもらえる。」「口元を少し緩めた」に変える（行 ID は維持）',
+    lineById.get('c29h-011').text === '鳳翔ベンチ。美空は予約控えを鞄へしまった。\nこの試合に勝てば、また小遣いがもらえる。\n発売日に店へ行くところを思い浮かべ、口元を少し緩めた。');
+  const o = lineById.get('c29h-013a');
+  check('野原の内心（c29h-013）の直後、勝敗の分岐の前の共通部分の最後に、大山の心の声 c29h-013a を置く。追加の落ち・平野の突っ込みは足さない',
+    o && o.speaker === 'oyama' && o.text === '（ふっ……俺に決めさせるためかよ。\nまったく、初めての共同作業ってわけか。）' && order.indexOf('c29h-013a') === order.indexOf('c29h-013') + 1
+    && late.lines.at(-1).id === 'c29h-013a' && typeof late.next === 'function' && late.next({ ryuseiPrep: true }) === 'ryusei-win' && late.next({}) === 'ryusei-loss'
+    && G.scenes['ryusei-win'].lines[0].id === 'c29i-001' && G.scenes['ryusei-loss'].lines[0].id === 'c29j-001');
+  check('c29h-013a は一枚絵を外した通常画面（ベンチ）で、右に大山の試合用。勝利の経路は大山が続き（c29i-001）、敗北の経路（c29j-001）では消える',
+    shownAt('c29h-013a') === 'oyama/game-uniform-normal' && !V.stateAt(G, 'c29h-013a').cg && V.stateAt(G, 'c29h-013').cg === 'c29h-misora-shadowed-smile' && shownAt('c29h-013') === '-'
+    && shownAt('c29i-001') === 'oyama/game-uniform-normal' && shownAt('c29j-001') === '-');
+}
+
+// 本文の点検（docs/proofreading-2026-12.md）：確定修正7行
+{
+  const t = (id) => lineById.get(id).text;
+  check('点検の確定修正（c06-009b・c08-024・c09t-009・csecond-009・c19-001・c30-010e・c33j-003）が入っている',
+    /1つ取って、もう列の後ろへ戻る/.test(t('c06-009b')) && /^質問の続きを急いで書いた。\n書いたところを/.test(t('c08-024')) && /振り返った先輩に、それも手渡した/.test(t('c09t-009'))
+    && /邪魔にならないようにか、/.test(t('csecond-009')) && /ライトの欄には、昨日代わりに入った先輩/.test(t('c19-001')) && /走者がいてもあそこに腕を振れる/.test(t('c30-010e'))
+    && /代走のほうが先だった。小宮は球をつかむと、/.test(t('c33j-003')));
+  check('保留の候補（c08-008 など）は本文を変えていない', /どういうときなら2塁でいいのか聞いたとき、監督は答えなかった/.test(t('c08-008')) && /候補の表と名簿/.test(t('c15-008')));
 }
 
 
