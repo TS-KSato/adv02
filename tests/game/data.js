@@ -25,7 +25,7 @@ check('固定版の検証に通る', v.ok, v.errors.join(' / '));
 section('作品の識別子・版');
 check('作品IDは novelgame02-koshien', G.id === 'novelgame02-koshien', G.id);
 check('作品名は きみのための甲子園', G.title === 'きみのための甲子園', G.title);
-check('作品データの版は 2026.12-4（5-25 秋の取材場面の10行を削除）', G.dataVersion === '2026.12-4', G.dataVersion);
+check('作品データの版は 2026.12-5（2年目5月の練習試合を組み替え、前夜と挨拶・決勝前の行を削除）', G.dataVersion === '2026.12-5', G.dataVersion);
 check('使うキットの版は 0.1.0', G.kit === '0.1.0', G.kit);
 const kitJs = read('kit/releases/0.1.0/kit.js');
 const kitVersion = (kitJs.match(/const KIT_VERSION = '([^']+)'/) || [])[1];
@@ -600,14 +600,15 @@ section('時間経過・関係性・対戦相手の補強');
   const ao = leak(addedIn(['aotake-game']), /高め|浮い|浮く|高く/);
   check('青岳戦：試合当日の共通区間に追加した行は、直球が浮くことに触れない', ao.length === 0, ao.join(' '));
   const te = leak(addedIn(['teirei-final', 'rookies-teirei']), /前足|踏み出|外の直球|外の真っすぐ|外寄りの直球/);
-  check('帝嶺戦：決勝の朝と春の練習試合前に追加した行は、斎藤の前足や外の直球に触れない', te.length === 0, te.join(' '));
+  check('帝嶺戦：決勝の朝と2年目5月の練習試合に追加した行は、斎藤の前足や外の直球に触れない', te.length === 0, te.join(' '));
   check('決勝の朝の映像（c33a-003）は全経路の共通区間のまま', sceneOf.get('c33a-003') === 'teirei-final');
   // 斎藤・大山
-  check('ある先輩は小学校でも中学でも斎藤に敗れ、四球で歩かせても走塁で崩された', /小学校でも中学でも/.test(all) && /歩かせた/.test(all) && /2塁に走られた/.test(all));
-  check('決勝前は昔話を再説明せず「今度こそ、あいつの前で終わりたくない」', /今度こそ、あいつの前で終わりたくない/.test(all));
+  // 2年目5月に帝嶺と当たらないため、先輩と斎藤の因縁（設定は docs/characters-and-timeline.md に残す）と、それを受けた決勝前の一言は本文に出さない
+  check('先輩と斎藤の昔の対戦（小学校・中学）は本文に出さない（2年目5月に帝嶺と当たらない）', !/小学校でも中学でも/.test(all) && !/2塁に走られた/.test(all));
+  check('決勝前に、2年目の春の再戦を前提にした「今度こそ」の一言を置かない', !/今度こそ、あいつの前で終わりたくない/.test(all));
   check('大山の段階：練習で捕手が左手を開く／実戦で打者が振り遅れに気づく／甲子園で太鼓が途切れる',
     /左手を一度開き/.test(flat(byId.get('c03-042-p2'))) && /もうミットに入ってた/.test(flat(byId.get('c29d-000-p3'))) && /太鼓が/.test(flat(byId.get('c32e-001-p1'))));
-  check('三浦の母の映像：先輩は「俺じゃなくて母ちゃんに言え」、三浦が短く礼を返す', /俺じゃなくて母ちゃんに言え/.test(all) && /ありがと。使う/.test(all));
+  check('三浦の母の映像（帝嶺の準備のための前夜の確認）は本文に出さない（設定は残す）', !/俺じゃなくて母ちゃんに言え/.test(all) && !/ありがと。使う/.test(all));
   check('平野は2年として小宮に名乗り、中学の部活か硬式クラブかを尋ねる', /2年の平野/.test(flat(byId.get('c26-005-p1'))) && /部活？　それとも硬式のクラブ？/.test(flat(byId.get('c26-006-p1'))));
   // 保存互換
   const f0 = Object.fromEntries(Object.keys(G.flags).map((k) => [k, false]));
@@ -644,13 +645,14 @@ section('人物の判断と情報共有（選ばなかった経路でも、知�
   check('決勝：田原は根拠を聞いて読みを修正する（勝利側）', /開くのも早いと思ってました/.test(t('c33i-003a')) && /外の端でも届きます/.test(t('c33i-003a')));
   check('決勝：大山は内角を「逃げ」と言わず、最善と考えた外の低い端を選ぶ', !/逃げ/.test(t('c33k-001o')) && /外/.test(t('c33k-001o')) && /端/.test(t('c33k-001o')));
   check('決勝：斎藤がさらに対応して打つ描写は残す', /肩は最後まで残す/.test(t('c33k-001q')) && /右翼線/.test(t('c33k-002')));
-  // 小宮の挨拶
-  check('小宮の挨拶は家族同士の関係を伝える言い方（「御社」を使わない）', /お父様にお世話になっております/.test(t('c26e-006')) && !/御社/.test(t('c26e-006') + t('c26e-007')) && /父に？/.test(t('c26e-007')));
+  // 小宮の挨拶（2年目5月に斎藤と会わないため削除。小宮と斎藤の家族の設定は変えていない）
+  const allText = Object.values(G.scenes).flatMap((sc) => sc.lines.map((l) => l.text)).join('');
+  check('小宮と斎藤の挨拶の行は削除し、本文に残っていない', !ln.has('c26e-006') && !ln.has('c26e-007') && !/お父様にお世話になっております/.test(allText) && !/御社/.test(allText));
   // 動機の反復
-  const repeated = ['c14-002-p11', 'c18-001-p5', 'c26e-001-p28', 'c26e-001-p29', 'c29a-001-p13', 'c29a-001-p14', 'c29a-001-p17', 'c30-001-p7', 'c33a-001-p9'];
+  const repeated = ['c14-002-p11', 'c18-001-p5', 'c29a-001-p13', 'c29a-001-p14', 'c29a-001-p17', 'c30-001-p7'];
   check('野球の情報交換の締めを、毎回美空へ戻さない（整理した行に監督・前髪の描写がない）', repeated.every((id) => !/監督|前髪/.test(t(id))), repeated.filter((id) => /監督|前髪/.test(t(id))).join(' '));
   check('プレーへの反応と自己都合が続く場面（c30-019〜c30-022）は残す', ['c30-019', 'c30-020', 'c30-021', 'c30-022'].every((id) => ln.has(id)));
-  check('決勝前の会話は、質問への返答として情報が出る（全員が順番に述べない）', /\？$/.test(t('c33a-001-p2')) && ln.get('c33a-001-p3').speaker === 'hiyori' && /？$/.test(t('c33a-001-p5')) && !['c33a-001-p2','c33a-001-p3','c33a-001-p4','c33a-001-p5','c33a-001-p6','c33a-001-p7','c33a-001-p8','c33a-001-p9','c33a-001-p10','c33a-001-p11'].some((id) => ln.get(id).speaker === 'tahara'));
+  check('決勝前の会話は、質問への返答として情報が出る（全員が順番に述べない）', /\？$/.test(t('c33a-001-p2')) && ln.get('c33a-001-p3').speaker === 'hiyori' && !['c33a-001-p2','c33a-001-p3','c33a-001-p4','c33a-001-p10','c33a-001-p11'].some((id) => ln.get(id).speaker === 'tahara'));
 }
 
 section('選手としての平野と、先輩の一歩');
@@ -777,11 +779,11 @@ check('全経路で行き先が存在し、循環せず、孤立した場面が�
   routeProblems.size === 0 && scenes.every((key) => reachedScenes.has(key) || LEGACY_ONLY.includes(key)),
   [...routeProblems, ...scenes.filter(key => !reachedScenes.has(key) && !LEGACY_ONLY.includes(key))].join(' / '));
 {
-  // 旧い保存（両方 false）で、龍成戦より前の位置から再開した経路：自主練の場面より後から始まる（例：帝嶺との練習試合の前日）
+  // 旧い保存（両方 false）で、龍成戦より前の位置から再開した経路：自主練の場面より後から始まる（例：2年目5月の連休の練習試合）
   const before = { ...endingCounts }; const r0 = new Set(reachedScenes);
   for (const k of Object.keys(endingCounts)) delete endingCounts[k];
   visitRoute('rookies-teirei', Object.fromEntries(Object.entries(G.flags).map(([key, def]) => [key, def.default])));
-  check('旧い保存（自主練を未選択）で帝嶺との練習試合から再開すると、共通の描写を通り、5つの結末へ着く', reachedScenes.has('teirei-scrimmage-plain') && Object.keys(endingCounts).length === 5 && routeProblems.size === 0, JSON.stringify(endingCounts));
+  check('旧い保存（自主練を未選択）で2年目5月の連休の練習試合から再開すると、共通の描写を通り、5つの結末へ着く', reachedScenes.has('teirei-scrimmage-plain') && Object.keys(endingCounts).length === 5 && routeProblems.size === 0, JSON.stringify(endingCounts));
   for (const k of Object.keys(endingCounts)) delete endingCounts[k];
   Object.assign(endingCounts, before);
 }
@@ -932,8 +934,9 @@ check('平野の部屋（cblank-011〜cblank-013）では、机が隠れない�
 check('背景の未割り当ては0：全1,410行に納品の背景があり、無地の仮背景を使う行がない',
   allIds.every((id) => DELIVERED_BACKGROUNDS.includes(bgAt(id)) || ['c03-040-p1', 'c27-002'].includes(id)) && !/unassigned/.test(read('game.js')), allIds.filter((id) => !DELIVERED_BACKGROUNDS.includes(bgAt(id))).join(','));
 check('挿絵は指定の2行だけに出る（c03-040-p1：投手の手元、c27-002：走り出すスパイク）', JSON.stringify(allIds.filter((id) => INSERTS.includes(bgAt(id)))) === JSON.stringify(['c03-040-p1', 'c27-002']));
-check('5-26の帝嶺との練習試合（c26e-001〜c26e-010）は鳳翔のグラウンドで開催：ベンチ（hosho-field-bench）',
-  G.scenes['rookies-teirei'].lines.every((l) => bgAt(l.id) === 'hosho-field-bench'));
+check('5-26の連休の練習試合（対北陵、c26e-001-p1〜c26e-010）は鳳翔のグラウンドで開催：ベンチ（hosho-field-bench）、平野の出場はグラウンド（hosho-field-afternoon）',
+  ['rookies-teirei', 'rookies-teirei-after'].every((k) => G.scenes[k].lines.every((l) => bgAt(l.id) === 'hosho-field-bench'))
+  && ['teirei-scrimmage-fielding', 'teirei-scrimmage-batting', 'teirei-scrimmage-plain'].every((k) => G.scenes[k].lines.every((l) => bgAt(l.id) === 'hosho-field-afternoon')));
 check('E3（明日のない球場）は無人の球場にせず、観客席から決勝を見る行で koshien-field', bgAt('c32m-002') === 'koshien-field' && sceneOfLine.get('c32m-002') === 'aotake-no-tomorrow');
 section('立ち絵の演出（全編）');
 const portraitCues = G.cues.filter((c) => c.portrait !== undefined);
@@ -1000,7 +1003,7 @@ check('負傷姿（松葉杖）は病院の診察のあと（c18-020〜）と敗
   allIds.filter((id) => shownAt(id).includes('school-summer-injured')).every((id) => /^c18-0(2[0-8])$|^c20-00[78]$/.test(id)) && shownAt('c21-002').includes('oyama/practice-normal') && ['c18-018', 'c18-019'].every((id) => !shownAt(id).includes('oyama')));
 check('100m離れたバス停の大山を、美空・剛と同じ並びで見せない（c24-008〜c24-013-3 は立ち絵なし）', ['c24-008', 'c24-011', 'c24-013-3'].every((id) => shownAt(id) === '-'));
 check('田原・小宮の分岐：美空は通り過ぎるまで（c26a-007〜009、c26b-006〜008a）で、そのあと残さない', !shownAt('c26a-009a').includes('misora') && !shownAt('c26b-009').includes('misora') && shownAt('c26a-008').includes('misora/windbreaker-normal') && shownAt('c26b-008').includes('misora/windbreaker-normal'));
-check('前日の映像確認（c26e-001-p1〜p30）では、映像の中の斎藤を出さない', sceneLines('rookies-teirei').filter((id) => /^c26e-001-p/.test(id)).every((id) => !shownAt(id).includes('shinjo')) && shownAt('c26e-004') === 'komiya/game-uniform-normal,shinjo/game-uniform-normal');
+check('2年目5月の連休の練習試合（c26e-001-p1〜c26e-010）では、斎藤（帝嶺）の立ち絵を出さない', ['rookies-teirei', 'teirei-scrimmage-fielding', 'teirei-scrimmage-batting', 'teirei-scrimmage-plain', 'rookies-teirei-after'].every((k) => sceneLines(k).every((id) => !shownAt(id).includes('shinjo'))) && !G.cues.some((c) => c.portrait && c.portrait.char === 'shinjo' && /^c26/.test(c.at)));
 check('美空の大きな笑顔・喜び（c35-019〜c36-020）は合う差分がないので出さない', allIds.filter((id) => /^c3(5-(019|02[01])|6-)/.test(id)).every((id) => !shownAt(id).includes('misora')));
 check('名前のない人物・龍成選手・北陵監督・記者・保護者・インタビュアーは別人の素材で代用しない（使う人物は登録した12人だけ）', [...usedPortraits].every((x) => ['oyama', 'hiyori', 'nakata', 'sasaki', 'tahara', 'komiya', 'shinjo', 'muto', 'nohara', 'tsuyoshi', 'kawamoto', 'gen', 'misora'].includes(x.split('/')[0])));
 // 日和の服装（第6便。docs/portrait-staging.md）：背景（場所）と活動で決める。ベンチは屋根があっても屋外、屋内コンコースは帽子なし
@@ -1061,7 +1064,7 @@ const portraitSpans = [
   ['c26-003', 'oyama/practice-normal,tahara/practice-normal'], ['c26-006', 'komiya/practice-normal'], ['c26-009', '-'],
   ['c26a-002', 'oyama/practice-normal,tahara/practice-normal'], ['c26a-008', 'misora/windbreaker-normal,tahara/practice-normal'], ['c26a-009b', 'oyama/practice-angry,tahara/practice-normal'], ['c26a-010', 'tahara/practice-normal'],
   ['c26b-002', 'oyama/practice-normal,komiya/practice-normal'], ['c26b-008', 'misora/windbreaker-normal,komiya/practice-normal'], ['c26b-009', 'komiya/practice-normal'],
-  ['c26e-001-p2', 'hiyori/jersey-cap-normal'], ['c26e-001', '-'], ['c26e-005', 'komiya/game-uniform-normal,shinjo/game-uniform-normal'], ['c26e-009', 'komiya/game-uniform-normal'], ['c26e-010', '-'],
+  ['c26e-001-p1', 'hiyori/jersey-cap-normal'], ['c26e-001-q1', 'hiyori/jersey-cap-normal'], ['c26e-001', '-'], ['c26e-002-p8', 'hiyori/jersey-cap-normal,misora/game-uniform-normal'], ['c26e-002-z1', '-'], ['c26e-010', '-'],
   ['c27-005', 'komiya/practice-normal'], ['c27-009', 'hiyori/jersey-cap-normal,misora/game-uniform-normal'], ['c27-016', 'komiya/practice-normal'], ['c27-025', 'gen/casual-normal'], ['c28-015', 'nohara/game-uniform-normal'],
   ['c29a-003', 'hiyori/school-summer-trackpants-normal'], ['c29b-001', '-'], ['c29c-001', '-'], ['c29d-005', 'muto/game-uniform-normal,nohara/game-uniform-normal'], ['c29d-008-p2', 'oyama/game-uniform-normal'],
   ['c29f-002', 'tahara/game-uniform-normal'], ['c29g-001', 'tahara/game-uniform-normal'], ['c29h-003', 'misora/game-uniform-normal'], ['c29h-007', 'nohara/game-uniform-normal'], ['c29h-012', '-'], ['c29h-013', '-'],
@@ -1070,7 +1073,7 @@ const portraitSpans = [
   ['c30-025-p4', 'hiyori/jersey-normal'], ['c31a-004', '-'], ['c31a-007', 'hiyori/jersey-normal'], ['c31d-002', 'hiyori/school-summer-trackpants-normal'], ['c31h-001', '-'], ['c31k-003', '-'],
   ['c32b-005', 'hiyori/school-summer-trackpants-cap-normal'], ['c32c-002', 'hiyori/jersey-normal'], ['c32d-001', 'hiyori/jersey-normal'], ['c32e-001-p4', 'tahara/game-uniform-normal'], ['c32e-002c', 'oyama/game-uniform-normal'],
   ['c32g-002', 'tahara/game-uniform-normal'], ['c32h-003', '-'], ['c32i-004', 'oyama/game-uniform-normal,tahara/game-uniform-normal'], ['c32l-001', '-'], ['c32m-003', '-'],
-  ['c33a-001-p6', 'hiyori/school-summer-trackpants-normal,komiya/game-uniform-normal'], ['c33a-001-p11', 'hiyori/school-summer-trackpants-normal,oyama/game-uniform-normal'], ['c33c-001', 'hiyori/school-summer-trackpants-normal'],
+  ['c33a-001-p4', 'hiyori/school-summer-trackpants-normal'], ['c33a-001-p11', 'hiyori/school-summer-trackpants-normal,oyama/game-uniform-normal'], ['c33c-001', 'hiyori/school-summer-trackpants-normal'],
   ['c33d-001i', 'gen/casual-normal'], ['c33d-001k', 'kawamoto/casual-normal'], ['c33d-001n', 'hiyori/school-summer-trackpants-cap-normal'], ['c33d-001r', '-'], ['c33f-002', 'hiyori/school-summer-trackpants-cap-normal,tahara/game-uniform-normal'],
   ['c33i-004', 'tahara/game-uniform-normal'], ['c33k-001n', '-'], ['c33l-002', 'misora/game-uniform-normal,shinjo/game-uniform-normal'], ['c33l-005', 'shinjo/game-uniform-normal'], ['c33l-008', 'oyama/game-uniform-normal'],
   ['clastout-002', '-'], ['clastout-005', 'hiyori/school-summer-trackpants-cap-normal'], ['c34-003', '-'], ['c34-014', 'hiyori/school-summer-trackpants-cap-normal'], ['c35-009', 'misora/game-uniform-normal,oyama/game-uniform-normal'],
@@ -1248,11 +1251,11 @@ check('一枚絵の区間は通常の立ち絵を重ねない', allIds.filter(id
     'tahara-and-komiya': '2年目・4月｜鳳翔グラウンド',
     'tahara-catching': '2年目・4月｜鳳翔グラウンド',
     'komiya-fielding': '2年目・4月｜鳳翔グラウンド',
-    'rookies-teirei': '2年目・5月｜帝嶺との練習試合の前日',
-    'teirei-scrimmage-fielding': '2年目・5月｜帝嶺との練習試合',
-    'teirei-scrimmage-batting': '2年目・5月｜帝嶺との練習試合',
-    'teirei-scrimmage-plain': '2年目・5月｜帝嶺との練習試合',
-    'rookies-teirei-after': '2年目・5月｜帝嶺との練習試合',
+    'rookies-teirei': '2年目・5月の連休｜鳳翔グラウンド',
+    'teirei-scrimmage-fielding': '2年目・5月の連休｜鳳翔グラウンド',
+    'teirei-scrimmage-batting': '2年目・5月の連休｜鳳翔グラウンド',
+    'teirei-scrimmage-plain': '2年目・5月の連休｜鳳翔グラウンド',
+    'rookies-teirei-after': '2年目・5月の連休｜鳳翔グラウンド',
     'finish-it-this-year': '2年目・夏の県大会前｜鳳翔グラウンド',
     'nohara-reanalysis': '2年目・夏の県大会｜夜の龍成の部室',
     'ryusei-rematch': '2年目・夏の県大会決勝｜龍成戦',
@@ -1316,7 +1319,7 @@ check('一枚絵の区間は通常の立ち絵を重ねない', allIds.filter(id
   const W = { KIT_GAME: G };
   new Function('window', read('game-scene-label.js'))(W);
   const SW = W.GAME_SCENE_SWITCHES || [];
-  check('場面の途中の切り替えは 30 か所', SW.length === 30, String(SW.length));
+  check('場面の途中の切り替えは 29 か所（2年目5月の練習試合は1日の場面になり、c26e-001 の切り替えを外した）', SW.length === 29, String(SW.length));
   const allLines = Object.keys(G.scenes).flatMap((k) => G.scenes[k].lines.map((l) => l.id));
   const prevLabel = (id) => { const sc = G.scenes[sceneOfLine.get(id)]; const i = sc.lines.findIndex((l) => l.id === id); let lab = sc.title; for (const l of sc.lines.slice(0, i)) { const w = SW.find((s) => s.at === l.id); if (w) lab = w.label; } return i === 0 ? null : lab; };
   const badSw = SW.filter((s) => !allLines.includes(s.at) || !s.label || (prevLabel(s.at) !== null ? prevLabel(s.at) === s.label : !s.flashback));
@@ -1372,7 +1375,7 @@ check('一枚絵の区間は通常の立ち絵を重ねない', allIds.filter(id
   check('本文の姓は「斎藤」に統一（斉藤・齋藤・齊藤・さいとう・サイトウの表記ゆれがない）', !shown.some((t) => /斉藤|齋藤|齊藤|さいとう|サイトウ/.test(String(t))) && lineById.get('c13-002').text.includes('斎藤柔斗') && lineById.get('c13-023').text.includes('帝嶺の斎藤です'));
   // 登場・映像・過去の対戦への言及・勝敗の各経路で、同じ名前
   const mention = (keys) => keys.every((k) => G.scenes[k].lines.some((l) => l.text.includes('斎藤') || l.speaker === 'shinjo'));
-  check('斎藤の登場（5月の練習試合）・映像と過去の対戦（翌年の前日）・龍成戦での言及・決勝（準備・当日の確認・勝ち・負け）・表彰のあと・優勝インタビューで、名前が「斎藤」', mention(['shinjo-first-meeting', 'rookies-teirei', 'ryusei-middle', 'teirei-final', 'teirei-prepared', 'teirei-game', 'teirei-recovered', 'teirei-unrecovered', 'teirei-battery-brief', 'teirei-win', 'teirei-loss', 'teirei-champion-shinjo', 'last-out', 'public-proposal']));
+  check('斎藤の登場（1年目5月の練習試合）・龍成戦での言及・決勝（準備・当日の確認・勝ち・負け）・表彰のあと・優勝インタビューで、名前が「斎藤」', mention(['shinjo-first-meeting', 'ryusei-middle', 'teirei-final', 'teirei-prepared', 'teirei-game', 'teirei-recovered', 'teirei-unrecovered', 'teirei-battery-brief', 'teirei-win', 'teirei-loss', 'teirei-champion-shinjo', 'last-out', 'public-proposal']));
   // 現行のコード・資料・素材一覧に旧名を残さない（改名の記録と、旧表記の既読を引き継ぐ処理の対応表だけは理由がある）
   const files = ['game.js', 'game.css', 'index.html', 'README.md', 'assets/portraits/portraits-list.csv', ...fs.readdirSync(ROOT).filter((f) => /^game-.*\.js$/.test(f)), ...fs.readdirSync(path.join(ROOT, 'docs')).filter((f) => f.endsWith('.md')).map((f) => 'docs/' + f)];
   const allowed = { 'game-seen-carry.js': 2, 'docs/characters-and-timeline.md': 1 };
@@ -1429,14 +1432,14 @@ check('一枚絵の区間は通常の立ち絵を重ねない', allIds.filter(id
   check('技術の整合：ベースへ入る足は中学からの反復（冬の投内連係 cwinter-028 と同じ）。高校で磨くのは打球への1歩目／真っすぐへの間に合わせ方',
     /ベースへ入る足なら、中学から毎日やってきた/.test(lineById.get('cxf-003').text) && /中学で、ベースの手前で捕って/.test(lineById.get('cwinter-028').text) && /中学では、足を高く上げて/.test(lineById.get('cxb-003').text));
   check('一度で完成させない：守備は浮くのが早すぎる失敗、打撃は最初の詰まりと、最後まで残る足の上がり', /浮くのが早すぎた/.test(lineById.get('cxf-008').text) && /詰まった/.test(lineById.get('cxb-006').text) && /ときどき足が上がっていた/.test(lineById.get('cxb-012').text));
-  check('帝嶺との練習試合：起用の理由（後半は控えの2年と1年を順に出す）と、出場中の記録は日和が受け持つ', /控えの2年と1年を順に出す/.test(lineById.get('c26e-002-p1').text) && /代わるね/.test(lineById.get('c26e-002-p5').text) && /日和の字/.test(lineById.get('c26e-002-z1').text));
+  check('2年目5月の連休の練習試合：起用の理由（後半は控えの2年と1年を順に出す）と、出場中の記録は日和が受け持つ', /控えの2年と1年を順に出す/.test(lineById.get('c26e-002-p1').text) && /代わるね/.test(lineById.get('c26e-002-p5').text) && /日和の字/.test(lineById.get('c26e-002-z1').text));
   check('出場前の美空とのやり取り：近くにいてほしい美空と、「俺も選手ですよ。試合、出たいです」。出場は取り消さない', lineById.get('c26e-002-p8').speaker === 'misora' && /近くにいてくれたほうが/.test(lineById.get('c26e-002-p8').text) && lineById.get('c26e-002-p9').text === '監督、俺も選手ですよ。試合、出たいです。' && /行ってらっしゃい/.test(lineById.get('c26e-002-p11').text));
   check('成果：守備は1つの打球処理（1塁でアウト）、打撃は1本の中前打。得点は動かさず、旧い保存の共通描写は選択を前提にしない',
     /1塁手の胸に収まった/.test(lineById.get('c26f-005').text) && /中前/.test(lineById.get('c26g-007').text) && /その回は終わった/.test(lineById.get('c26g-006').text)
     && !G.scenes['teirei-scrimmage-plain'].lines.some((l) => /去年の夏|ノックのたび|置きティー|岡田|浮かせ|すり足/.test(l.text)));
   const newLines = ['summer-extra-practice', 'summer-practice-fielding', 'summer-practice-batting', 'teirei-scrimmage-fielding', 'teirei-scrimmage-batting', 'teirei-scrimmage-plain'].flatMap((k) => G.scenes[k].lines.map((l) => l.id));
   check('平野の立ち絵は出さない。プレー中（出場の3場面）と自主練の場面は、立ち絵を出さない', newLines.every((id) => shownAt(id) === '-') && !G.cues.some((c) => c.portrait && c.portrait.char === 'hirano' && /^(cx|c26[fgh]|c26e-002-)/.test(c.at)));
-  check('既存の見せ場を維持：大山の先発・岡田の声掛け・小宮の中継・試合後の小宮と斎藤の挨拶', ['c26e-001', 'c26e-001-p31', 'c26e-002', 'c26e-003', 'c26e-005', 'c26e-010'].every((id) => lineById.has(id)) && G.scenes['rookies-teirei-after'].lines.slice(2).map((l) => l.id).join(',') === 'c26e-003,c26e-004,c26e-005,c26e-006,c26e-007,c26e-008,c26e-009,c26e-010');
+  check('既存の見せ場を維持：大山の先発と田原の捕球・岡田の声掛け・小宮の中継。試合後は記録の受け取りと確認だけ（斎藤との挨拶は削除）', ['c26e-001', 'c26e-001-p31', 'c26e-002'].every((id) => lineById.has(id)) && G.scenes['rookies-teirei-after'].lines.map((l) => l.id).join(',') === 'c26e-002-z1,c26e-002-z2,c26e-010');
   // バント守備に足した笑い（c06-009a-j1〜j4）は作者の判断で削除した（版 2026.12-2、docs/baseball-review.md）
   const cs = G.scenes['coaching-start'].lines.map((l) => l.id);
   check('バント守備の追加の笑い（c06-009a-j1〜j4）は削除し、c06-009a のあとは c06-009b へ続く。選択肢と分岐は変えない',
@@ -1448,13 +1451,13 @@ check('一枚絵の区間は通常の立ち絵を重ねない', allIds.filter(id
   // 旧い保存（2026.11-5）からの移行：位置・既存のフラグ・既読・CG 解放は保ち、自主練は「未選択」（両方 false）
   const prevGame = { ...G, dataVersion: '2026.11-5', flags: Object.fromEntries(Object.entries(G.flags).filter(([k]) => !/^hirano/.test(k))) };
   const prevFlags = { ryuseiPrep: true, ryuseiRecovery: false, konanPrep: false, konanRecovery: true, aotakePrep: false, aotakeRecovery: false, teireiPrep: false, teireiRecovery: false };
-  const prevRec = { v: 1, game: G.id, dataVersion: '2026.11-5', flagSchema: saves.flagSchema(prevGame), auto: { at: 'c26e-001-p20', flags: prevFlags, dataVersion: '2026.11-5' },
+  const prevRec = { v: 1, game: G.id, dataVersion: '2026.11-5', flagSchema: saves.flagSchema(prevGame), auto: { at: 'c26e-001-p20', flags: prevFlags, dataVersion: '2026.11-5' }, // c26e-001-p20 は版 2026.12-5 で削除（c26e-001-p1 へ移る）
     slots: [{ at: 'csummer-018', flags: prevFlags, dataVersion: '2026.11-5' }, { at: 'c31a-003', flags: prevFlags, dataVersion: '2026.11-5' }, null],
-    seen: ['c26e-001-p20#' + V.hashLine(lineById.get('c26e-001-p20')), 'c13-002#' + V.hashLine(lineById.get('c13-002'))], gallery: { 'c04-misora-arrival': true } };
+    seen: ['c26e-001-p1#' + V.hashLine(lineById.get('c26e-001-p1')), 'c13-002#' + V.hashLine(lineById.get('c13-002'))], gallery: { 'c04-misora-arrival': true } };
   const mig = saves.assess(G, prevRec, JSON.stringify(prevRec));
   const want = { ...prevFlags, hiranoFieldWork: false, hiranoBatWork: false };
   check('旧版 2026.11-5 の保存は移行され、位置・既存のフラグ・既読・CG 解放を保ち、自主練は未選択（両方 false）になる',
-    mig.mode === 'migrated' && mig.record.auto.at === 'c26e-001-p20' && JSON.stringify(mig.record.auto.flags) === JSON.stringify(want)
+    mig.mode === 'migrated' && mig.record.auto.at === 'c26e-001-p1' && JSON.stringify(mig.record.auto.flags) === JSON.stringify(want)
     && mig.record.slots[0].at === 'csummer-018' && mig.record.slots[1].at === 'c31a-003' && mig.record.slots.slice(0, 2).every((p) => JSON.stringify(p.flags) === JSON.stringify(want))
     && mig.record.seen.length === 2 && mig.record.gallery['c04-misora-arrival'] === true, JSON.stringify(mig.record && mig.record.auto));
   check('それより前の各版（2026.10-1〜2026.11-4）からの移行も、自主練は未選択になる', ['2026.10-1', '2026.11-1', '2026.11-2', '2026.11-3', '2026.11-4'].every((v) => { const f = G.migrations[v].flags({ ryuseiPrep: true, ryuseiRecovery: false, konanPrep: false, konanRecovery: false, aotakePrep: false, aotakeRecovery: false, teireiPrep: false, teireiRecovery: false }, {}); return f.hiranoFieldWork === false && f.hiranoBatWork === false; }));
@@ -1685,6 +1688,43 @@ check('c11a-007 は大山「平野、お前モテねえだろ。」。直前の�
   check('版 2026.12-3 の保存は移行され、削除した行の位置は続きの行（c25-008→c25-004a、c25-013→c25-014、c25-015→c25-005、c25-017→c25-018）から再開する。ほかの位置・フラグ・既読・CG 解放は保つ',
     m.mode === 'migrated' && m.record.auto.at === 'c25-004a' && m.record.slots[0].at === 'c25-014' && m.record.slots[1].at === 'c25-005' && m.record.slots[2].at === 'c25-018'
     && JSON.stringify(m.record.auto.flags) === JSON.stringify(f) && m.record.seen.length === 1 && m.record.gallery['c04-misora-arrival'] === true, JSON.stringify(m.record && m.record.auto));
+}
+
+// 2年目5月の練習試合の組み替え（docs/may-scrimmage-review-2026-12.md）：連休に県内の3校が鳳翔のグラウンドに集まり、各校が自校のチームで試合をする。描くのは北陵との1試合
+{
+  const t = (id) => lineById.get(id).text;
+  const mayKeys = ['rookies-teirei', 'teirei-scrimmage-fielding', 'teirei-scrimmage-batting', 'teirei-scrimmage-plain', 'rookies-teirei-after'];
+  const mayText = mayKeys.flatMap((k) => [G.scenes[k].title, ...G.scenes[k].lines.map((l) => (l.speaker ? G.speakers[l.speaker] : '') + l.text)]).join('\n');
+  check('2年目5月：連休に県内の3校が鳳翔のグラウンドに集まり、描く1試合の相手は北陵（各校が自校のチームで試合をする）',
+    /5月の連休/.test(t('c26e-001-p1')) && /3校/.test(t('c26e-001-p1')) && /北陵/.test(t('c26e-001-q1')) && /新しい投手を順番に/.test(t('c26e-001-q1')) && /準々決勝/.test(t('c26e-001-q2')) && /卒業/.test(t('c26e-001-q2')));
+  check('2年目5月の場面に、帝嶺・斎藤・前夜の映像確認・挨拶が出ない（斎藤の話者も使わない）',
+    !/帝嶺|斎藤|映像|タブレット|お父様|前日/.test(mayText) && !mayKeys.some((k) => G.scenes[k].lines.some((l) => l.speaker === 'shinjo')));
+  check('場面名は「2年目・5月の連休｜鳳翔グラウンド」（内部の場面キー rookies-teirei・teirei-scrimmage-* は保存のため維持）', mayKeys.every((k) => G.scenes[k].title === '2年目・5月の連休｜鳳翔グラウンド'));
+  check('残した見せ場：田原が大山を受ける・岡田の声・小宮の中継・平野の出場（3経路）・出場中は日和が記録し、試合後に平野が確かめる',
+    /田原のミット/.test(t('c26e-001')) && /打たせていいぞ/.test(t('c26e-001-p31')) && /小宮/.test(t('c26e-002')) && /3塁へ投げた/.test(t('c26e-002'))
+    && /日和の字/.test(t('c26e-002-z1')) && /もう一度見た/.test(t('c26e-002-z2')) && /小宮の名前を確かめた/.test(t('c26e-010')));
+  check('相手も投手を試している（打席の経路・旧い保存の経路で北陵が投手を替える）', /北陵は投手を替えていた/.test(t('c26g-001')) && /北陵は投手を替えていた/.test(t('c26h-003')));
+  check('1年目5月の帝嶺との練習試合（斎藤の初登場）は残す', G.scenes['shinjo-first-meeting'].title === '1年目・5月｜帝嶺との練習試合' && /帝嶺の斎藤です/.test(t('c13-023')));
+  check('決勝前の「春」の情報は、1年目の春の対戦（去年の春）として示し、選択肢の意味は変えない',
+    G.scenes['teirei-final'].choices.map((c) => c.text)[0] === '去年の春と今大会の斎藤の打席を比べる' && JSON.stringify(G.scenes['teirei-final'].choices.map((c) => [c.to, c.set || null])) === JSON.stringify([['teirei-prepared', { teireiPrep: true }], ['teirei-unprepared', null]])
+    && ['c33a-002', 'c33a-003', 'c33b-001', 'c33f-003', 'c33g-001-p1', 'c33i-002'].every((id) => /去年の春/.test(t(id)))
+    && !G.scenes['teirei-final'].lines.some((l) => /^c33a-001-p[5-9]$/.test(l.id)));
+  check('決勝前は、去年の映像だけで斎藤の今を決めない（昨日の映像・今大会と比べる／田原の今日の観察と合わせる）', /昨日の映像/.test(t('c33a-003')) && /昨日の映像/.test(t('c33b-001')) && /引きつけてる/.test(t('c33f-003')));
+  check('斎藤の立ち絵の出番（c26e-003・c26e-009・c33a-001-p5・c33a-001-p7 の指定）を解除した', !G.cues.some((c) => ['c26e-003', 'c26e-009', 'c33a-001-p5', 'c33a-001-p7'].includes(c.at)));
+  // 版 2026.12-4 の保存：削除した行の位置は流れの続きへ。フラグ・手動保存・既読・CG 解放は保ち、本文を変えた行は既読にしない
+  const prev = { ...G, dataVersion: '2026.12-4' };
+  const f = { ryuseiPrep: false, ryuseiRecovery: true, konanPrep: true, konanRecovery: false, aotakePrep: false, aotakeRecovery: true, teireiPrep: true, teireiRecovery: false, hiranoFieldWork: false, hiranoBatWork: true };
+  const rec = { v: 1, game: G.id, dataVersion: '2026.12-4', flagSchema: saves.flagSchema(prev), auto: { at: 'c26e-001-p15', flags: f, dataVersion: '2026.12-4' },
+    slots: [{ at: 'c26e-005', flags: f, dataVersion: '2026.12-4' }, { at: 'c33a-001-p7', flags: f, dataVersion: '2026.12-4' }, { at: 'c26e-002-p8', flags: f, dataVersion: '2026.12-4' }],
+    seen: ['c13-002#' + V.hashLine(lineById.get('c13-002')), 'c26e-005#00000000', 'c26e-001-p1#00000000'], gallery: { 'c04-misora-arrival': true } };
+  const m = saves.assess(G, rec, JSON.stringify(rec));
+  check('版 2026.12-4 の保存は移行され、削除した行の位置は続きの行（c26e-001-p15→c26e-001-p1、c26e-005→c26e-010、c33a-001-p7→c33a-001-p10）から再開する。ほかの位置・フラグ・CG 解放は保つ',
+    m.mode === 'migrated' && m.record.auto.at === 'c26e-001-p1' && m.record.slots[0].at === 'c26e-010' && m.record.slots[1].at === 'c33a-001-p10' && m.record.slots[2].at === 'c26e-002-p8'
+    && JSON.stringify(m.record.auto.flags) === JSON.stringify(f) && m.record.slots.every((x) => JSON.stringify(x.flags) === JSON.stringify(f)) && m.record.gallery['c04-misora-arrival'] === true, JSON.stringify(m.record && m.record.auto));
+  check('移行後の既読：変えていない行の既読は残し、削除した行は落とし、本文を変えた行（c26e-001-p1 など）は既読にしない',
+    m.record.seen.includes('c13-002#' + V.hashLine(lineById.get('c13-002'))) && !m.record.seen.some((x) => x.startsWith('c26e-005#'))
+    && !['c26e-001-p1', 'c26e-001-q1', 'c26e-001-q2', 'c26e-001-p30', 'c26e-001', 'c26e-002-z2', 'c26e-010', 'c33a-002', 'c33a-003'].some((id) => m.record.seen.includes(id + '#' + V.hashLine(lineById.get(id)))));
+  check('過去の移行（2026.10-1〜2026.12-3）も、削除した行を続きの行へ移す', ['2026.11-5', '2026.12-1', '2026.12-3'].every((v) => G.migrations[v].lines['c26e-006'] === 'c26e-010' && G.migrations[v].lines['c33a-001-p9'] === 'c33a-001-p10'));
 }
 
 // PR #53 の保留候補の確認（docs/interview-review-2026-12.md）：作品内で判断できたものの最小修正
