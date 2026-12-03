@@ -52,10 +52,14 @@ node tests/game/data.js
 
 ## ブラウザ・フォント
 
-- 試験は完全版の Chromium（新しいヘッドレス）で動かす。`KIT_CHROMIUM_PATH` に実行ファイルのパスを指定する。
-  - この開発環境：`/opt/pw-browsers/chromium`（Chrome for Testing 153）。
-  - CI：Playwright 1.56.1 付属の完全版 Chromium（`require('playwright').chromium.executablePath()`）。
+- 試験は完全版の Chrome（新しいヘッドレス）で動かす。`KIT_CHROMIUM_PATH` に実行ファイルのパスを指定する。
+  - この開発環境：`/opt/pw-browsers/chromium`（Chrome for Testing 153.0.8010.12）。
+  - CI：同じ版の Chrome for Testing（153.0.8010.12）を取得して使う（`.github/workflows/tests.yml` の `CHROME_VERSION`）。開発環境の版が変わったら合わせる。
 - 指定しないと、Playwright はヘッドレス専用版（chromium-headless-shell）を使う。ヘッドレス専用版では文字の幅など描画が少し違い、「影の笑み」の本文枠を隠す確認（操作の行の幅）が食い違う。そのため使わない。
+- Playwright 1.56.1 付属の Chromium 141（完全版）でも、開発環境と結果が食い違う確認がある（21件。2026年12月の CI で確認）。
+  - 画像の切り替え（`stageSwitching`、3つの画面の大きさ）：画像の応答を遅らせている間、先読み・デコードの済んだ一枚絵・立ち絵を表示した直後のフレームで、まだ読み込み中（`complete` でない）になる。試験の要求の横取り（route）でキャッシュが効かない条件で、同じ画像を取り直していると推定している（原因は未確定）。
+  - 「影の笑み」の 1280×720（`revealFlow`・`revealUiFlow`）：ページ表示の幅が 51.8 と 52.7 で食い違う。
+  - 期待値は変えていない。古い版で試すときは、この食い違いを確かめてから判断する。
 - 本文の収まりはフォントに依存する。日本語フォントは IPA ゴシックと WenQuanYi Zen Hei（Ubuntu の `fonts-ipafont-gothic`・`fonts-wqy-zenhei`）。`sans-serif:lang=ja` は WenQuanYi Zen Hei になる。CI も同じものを入れる。
 
 ## CI（GitHub Actions）
