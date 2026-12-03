@@ -934,7 +934,7 @@ async function expressionsInPlay(browser, viewport, label) {
   await advance(page);
   check('c08-023 は激怒のまま「次は50周じゃ済まない気がした。」', (await show(page)).lineId === 'c08-023' && (await show(page)).prose === '次は50周じゃ済まない気がした。' && (await files()) === 'right:nakata-practice-rage.webp', await files());
   await advance(page); await waitPortraitLoaded(page);
-  check('c08-024 で質問をやめた平野の行動（質問の続きを書いて紙を渡す）へつながる', /^質問の続きを急いで書いて、紙を渡した。/.test((await show(page)).prose));
+  check('c08-024 で質問をやめた平野の行動（質問の続きを書き、見せようと持ち上げた紙を監督が取る）へつながる', /^質問の続きを急いで書いた。\n書いたところを監督に見せるつもりで持ち上げたら、\nもう端をつまんで取られていた。/.test((await show(page)).prose));
   l = await one('misora-game-uniform-normal.webp');
   check('c08-024 で美空との通常の会話画面に戻り、寄りの配置は解除される', (await show(page)).lineId === 'c08-024' && (await files()) === 'right:misora-game-uniform-normal.webp' && l.right >= l.vw - 1, await files());
 
@@ -4103,7 +4103,107 @@ async function sasakiMorningFlow(browser, viewport, full) {
   await ctx.close();
 }
 
-// 第10便（試作）：決勝の敗戦後の中田の後ろ姿（c20-009〜c20-010）と、駅前の平野の心の声（c24-007b-p1）
+// 本文の点検（docs/proofreading-2026-12.md）：龍成戦の大山の心の声（c29h-013a）と、変更した本文の表示
+async function proofreadFlow(browser, viewport, full) {
+  const size = viewport.width + '×' + viewport.height;
+  section('本文の点検と龍成戦の大山の心の声（' + size + '）');
+  const ctx = await browser.newContext({ viewport });
+  const page = await openGame(ctx, { speedZero: true });
+  await clickText(page, 'はじめから');
+  await settled(page);
+  const goTo = async (id, flags = {}) => {
+    await page.evaluate(([key, at, fl]) => { const raw = JSON.parse(localStorage.getItem(key)); raw.auto = { ...raw.auto, at, flags: { ...raw.auto.flags, ...fl } }; localStorage.setItem(key, JSON.stringify(raw)); }, [SAVE_KEY, id, flags]);
+    await resumeHere(page);
+  };
+  const st = () => settled(page).then(() => page.waitForFunction(() => [...document.querySelectorAll('.kit-portrait img')].every((i) => i.complete), null, { timeout: 8000 }).catch(() => {})).then(() => page.evaluate(() => {
+    const line = KIT.byId.get(KIT.s.lineId).line;
+    const lim = Math.min(document.querySelector('.kit-bar').getBoundingClientRect().top, KIT.ui.dialogue.getBoundingClientRect().top);
+    const pr = KIT.ui.prose, d = KIT.ui.dialogue.getBoundingClientRect(), p = pr.getBoundingClientRect();
+    const imgs = [...document.querySelectorAll('.kit-portrait img')].map((i) => { const r = i.getBoundingClientRect(); return { file: i.getAttribute('src').split('/').pop().replace('.webp', ''), slot: i.closest('.kit-portrait-left') ? 'L' : 'R', top: r.top + 77 / 1280 * r.height, chin: r.top + 260 / 1280 * r.height }; });
+    return { line: KIT.s.lineId, speaker: KIT.ui.speaker.hidden ? '' : KIT.ui.speaker.textContent, prose: pr.textContent === line.text, fits: p.bottom <= d.bottom + 1 && p.top >= d.top - 1 && pr.scrollWidth <= pr.clientWidth + 1 && pr.scrollHeight <= pr.clientHeight + 1,
+      ports: imgs.map((i) => i.slot + ':' + i.file).join('+'), faceOk: imgs.every((i) => i.top >= -1 && i.chin <= lim + 1), cg: KIT.ui.cg.hidden ? '' : KIT.ui.cg.getAttribute('src').split('/').pop().replace('.webp', ''),
+      seen: KIT.s.seen.has(line.id + '#' + KitValidate.hashLine(line)), phase: window.GAME_REVEAL ? GAME_REVEAL.phase : 'none' };
+  }));
+  // 変更・追加した本文が本文枠に収まる（はみ出し・欠けがない）
+  const bad = [];
+  for (const id of ['c06-009b', 'c08-024', 'c09t-009', 'csecond-009', 'c19-001', 'c29h-011', 'c29h-013a', 'c30-010e', 'c33j-003']) {
+    await page.evaluate((id) => KIT.goLine(id, { jump: true, instant: true }), id);
+    const s = await st();
+    if (s.line !== id || !s.prose || !s.fits) bad.push(id + ' ' + JSON.stringify(s));
+  }
+  check(size + '：変更・追加した本文（c06-009b ほか9行）が、本文枠に欠けずに収まる', bad.length === 0, bad.slice(0, 2).join(' / '));
+  // 通常送り：c29h-011 → 一枚絵（c29h-012〜c29h-013）→ 大山の心の声（c29h-013a）→ 敗北の経路（c29j-001）
+  const seq = async (flags, want) => {
+    await goTo('c29h-011', flags);
+    const got = [];
+    for (let i = 0; i < 6; i++) {
+      await page.waitForFunction(() => !window.GAME_REVEAL || GAME_REVEAL.phase !== 'waiting', null, { timeout: 10000 }).catch(() => {});
+      if (await page.evaluate(() => GAME_REVEAL.phase === 'hidden')) await page.evaluate(() => KIT.next());
+      const s = await st();
+      got.push(s.line + '|' + s.cg + '|' + s.ports + '|' + s.speaker);
+      if (s.line === 'c29h-013a' && (!s.faceOk || !s.fits)) got.push('見切れ ' + JSON.stringify(s));
+      if (s.line === 'c29h-013a') await snap(page, 'ryusei-oyama-' + viewport.width + 'x' + viewport.height + (flags.ryuseiPrep ? '-win' : '-loss'));
+      if (s.line === want.at(-1).split('|')[0]) break;
+      await advance(page);
+    }
+    return { ok: JSON.stringify(got) === JSON.stringify(want), got };
+  };
+  const common = ['c29h-011||R:misora-game-uniform-normal|', 'c29h-012|c29h-misora-shadowed-smile||', 'c29h-013|c29h-misora-shadowed-smile||野原', 'c29h-013a||R:oyama-game-uniform-normal|大山'];
+  const lose = await seq({ ryuseiPrep: false, ryuseiRecovery: false }, [...common, 'c29j-001|||']);
+  check(size + '：敗北の経路：影の笑みは c29h-012〜c29h-013、c29h-013a で通常画面に戻って大山（試合用）の心の声、c29j-001 で大山が消える', lose.ok, JSON.stringify(lose.got));
+  const win = await seq({ ryuseiPrep: true }, [...common, 'c29i-001||R:oyama-game-uniform-normal|']);
+  check(size + '：勝利の経路：c29h-013a の大山から、c29i-001（打順表を差し出す）へ大山の立ち絵のまま続く（一枚絵は残らない）', win.ok, JSON.stringify(win.got));
+  if (full) {
+    // 保存からの再開
+    await goTo('c29h-013a', { ryuseiPrep: false, ryuseiRecovery: false });
+    let s = await st();
+    check(size + '：c29h-013a の保存から再開すると、一枚絵なしで大山の心の声から始まる', s.line === 'c29h-013a' && s.cg === '' && s.ports === 'R:oyama-game-uniform-normal' && s.speaker === '大山' && s.prose, JSON.stringify(s));
+    await goTo('c29h-013');
+    s = await st();
+    check(size + '：c29h-013 の保存から再開すると、影の笑みの一枚絵で野原の内心（立ち絵なし）', s.line === 'c29h-013' && s.cg === 'c29h-misora-shadowed-smile' && s.ports === '', JSON.stringify(s));
+    const record = () => page.evaluate(() => { window.__rec = []; window.__recOn = true; const tick = () => { if (KIT.s.screen === 'play' && !KIT_STAGE.pending) { const cg = KIT.ui.cg; const k = KIT.s.lineId + '|' + (cg.hidden ? '' : cg.getAttribute('src').split('/').pop()) + '|' + [...document.querySelectorAll('.kit-portrait img')].map((p) => p.getAttribute('src').split('/').pop()).join('+'); if (window.__rec.at(-1) !== k) window.__rec.push(k); } if (window.__recOn) requestAnimationFrame(tick); }; requestAnimationFrame(tick); });
+    const wrong = async () => (await page.evaluate(() => { window.__recOn = false; return window.__rec; })).filter((k) => { const [id, cg, p] = k.split('|'); return (cg.includes('shadowed-smile') && !['c29h-012', 'c29h-013'].includes(id)) || (id === 'c29h-013a' && (cg || p !== 'oyama-game-uniform-normal.webp')) || (id === 'c29j-001' && p.includes('oyama')); });
+    // AUTO（敗北の経路）
+    await goTo('c29h-011', { ryuseiPrep: false, ryuseiRecovery: false }); await page.evaluate(() => { KIT.s.speed = 30; });
+    await record(); await clickText(page, 'AUTO');
+    await page.waitForFunction(() => KIT.s.lineId === 'c29j-001', null, { timeout: 60000 }).catch(() => {});
+    await clickText(page, 'AUTO'); await page.evaluate(() => { KIT.s.speed = 0; });
+    const wa = await wrong(); s = await st();
+    check(size + '：AUTO で c29h-011 から敗北の経路へ進めても、一枚絵は c29h-012〜c29h-013 だけで、大山は c29h-013a で出て c29j-001 で消える', wa.length === 0 && s.line === 'c29j-001' && s.cg === '' && s.ports === '', wa.join(' / ') + ' ' + s.line);
+    // 既読SKIP（勝利の経路）・次の選択肢まで
+    const markSeen = (a, b) => page.evaluate(([a, b]) => { const ids = [...KIT.byId.keys()]; KIT.s.seen = new Set(); for (const id of ids.slice(ids.indexOf(a), ids.indexOf(b))) KIT.s.seen.add(id + '#' + KitValidate.hashLine(KIT.byId.get(id).line)); KIT.persist(); }, [a, b]);
+    await markSeen('c29h-001', 'c29i-003');
+    await goTo('c29h-010', { ryuseiPrep: true }); await record(); await clickText(page, '既読SKIP');
+    await page.waitForFunction(() => !KIT.s.skip_on, null, { timeout: 60000 }).catch(() => {});
+    const wsk = await wrong(); s = await st();
+    check(size + '：既読SKIP で c29h-010 から勝利の経路の未読（c29i-003）まで送り抜けても、一枚絵と立ち絵が正しく切り替わる', wsk.length === 0 && s.line === 'c29i-003' && s.cg === '' && s.ports === 'R:oyama-game-uniform-normal', wsk.join(' / ') + ' ' + s.line + ' ' + s.ports);
+    await markSeen('c29h-001', 'c29i-003');
+    await goTo('c29h-010', { ryuseiPrep: true }); await clickText(page, '次の選択肢まで（既読の文章だけを進めます）');
+    s = await st();
+    check(size + '：「次の選択肢まで」で c29h-010 から最初の未読（c29i-003）まで進めても、一枚絵は残らず大山の立ち絵', s.line === 'c29i-003' && s.cg === '' && s.ports === 'R:oyama-game-uniform-normal', s.line + ' ' + s.ports);
+    // 旧本文で読んだ記録は未読になり、追加の c29h-013a も未読。既読SKIP は c29h-011 で止まる
+    await page.evaluate((key) => {
+      const raw = JSON.parse(localStorage.getItem(key));
+      const ids = [...KIT.byId.keys()];
+      const H = (id) => id + '#' + KitValidate.hashLine(KIT.byId.get(id).line);
+      const old = (id, text) => id + '#' + KitValidate.hashLine({ ...KIT.byId.get(id).line, text });
+      raw.seen = ids.slice(ids.indexOf('c29h-001'), ids.indexOf('c29h-011')).map(H)
+        .concat([old('c29h-011', '鳳翔ベンチ。美空は予約控えを鞄へしまった。\nまだ勝てば小遣いが入る。\n発売日に店へ行くところを思い浮かべると、口元が少し緩んだ。'), H('c29h-012'), H('c29h-013'), old('c19-001', '決勝の朝。日和が貼った打順表に、大山の名前はなかった。\nライトの欄には昨日、代わりに入った先輩の名前があった。')]);
+      raw.auto.at = 'c29h-001';
+      localStorage.setItem(key, JSON.stringify(raw));
+    }, SAVE_KEY);
+    await resumeHere(page);
+    const rs = await page.evaluate(() => { const has = (id) => KIT.s.seen.has(id + '#' + KitValidate.hashLine(KIT.byId.get(id).line)); return { c11: has('c29h-011'), c13a: has('c29h-013a'), c19: has('c19-001'), keep: has('c29h-010') && has('c29h-013'), line: KIT.s.lineId }; });
+    check(size + '：旧本文で読んだ c29h-011・c19-001 は未読として扱い、追加の c29h-013a も未読。ほかの既読と保存位置は残る', !rs.c11 && !rs.c13a && !rs.c19 && rs.keep && rs.line === 'c29h-001', JSON.stringify(rs));
+    await clickText(page, '既読SKIP');
+    await page.waitForFunction(() => !KIT.s.skip_on, null, { timeout: 30000 }).catch(() => {});
+    s = await st();
+    check(size + '：既読SKIP は変更した c29h-011（未読）で止まる', s.line === 'c29h-011', s.line);
+  }
+  await ctx.close();
+}
+
+// 第10便：決勝の敗戦後の中田の後ろ姿（c20-009〜c20-010）と、駅前の平野の心の声（c24-007b-p1）
 async function batch10Flow(browser, viewport, full) {
   const size = viewport.width + '×' + viewport.height;
   section('第10便：中田の後ろ姿と駅前の心の声（' + size + '）');
@@ -4116,7 +4216,7 @@ async function batch10Flow(browser, viewport, full) {
     await resumeHere(page);
   };
   // 立ち絵と、後ろ姿の頭（元画像の上から 81〜270px：後頭部からうなじまで。ほかの立ち絵の顎の基準〈game-layout.js の CHIN〉と同じ扱い）が画面内で本文枠・操作の行より上にあるか。
-  // 肩（約 330px）は、低い表示領域ではほかの人物の肩と同じく操作の行に重なる（倍率を変えない試作なので記録だけする）
+  // 肩（約 330px）は、低い表示領域ではほかの人物の肩と同じく操作の行に重なる（倍率は変えていないので記録だけする）
   const st = () => settled(page).then(() => page.waitForFunction(() => [...document.querySelectorAll('.kit-portrait img')].every((i) => i.complete), null, { timeout: 8000 }).catch(() => {})).then(() => page.evaluate(() => {
     const lim = Math.min(document.querySelector('.kit-bar').getBoundingClientRect().top, KIT.ui.dialogue.getBoundingClientRect().top);
     const imgs = [...document.querySelectorAll('.kit-portrait img')].map((i) => { const r = i.getBoundingClientRect(); return { file: i.getAttribute('src').split('/').pop().replace('.webp', ''), slot: i.closest('.kit-portrait-left') ? 'L' : 'R', head: r.top + 81 / 1280 * r.height, shoulder: r.top + 270 / 1280 * r.height, left: r.left + 117 / 859 * r.width, right: r.left + 719 / 859 * r.width, h: r.height, loaded: i.naturalWidth === 859 }; });
@@ -4254,6 +4354,7 @@ async function main() {
     for (const vp of [SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE, DESKTOP]) await renameSaitoFlow(browser, vp);
     for (const vp of [SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE, DESKTOP]) await hiranoPlayerFlow(browser, vp, vp === SMALL_LANDSCAPE || vp === DESKTOP);
     for (const [i, vp] of LOW_VIEWPORTS.entries()) await lowViewportFlow(browser, vp, i < 2);
+    for (const vp of [DESKTOP, SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE, ...LOW_VIEWPORTS]) await proofreadFlow(browser, vp, vp === DESKTOP || vp === LOW_VIEWPORTS[0]);
     for (const vp of [LOW_VIEWPORTS[0], DESKTOP]) await bareJokeRemovedFlow(browser, vp);
     for (const vp of [DESKTOP, LANDSCAPE, LOW_VIEWPORTS[0], LOW_VIEWPORTS[3]]) await batch08Flow(browser, vp);
     for (const vp of [DESKTOP, LOW_VIEWPORTS[0], LOW_VIEWPORTS[3]]) await oyamaRetortFlow(browser, vp);
