@@ -1504,13 +1504,19 @@ const expectedShown = (page, lineId) => page.evaluate((id) => {
 }, lineId);
 const prevLine = (page, id) => page.evaluate((id) => { const all = Object.values(KIT_GAME.scenes).flatMap((s) => s.lines.map((l) => l.id)); return all[all.indexOf(id) - 1]; }, id);
 
+// 応答を遅らせた要求を通す。遅らせている間に、ページの再読み込み・文脈の終了で要求が取り消されたときだけ何もしない（通す相手がない）。
+// それ以外の失敗は実行中のエラーとして数える
+const continueRoute = (route) => route.continue().catch((e) => {
+  if (!/already handled|has been closed|Target closed|Request context disposed/i.test(String(e && e.message))) ERRORS.push('route.continue: ' + String(e && e.message).split('\n')[0]);
+});
+
 async function stageSwitching(browser, viewport) {
   const size = viewport.width + '×' + viewport.height;
   section('画像の切り替え（' + size + '・キャッシュなし・画像の応答を遅らせる）');
   const ctx = await browser.newContext({ viewport });
   // 画像の応答を 700ms 遅らせる（キャッシュのない新しい文脈）
   let delay = 700;
-  await ctx.route(/\/assets\/(backgrounds|portraits|cg)\//, async (route) => { await new Promise((r) => setTimeout(r, delay)); await route.continue(); });
+  await ctx.route(/\/assets\/(backgrounds|portraits|cg)\//, async (route) => { await new Promise((r) => setTimeout(r, delay)); await continueRoute(route); });
   const page = await openGame(ctx, { speedZero: true });
   await clickText(page, 'はじめから');
   await settled(page);
@@ -1567,7 +1573,7 @@ async function stageSwitching(browser, viewport) {
   // 高速送り：画像の応答時間をばらつかせ、背景が何度も変わる区間を速く送る
   delay = 0;
   await ctx.unroute(/\/assets\/(backgrounds|portraits|cg)\//);
-  await ctx.route(/\/assets\/(backgrounds|portraits|cg)\//, async (route) => { await new Promise((r) => setTimeout(r, 50 + Math.floor(Math.random() * 500))); await route.continue(); });
+  await ctx.route(/\/assets\/(backgrounds|portraits|cg)\//, async (route) => { await new Promise((r) => setTimeout(r, 50 + Math.floor(Math.random() * 500))); await continueRoute(route); });
   const runOrder = async (label) => {
     rec = await page.evaluate(() => window.__rec);
     const order = await page.evaluate(() => Object.values(KIT_GAME.scenes).flatMap((s) => s.lines.map((l) => l.id)));
@@ -4745,6 +4751,8 @@ async function assetLoadFlow(browser) {
 }
 
 async function main() {
+  // 試験の処理の外で起きた例外（ブラウザの応答の処理など）でプロセスを落とさず、失敗として数える（ほかの項目の結果も残す）
+  process.on('unhandledRejection', (e) => check('処理されなかった例外がない', false, String(e && e.stack || e).split('\n').slice(0, 3).join(' | ')));
   const server = await serve(ROOT, 0, PREFIX);
   const origin = 'http://127.0.0.1:' + server.address().port;
   BASE = origin + PREFIX + '/';
