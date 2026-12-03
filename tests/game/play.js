@@ -4756,7 +4756,8 @@ async function main() {
   const server = await serve(ROOT, 0, PREFIX);
   const origin = 'http://127.0.0.1:' + server.address().port;
   BASE = origin + PREFIX + '/';
-  const browser = PROFILE.instrument(await launch());
+  let browser;
+  try { browser = PROFILE.instrument(await launch()); } catch (e) { server.close(); throw e; } // 起動できなければサーバーを閉じて終わる（待ち続けない）
   try {
     await mountCheck(origin);
     // 画面試験の一覧。順に実行する（各項目は独自のブラウザ文脈を開いて閉じる）。TEST_PROFILE=1 で項目ごとの所要時間を出す

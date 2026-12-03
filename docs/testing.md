@@ -52,7 +52,10 @@ node tests/game/data.js
 
 ## ブラウザ・フォント
 
-- Playwright 1.56.1 の Chromium。別の Chromium を使うときは `KIT_CHROMIUM_PATH` にパスを指定する（この開発環境では `/opt/pw-browsers/chromium`）。
+- 試験は完全版の Chromium（新しいヘッドレス）で動かす。`KIT_CHROMIUM_PATH` に実行ファイルのパスを指定する。
+  - この開発環境：`/opt/pw-browsers/chromium`（Chrome for Testing 153）。
+  - CI：Playwright 1.56.1 付属の完全版 Chromium（`require('playwright').chromium.executablePath()`）。
+- 指定しないと、Playwright はヘッドレス専用版（chromium-headless-shell）を使う。ヘッドレス専用版では文字の幅など描画が少し違い、「影の笑み」の本文枠を隠す確認（操作の行の幅）が食い違う。そのため使わない。
 - 本文の収まりはフォントに依存する。日本語フォントは IPA ゴシックと WenQuanYi Zen Hei（Ubuntu の `fonts-ipafont-gothic`・`fonts-wqy-zenhei`）。`sans-serif:lang=ja` は WenQuanYi Zen Hei になる。CI も同じものを入れる。
 
 ## CI（GitHub Actions）

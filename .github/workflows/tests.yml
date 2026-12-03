@@ -51,6 +51,14 @@ jobs:
           if [ "${{ steps.pw-cache.outputs.cache-hit }}" = "true" ]; then npx playwright install-deps chromium; else npx playwright install --with-deps chromium; fi
           sudo apt-get install -y --no-install-recommends fonts-ipafont-gothic fonts-wqy-zenhei
           fc-match "sans-serif:lang=ja"
+      # 試験は完全版の Chromium（新しいヘッドレス）で動かす。Playwright の既定のヘッドレス専用版（chromium-headless-shell）では
+      # 文字の幅など描画が少し違い、ローカルの試験環境（完全版の Chromium）と結果が食い違うため
+      - name: 使うブラウザ
+        run: |
+          p=$(node -e "console.log(require('playwright').chromium.executablePath())")
+          echo "KIT_CHROMIUM_PATH=$p" >> "$GITHUB_ENV"
+          "$p" --version
+          echo "ブラウザ：\`$("$p" --version)\`" >> "$GITHUB_STEP_SUMMARY"
       - name: 全体試験
         run: |
           mkdir -p test-output
