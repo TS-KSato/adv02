@@ -91,6 +91,7 @@ window.KIT_GAME = {
         'practice-bashful': 'assets/portraits/nakata-practice-bashful.webp',
         'practice-shock': 'assets/portraits/nakata-practice-shock.webp',
         'practice-confronting': 'assets/portraits/nakata-practice-confronting.webp',
+        'game-uniform-crying-back': 'assets/portraits/nakata-game-uniform-crying-back.webp', // 第10便：決勝の敗戦後、真後ろから見た泣く中田。c20-009〜c20-010 だけ（CG 鑑賞には登録しない）
       },
       sasaki: {
         'practice-normal': 'assets/portraits/sasaki-practice-normal.webp',
@@ -1489,6 +1490,7 @@ window.KIT_GAME = {
         { id: 'c24-007', text: "俺が足を止めると、監督がこっちを向いた。" },
         { id: 'c24-007a', speaker: 'hirano', text: "あ、監督。こんにちは。" },
         { id: 'c24-007b', speaker: 'misora', text: "ああ、平野くん。これ、弟の剛。" },
+        { id: 'c24-007b-p1', speaker: 'hirano', text: "（全然似てない……遺伝子どうなってるんだ。）" },
         { id: 'c24-007c', speaker: 'hirano', text: "はじめまして。野球部の平野です。" },
         { id: 'c24-007d', speaker: 'tsuyoshi', text: "どうも。姉がお世話になってます。" },
         { id: 'c24-007e', text: "剛は箱を落とさないように抱えたまま、頭を下げた。\n手首には引き出物の袋も掛かっていた。" },
@@ -3039,9 +3041,10 @@ window.KIT_GAME = {
     { at: 'c19-027', portrait: { slot: 'left', clear: true } }, // 9回裏の攻撃（背景で進める）
     { at: 'c19-027', portrait: { slot: 'right', clear: true } }, // （同じ）
     { at: 'c20-005g', portrait: { slot: 'right', char: 'nohara', expr: 'game-uniform-normal' } }, // 龍成ベンチ：帰り支度の手を止めた野原
-    { at: 'c20-006', portrait: { slot: 'right', clear: true } }, // 鳳翔側へ戻る。泣く監督・中田は合う差分がないので出さない
+    { at: 'c20-006', portrait: { slot: 'right', clear: true } }, // 鳳翔側へ戻る。泣く監督は出さない（中田は c20-009〜c20-010 だけ第10便の後ろ姿）
     { at: 'c20-007', portrait: { slot: 'right', char: 'oyama', expr: 'school-summer-injured' } }, // 柵をつかむ松葉杖の大山
-    { at: 'c20-009', portrait: { slot: 'right', clear: true } }, // 泣く中田へ焦点が移る
+    { at: 'c20-009', portrait: { slot: 'right', char: 'nakata', expr: 'game-uniform-crying-back' } }, // 泣く中田へ焦点が移る：第10便。真後ろ姿で肩が揺れている（揺らす演出はしない）。c20-010 の台詞まで
+    { at: 'c20-011', portrait: { slot: 'right', clear: true } }, // 控えの先輩の本音へ：中田の差分を残さない
     { at: 'cblank-001', portrait: { slot: 'left', clear: true } }, // 章間「空いた一行」：場面の始まり
     { at: 'cblank-001', portrait: { slot: 'right', clear: true } }, // （同じ）
     { at: 'cblank-005', portrait: { slot: 'right', char: 'hiyori', expr: 'school-summer-trackpants-normal' } }, // 机の向かいでボトルを片づける日和
