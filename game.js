@@ -1972,9 +1972,10 @@ window.KIT_GAME = {
         { id: 'c29h-008', text: "次の打者は内野ゴロに倒れ、8回は無得点だった。\n9回裏、先頭が凡退し、その次の打者が安打で1塁に出た。\n次は大山。\n大山がヘルメットをかぶると、龍成の捕手がマウンドへ向かった。" },
         { id: 'c29h-009', text: "龍成ベンチで、野原は歩きかけた伝令を手で止めた。" },
         { id: 'c29h-010', speaker: 'nohara', text: "歩かせたら、同点の走者が2塁に行く。\n次も長打のある打者だ。ここで勝負だ。" },
-        { id: 'c29h-011', text: "鳳翔ベンチ。美空は予約控えを鞄へしまった。\nまだ勝てば小遣いが入る。\n発売日に店へ行くところを思い浮かべると、口元が少し緩んだ。" },
+        { id: 'c29h-011', text: "鳳翔ベンチ。美空は予約控えを鞄へしまった。\nこの試合に勝てば、また小遣いがもらえる。\n発売日に店へ行くところを思い浮かべ、口元を少し緩めた。" },
         { id: 'c29h-012', text: "野原から見えたのは、その笑みだけだった。" },
         { id: 'c29h-013', speaker: 'nohara', text: "（あそこで走者が消えて、打順はここで大山か。\nこっちは歩かせられない。\n……まさか、あの盗塁からここまで考えていたのか？）" },
+        { id: 'c29h-013a', speaker: 'oyama', text: "（ふっ……俺に決めさせるためかよ。\nまったく、初めての共同作業ってわけか。）" },
       ],
       next: (f) => (f.ryuseiPrep || f.ryuseiRecovery) ? 'ryusei-win' : 'ryusei-loss',
     },
@@ -3142,6 +3143,7 @@ window.KIT_GAME = {
     { at: 'c29h-009', portrait: { slot: 'right', char: 'nohara', expr: 'game-uniform-normal' } }, // 伝令を止める野原
     { at: 'c29h-011', portrait: { slot: 'right', char: 'misora', expr: 'game-uniform-normal' } }, // 鳳翔ベンチ：予約控えをしまう監督
     { at: 'c29h-012', portrait: { slot: 'right', clear: true } }, // 野原から見えた美空の笑み：一枚絵の区間（c29h-012〜c29h-013）は立ち絵を重ねない
+    { at: 'c29h-013a', portrait: { slot: 'right', char: 'oyama', expr: 'game-uniform-normal' } }, // 一枚絵のあと、通常画面へ：ベンチの大山の心の声（勝利・敗北の両経路に共通）。勝利 c29i-001 は続けて大山、敗北 c29j-001 で消す
     { at: 'c29i-001', portrait: { slot: 'right', char: 'oyama', expr: 'game-uniform-normal' } }, // 勝利の経路：打順表を受け取る大山
     { at: 'c29i-004', portrait: { slot: 'right', clear: true } }, // 打球を追う（背景で進める）
     { at: 'c29j-001', portrait: { slot: 'right', clear: true } }, // 敗戦の経路：場面の始まり（勝利の経路の人物を残さない）
@@ -3265,7 +3267,7 @@ window.KIT_GAME = {
     { at: 'c16-004', cg: { id: 'c16-sasaki-daydream-bride' } }, // 5-16：佐々木の妄想（この1行だけ。c16-004a で打席の通常画面へ）
     { at: 'c20-004', cg: { id: 'c20-misora-tears', until: 'c20-005a' } }, // 5-20：美空の涙（c20-005b で夕日のベンチへ）。c20-004 は最初に本文枠を隠して絵を見せる（game-reveal.js）
     { at: 'c24-011', cg: { id: 'c24-tsuyoshi-looming' } }, // 5-24：大山の目に映った剛（この1行だけ。c24-012 で広場へ）
-    { at: 'c29h-012', cg: { id: 'c29h-misora-shadowed-smile', until: 'c29h-013' } }, // 5-29：野原から見た美空の笑み（勝利 c29i-001・敗北 c29j-001 で解除）。c29h-012 は最初に本文枠を隠す
+    { at: 'c29h-012', cg: { id: 'c29h-misora-shadowed-smile', until: 'c29h-013' } }, // 5-29：野原から見た美空の笑み（大山の心の声 c29h-013a で解除）。c29h-012 は最初に本文枠を隠す
     { at: 'cbus-003a', cg: { id: 'cbus-oyama-daydream-bride' } }, // 行きのバス：大山（この1行だけ。cbus-004 で解除）
     { at: 'c35-019', cg: { id: 'c35-misora-full-smile', until: 'c35-021' } }, // 公開求婚：美空の満面の笑み。c35-019 は最初に本文枠を隠す（game-reveal.js）
     { at: 'c36-001', cg: { id: 'c35-misora-full-smile', until: 'c36-002' } }, // 同じ一枚絵を次の場面の c36-002（辞任宣言）まで続ける（キットは区間を場面の中に限るので2つに分ける。同じ画像なので切り替わらない）。c36-003 で解除
