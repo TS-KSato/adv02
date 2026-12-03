@@ -15,13 +15,17 @@ const SUITES = {
 const only = process.argv[2];
 const names = only ? [only] : Object.keys(SUITES);
 let failed = 0;
+const times = [];
 for (const name of names) {
   if (!SUITES[name]) { console.error('不明な試験: ' + name); process.exit(2); }
   console.log('\n===== ' + name + ' =====');
   for (const file of SUITES[name]) {
+    const t = Date.now();
     const r = spawnSync(process.execPath, [path.join(__dirname, '..', file)], { stdio: 'inherit' });
+    times.push([file, Date.now() - t]);
     if (r.status !== 0) failed += 1;
   }
 }
+console.log('\n所要時間：' + times.map(([f, ms]) => f + ' ' + Math.round(ms / 1000) + '秒').join('、'));
 console.log('\n' + (failed ? failed + ' 個の試験ファイルが失敗' : 'すべての試験が合格'));
 process.exitCode = failed ? 1 : 0;

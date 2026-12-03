@@ -1,0 +1,102 @@
+# 全体試験（npm test）を、PR の最新コミットに対して実行する。
+# ・PR の作成・更新（コミットの追加）・再オープンで動く。同じ PR で新しいコミットが来たら、古いコミットの実行は取り消す（最新コミットの実行は取り消さない）
+# ・試すのは PR の先頭コミット（head.sha）そのもの。ログの最初と要約に、試したコミットを出す
+# ・PR のコードには読み取り権限だけを渡す（pull_request_target は使わない）。秘密情報は使わない
+# ・Pages の配信（GitHub の pages-build-deployment）には関わらない
+name: tests
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  full:
+    name: 全体試験（npm test）
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      TEST_PROFILE: '1'
+      # 開発環境（/opt/pw-browsers/chromium）と同じ版
+      CHROME_VERSION: '153.0.8010.12'
+      GAME_FAIL_SHOTS: ${{ github.workspace }}/test-output/failures
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: 試すコミット
+        run: |
+          echo "commit: $(git rev-parse HEAD)"
+          echo "試したコミット：\`$(git rev-parse HEAD)\`" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # 試験は、開発環境と同じ版の完全版 Chrome（Chrome for Testing、新しいヘッドレス）で動かす。
+      # ・Playwright の既定のヘッドレス専用版（chromium-headless-shell）では文字の幅など描画が少し違う
+      # ・Playwright 1.56.1 付属の Chromium 141 では、画像の応答を遅らせる試験と「影の笑み」の 1280×720 の配置で
+      #   開発環境（153）と結果が食い違う（docs/testing.md）。版をそろえて、同じブラウザで確かめた結果だけを合格にする
+      - name: Chrome for Testing のキャッシュ
+        id: chrome-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/chrome-for-testing/${{ env.CHROME_VERSION }}
+          key: chrome-for-testing-${{ runner.os }}-${{ env.CHROME_VERSION }}
+      - name: Chrome と依存ライブラリ・日本語フォント
+        run: |
+          d="$HOME/chrome-for-testing/$CHROME_VERSION"
+          if [ ! -x "$d/chrome-linux64/chrome" ]; then
+            mkdir -p "$d"
+            curl -fsSL -o "$d/chrome.zip" "https://storage.googleapis.com/chrome-for-testing-public/$CHROME_VERSION/linux64/chrome-linux64.zip"
+            unzip -q "$d/chrome.zip" -d "$d" && rm "$d/chrome.zip"
+          fi
+          npx playwright install-deps chromium
+          sudo apt-get install -y --no-install-recommends fonts-ipafont-gothic fonts-wqy-zenhei
+          fc-match "sans-serif:lang=ja"
+      - name: 使うブラウザ
+        run: |
+          p="$HOME/chrome-for-testing/$CHROME_VERSION/chrome-linux64/chrome"
+          v=$("$p" --version)
+          echo "$v"
+          case "$v" in *" $CHROME_VERSION"*) ;; *) echo "版が違う：$v"; exit 1;; esac
+          echo "KIT_CHROMIUM_PATH=$p" >> "$GITHUB_ENV"
+          echo "ブラウザ：\`$v\`" >> "$GITHUB_STEP_SUMMARY"
+      - name: 全体試験
+        run: |
+          mkdir -p test-output
+          set -o pipefail
+          npm test 2>&1 | tee test-output/test.log
+      - name: 結果の要約
+        if: always()
+        run: |
+          f=test-output/test.log
+          [ -f "$f" ] || exit 0
+          {
+            echo '### 試験の結果'
+            echo '```'
+            grep -E '件が合格|所要時間|すべての試験が合格|個の試験ファイルが失敗' "$f" || true
+            echo '```'
+            if grep -q '  FAIL ' "$f"; then echo '#### 失敗した確認'; echo '```'; grep '  FAIL ' "$f" | head -50; echo '```'; fi
+            echo '#### 画面試験の所要時間（上位20項目、秒）'
+            echo '```'
+            grep -A20 '\[計測\] 画面試験の項目ごとの所要時間' "$f" | tail -n +2 || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: ログと失敗時の画面を保存
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-output-${{ github.event.pull_request.head.sha || github.sha }}
+          path: test-output/
+          retention-days: 14
+          if-no-files-found: ignore

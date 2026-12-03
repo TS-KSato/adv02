@@ -7,13 +7,27 @@
 const fs = require('fs');
 const path = require('path');
 const { check, section, summary } = require('../lib/check');
+const { captured, onFail, current } = require('../lib/capture');
 const { serve } = require('../lib/serve');
 const { launch } = require('../lib/launch');
+const PROFILE = require('../lib/profile');
 
 const ROOT = path.join(__dirname, '..', '..');
 const PREFIX = '/adv02';
 const SAVE_KEY = 'kit:novelgame02-koshien:v1';
 const SHOT_DIR = process.env.GAME_SHOTS || '';
+// GAME_FAIL_SHOTS に保存先を指定すると、確認が失敗した時点の画面（その項目で最後に開いた画面）を残す（CI の成果物）
+const FAIL_DIR = process.env.GAME_FAIL_SHOTS || '';
+let failShots = 0;
+onFail((st, name) => {
+  if (!FAIL_DIR || !st || failShots >= 40) return;
+  const page = st.pages.filter((p) => !p.isClosed()).at(-1);
+  if (!page) return;
+  failShots += 1;
+  fs.mkdirSync(FAIL_DIR, { recursive: true });
+  const file = path.join(FAIL_DIR, String(failShots).padStart(2, '0') + '-' + name.split('  → ')[0].replace(/[\\/:*?"<>|\s]+/g, '_').slice(0, 80) + '.png');
+  st.pending.push(page.screenshot({ path: file }).catch(() => {}));
+});
 
 const LANDSCAPE = { width: 844, height: 390 };
 const DESKTOP = { width: 1280, height: 720 };
@@ -94,14 +108,18 @@ const reveal = (page, name) => page.evaluate((name) => {
 }, name);
 const clickText = async (page, name) => { await reveal(page, name); return page.getByRole('button', { name, exact: true }).click(); };
 const waitFull = (page, text) => page.waitForFunction((t) => document.querySelector('.kit-prose').textContent === t, text, { timeout: 8000 });
+// 同じ名前を別の項目が使っても上書きしない（並行実行でも同じファイルへ同時に書かない）
+const SHOT_NAMES = new Map();
 const snap = async (page, name) => {
   if (!SHOT_DIR) return;
   fs.mkdirSync(SHOT_DIR, { recursive: true });
-  await page.screenshot({ path: path.join(SHOT_DIR, name + '.png') });
+  const k = (SHOT_NAMES.get(name) || 0) + 1; SHOT_NAMES.set(name, k);
+  await page.screenshot({ path: path.join(SHOT_DIR, name + (k > 1 ? '~' + k : '') + '.png') });
 };
 
 async function openGame(ctx, { speedZero = false } = {}) {
   const page = await ctx.newPage();
+  if (current()) current().pages.push(page);
   page.on('dialog', (d) => d.accept());
   page.on('pageerror', (e) => ERRORS.push('pageerror: ' + e.message));
   page.on('console', (m) => { if (m.type() === 'error') ERRORS.push('console: ' + m.text()); });
@@ -1486,13 +1504,19 @@ const expectedShown = (page, lineId) => page.evaluate((id) => {
 }, lineId);
 const prevLine = (page, id) => page.evaluate((id) => { const all = Object.values(KIT_GAME.scenes).flatMap((s) => s.lines.map((l) => l.id)); return all[all.indexOf(id) - 1]; }, id);
 
+// 応答を遅らせた要求を通す。遅らせている間に、ページの再読み込み・文脈の終了で要求が取り消されたときだけ何もしない（通す相手がない）。
+// それ以外の失敗は実行中のエラーとして数える
+const continueRoute = (route) => route.continue().catch((e) => {
+  if (!/already handled|has been closed|Target closed|Request context disposed/i.test(String(e && e.message))) ERRORS.push('route.continue: ' + String(e && e.message).split('\n')[0]);
+});
+
 async function stageSwitching(browser, viewport) {
   const size = viewport.width + '×' + viewport.height;
   section('画像の切り替え（' + size + '・キャッシュなし・画像の応答を遅らせる）');
   const ctx = await browser.newContext({ viewport });
   // 画像の応答を 700ms 遅らせる（キャッシュのない新しい文脈）
   let delay = 700;
-  await ctx.route(/\/assets\/(backgrounds|portraits|cg)\//, async (route) => { await new Promise((r) => setTimeout(r, delay)); await route.continue(); });
+  await ctx.route(/\/assets\/(backgrounds|portraits|cg)\//, async (route) => { await new Promise((r) => setTimeout(r, delay)); await continueRoute(route); });
   const page = await openGame(ctx, { speedZero: true });
   await clickText(page, 'はじめから');
   await settled(page);
@@ -1549,7 +1573,7 @@ async function stageSwitching(browser, viewport) {
   // 高速送り：画像の応答時間をばらつかせ、背景が何度も変わる区間を速く送る
   delay = 0;
   await ctx.unroute(/\/assets\/(backgrounds|portraits|cg)\//);
-  await ctx.route(/\/assets\/(backgrounds|portraits|cg)\//, async (route) => { await new Promise((r) => setTimeout(r, 50 + Math.floor(Math.random() * 500))); await route.continue(); });
+  await ctx.route(/\/assets\/(backgrounds|portraits|cg)\//, async (route) => { await new Promise((r) => setTimeout(r, 50 + Math.floor(Math.random() * 500))); await continueRoute(route); });
   const runOrder = async (label) => {
     rec = await page.evaluate(() => window.__rec);
     const order = await page.evaluate(() => Object.values(KIT_GAME.scenes).flatMap((s) => s.lines.map((l) => l.id)));
@@ -4642,115 +4666,215 @@ async function batch10Flow(browser, viewport, full) {
   await ctx.close();
 }
 
+// ----- 画面試験の実行（項目の選択・並行実行・出力の整列） -----
+const vpName = (vp) => vp.width + 'x' + vp.height;
+const perVp = (name, vps, run) => vps.map((vp) => [name + ' ' + vpName(vp), () => run(vp)]);
+// 経過時間の上限や速さを比べる項目は、ほかの項目と同時に動かすと CPU の取り合いで結果が変わりうるので、ほかの項目を止めて単独で実行する。
+//   skipTimerFlow：既読SKIP の送る速さを比べる　revealFlow：AUTO で約1秒（0.8〜1.6秒）で本文枠を戻す
+//   doubleTapGuard・uiTouchFlow：40〜60ms 間隔の連続タップをちょうどの回数として数える
+// 「止めたあと待っても進まない」ことを確かめる待機（AUTO・既読SKIP の停止など）は、時間の長さを変えずに、同時実行の中でそのまま行う
+const SOLO = /^(skipTimerFlow|revealFlow|doubleTapGuard|uiTouchFlow)\b/;
+// PLAY_ONLY=名前,名前（項目名の前方一致。--list で一覧）で、部分実行する。指定が何にも当たらなければ失敗にする
+function selectTasks(tasks) {
+  const only = (process.env.PLAY_ONLY || '').split(',').map((x) => x.trim()).filter(Boolean);
+  if (!only.length) return tasks;
+  const picked = tasks.filter(([n]) => only.some((o) => n === o || n.startsWith(o + ' ') || n.startsWith(o + '#')));
+  const unknown = only.filter((o) => !tasks.some(([n]) => n === o || n.startsWith(o + ' ') || n.startsWith(o + '#')));
+  check('PLAY_ONLY の指定がすべて画面試験の項目に当たる', unknown.length === 0, unknown.join(','));
+  console.log('部分実行：' + picked.length + ' / ' + tasks.length + ' 項目（' + only.join(',') + '）');
+  return picked;
+}
+// PLAY_JOBS（既定は CPU 数、最大4）の数だけ項目を同時に動かす。各項目は自分のブラウザ文脈（保存・画面の大きさ）を持ち、互いに状態を共有しない。
+// 単独実行の項目は、ほかの項目がない状態で先に順に動かす。出力は項目ごとにためて、一覧の順に表示する
+async function runTasks(tasks) {
+  const jobs = Math.max(1, Number(process.env.PLAY_JOBS) || Math.min(4, require('os').cpus().length));
+  const timing = [];
+  const outputs = new Array(tasks.length);
+  let printed = 0;
+  const flush = () => { while (printed < tasks.length && outputs[printed]) { const o = outputs[printed]; for (const l of o.lines) console.log(l); console.log('  [' + (printed + 1) + '/' + tasks.length + '] ' + tasks[printed][0] + '  ' + (o.ms / 1000).toFixed(1) + '秒'); printed += 1; } };
+  const runOne = async (i) => {
+    const t = Date.now();
+    let pages = [];
+    const r = await captured(async () => { pages = current().pages; await tasks[i][1](); });
+    if (r.error) {
+      // 例外で止まった項目も失敗として数え、残った画面を閉じる（ほかの項目は続ける）
+      const c = await captured(async () => check('項目「' + tasks[i][0] + '」が例外なく最後まで動く', false, String(r.error && r.error.stack || r.error).split('\n').slice(0, 3).join(' | ')));
+      r.lines.push(...c.lines);
+      await Promise.all(pages.map((p) => p.context().close().catch(() => {})));
+    }
+    outputs[i] = { lines: r.lines, ms: Date.now() - t };
+    timing.push([tasks[i][0], outputs[i].ms]);
+    flush();
+  };
+  const solo = tasks.map((t, i) => i).filter((i) => SOLO.test(tasks[i][0]));
+  const rest = tasks.map((t, i) => i).filter((i) => !SOLO.test(tasks[i][0]));
+  console.log('画面試験：' + tasks.length + ' 項目（単独 ' + solo.length + '・同時 ' + rest.length + '、同時実行数 ' + jobs + '）');
+  for (const i of solo) await runOne(i);
+  // 長い項目から先に割り当てる（前回の所要時間は持たないので、一覧の順のまま。重い項目は一覧の後ろに多い）
+  const queue = rest.slice().reverse();
+  await Promise.all(Array.from({ length: Math.min(jobs, queue.length) }, async () => { while (queue.length) await runOne(queue.shift()); }));
+  flush();
+  return timing;
+}
+
+// 必要な素材（背景・立ち絵）が、ゲームの中でその行を表示したときに 200 で読み込まれる（部分実行でも単独で成立する）
+async function assetLoadFlow(browser) {
+  section('必要な素材の読み込み');
+  const V = require(path.join(ROOT, 'kit', 'releases', '0.1.0', 'validate.js'));
+  const ids = Object.values(G.scenes).flatMap((sc) => sc.lines.map((l) => l.id));
+  const BGS = ['hosho-field-fence-morning', 'hosho-field-afternoon', 'hosho-field-bench', 'regional-stadium-dugout-sunset',
+    'bus-interior-sunset', 'koshien-dugout', 'koshien-field', 'lodging-dining-hallway', 'lodging-dining-hall',
+    'lodging-dining-hall-night', 'ryusei-clubroom-night', 'hosho-classroom', 'hosho-vending-area', 'hosho-school-exterior', 'hosho-school-corridor', 'oyama-home-exterior-night', 'hospital-waiting-room', 'hosho-gate-bus-morning', 'school-station-road-evening', 'hirano-room', 'hospital-corridor'];
+  const PORTRAITS = [['oyama', 'school-winter-normal', 'assets/portraits/oyama-school-winter-normal.webp'], ['misora', 'game-uniform-normal', 'assets/portraits/misora-game-uniform-normal.webp']];
+  const at = [];
+  for (const k of BGS) { const id = ids.find((x) => V.stateAt(G, x).bg === k); at.push([id, BASE + G.assets.backgrounds[k], k]); }
+  for (const [c, e, file] of PORTRAITS) { const id = ids.find((x) => { const p = V.stateAt(G, x).portraits; return [p.left, p.right].some((q) => q && q.char === c && q.expr === e); }); at.push([id, BASE + file, c + '/' + e]); }
+  const ctx = await browser.newContext({ viewport: DESKTOP });
+  const page = await openGame(ctx, { speedZero: true });
+  const ok = new Set();
+  page.on('response', (r) => { if (r.status() === 200) ok.add(r.url()); });
+  await page.reload(); await page.waitForFunction(() => window.KIT && window.KIT.s);
+  const core = [BASE + 'index.html', BASE + 'game.js', BASE + 'kit/releases/0.1.0/kit.css'];
+  check('起動に必要なファイル（index.html・game.js・kit.css）が 200 で読み込まれる', core.every((u) => ok.has(u)), core.filter((u) => !ok.has(u)).join(' '));
+  await clickText(page, 'はじめから');
+  const bad = [];
+  for (const [id, url, what] of at) {
+    if (!id) { bad.push(what + '（使う行がない）'); continue; }
+    await page.evaluate((id) => KIT.goLine(id, { jump: true, instant: true }), id);
+    await settled(page);
+    await page.waitForFunction((u) => performance.getEntriesByType('resource').some((e) => e.name === u), url, { timeout: 8000 }).catch(() => {});
+    await page.waitForTimeout(0);
+    if (!ok.has(url)) bad.push(what + ' @' + id);
+  }
+  check('必要な素材（背景 ' + BGS.length + '枚・立ち絵 ' + PORTRAITS.length + '枚）が、その行を表示したときに 200 で読み込まれる', bad.length === 0, bad.join(' '));
+  await ctx.close();
+}
+
 async function main() {
+  // 試験の処理の外で起きた例外（ブラウザの応答の処理など）でプロセスを落とさず、失敗として数える（ほかの項目の結果も残す）
+  process.on('unhandledRejection', (e) => check('処理されなかった例外がない', false, String(e && e.stack || e).split('\n').slice(0, 3).join(' | ')));
   const server = await serve(ROOT, 0, PREFIX);
   const origin = 'http://127.0.0.1:' + server.address().port;
   BASE = origin + PREFIX + '/';
-  const browser = await launch();
+  let browser;
+  try { browser = PROFILE.instrument(await launch()); } catch (e) { server.close(); throw e; } // 起動できなければサーバーを閉じて終わる（待ち続けない）
   try {
     await mountCheck(origin);
-
-    const desk = await browser.newContext({ viewport: DESKTOP });
-    const deskPage = await playthrough(desk, 'デスクトップ 1280×720', DESKTOP, true);
-    await skipIntoPractice(deskPage);
-    await desk.close();
-
-    const land = await browser.newContext({ viewport: LANDSCAPE });
-    await playthrough(land, '横向き 844×390', LANDSCAPE, true);
-    await land.close();
-
-    await clickAndKey(browser, BASE);
-    await autoStartStop(browser);
-    await skipUnreadAndRead(browser);
-    await resumeAndManualSave(browser);
-    await separation(browser);
-    await portraitGuide(browser);
-    await smallLandscape(browser);
-    await legibility(browser);
-    await portraitsInPlay(browser, SMALL_LANDSCAPE, '667×375');
-    await portraitsInPlay(browser, DESKTOP, '1280×720');
-    for (const pick of [0, 1]) {
-      await portraitsLater(browser, SMALL_LANDSCAPE, '667×375', pick);
-      await portraitsLater(browser, DESKTOP, '1280×720', pick);
+    // 画面試験の一覧。順に実行する（各項目は独自のブラウザ文脈を開いて閉じる）。TEST_PROFILE=1 で項目ごとの所要時間を出す
+    const TASKS = [
+      ['playthrough-1280x720', async () => {
+        const desk = await browser.newContext({ viewport: DESKTOP });
+        const deskPage = await playthrough(desk, 'デスクトップ 1280×720', DESKTOP, true);
+        await skipIntoPractice(deskPage);
+        await desk.close();
+      }],
+      ['playthrough-844x390', async () => {
+        const land = await browser.newContext({ viewport: LANDSCAPE });
+        await playthrough(land, '横向き 844×390', LANDSCAPE, true);
+        await land.close();
+      }],
+      ['clickAndKey', async () => { await clickAndKey(browser, BASE); }],
+      ['autoStartStop', async () => { await autoStartStop(browser); }],
+      ['skipUnreadAndRead', async () => { await skipUnreadAndRead(browser); }],
+      ['resumeAndManualSave', async () => { await resumeAndManualSave(browser); }],
+      ['separation', async () => { await separation(browser); }],
+      ['portraitGuide', async () => { await portraitGuide(browser); }],
+      ['smallLandscape', async () => { await smallLandscape(browser); }],
+      ['legibility', async () => { await legibility(browser); }],
+      ['portraitsInPlay', async () => { await portraitsInPlay(browser, SMALL_LANDSCAPE, '667×375'); }],
+      ['portraitsInPlay', async () => { await portraitsInPlay(browser, DESKTOP, '1280×720'); }],
+      ['portraitsLater', async () => {
+        for (const pick of [0, 1]) {
+        await portraitsLater(browser, SMALL_LANDSCAPE, '667×375', pick);
+        await portraitsLater(browser, DESKTOP, '1280×720', pick);
+        }
+      }],
+      ['backgroundsInPlay', async () => { await backgroundsInPlay(browser, SMALL_LANDSCAPE, '667×375', 0); }],
+      ['backgroundsInPlay', async () => { await backgroundsInPlay(browser, DESKTOP, '1280×720', 1); }],
+      ['lodgingInPlay+batch3InPlay', async () => {
+        for (const pick of [0, 1]) {
+        await lodgingInPlay(browser, SMALL_LANDSCAPE, '667×375', pick);
+        await lodgingInPlay(browser, DESKTOP, '1280×720', pick);
+        await batch3InPlay(browser, SMALL_LANDSCAPE, '667×375', pick);
+        await batch3InPlay(browser, DESKTOP, '1280×720', pick);
+        }
+      }],
+      ['batch4InPlay', async () => { await batch4InPlay(browser, SMALL_LANDSCAPE, '667×375'); }],
+      ['batch4InPlay', async () => { await batch4InPlay(browser, DESKTOP, '1280×720'); }],
+      ['rookiesHomeGround', async () => { await rookiesHomeGround(browser, SMALL_LANDSCAPE, '667×375', 0); }],
+      ['rookiesHomeGround', async () => { await rookiesHomeGround(browser, DESKTOP, '1280×720', 1); }],
+      ['expressionsInPlay', async () => { await expressionsInPlay(browser, SMALL_LANDSCAPE, '667×375'); }],
+      ['expressionsInPlay', async () => { await expressionsInPlay(browser, DESKTOP, '1280×720'); }],
+      ...perVp('portraitAuditInPlay', [SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE, DESKTOP], (vp) => portraitAuditInPlay(browser, vp)),
+      ...perVp('removedCgFlow', [SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE, DESKTOP], (vp) => removedCgFlow(browser, vp)),
+      ...perVp('placementFlowInPlay', [SMALL_LANDSCAPE, DESKTOP], (vp) => placementFlowInPlay(browser, vp)),
+      ...perVp('sasakiDaydreamFlow', [SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE, DESKTOP], (vp) => sasakiDaydreamFlow(browser, vp)),
+      ...perVp('revealFlow', [SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE, DESKTOP], (vp) => revealFlow(browser, vp)),
+      ['revealLoadFailure', async () => { await revealLoadFailure(browser); }],
+      ...perVp('revealUiFlow', [DESKTOP, LANDSCAPE, LOW_VIEWPORTS[0], LOW_VIEWPORTS[3]], (vp) => revealUiFlow(browser, vp, vp !== LOW_VIEWPORTS[3])),
+      ...perVp('sasakiMorningFlow', [DESKTOP, SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE, ...LOW_VIEWPORTS], (vp) => sasakiMorningFlow(browser, vp, vp === DESKTOP || vp === LOW_VIEWPORTS[0])),
+      ...perVp('batch10Flow', [DESKTOP, SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE, ...LOW_VIEWPORTS], (vp) => batch10Flow(browser, vp, vp === DESKTOP || vp === LOW_VIEWPORTS[0])),
+      ...perVp('misoraSecretFlow', [DESKTOP, SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE, ...LOW_VIEWPORTS], (vp) => misoraSecretFlow(browser, vp, vp === DESKTOP || vp === LOW_VIEWPORTS[0])),
+      ...perVp('pressInterviewFlow', [DESKTOP, SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE, ...LOW_VIEWPORTS], (vp) => pressInterviewFlow(browser, vp, vp === DESKTOP || vp === LOW_VIEWPORTS[0])),
+      ...perVp('addressFlow', [DESKTOP, SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE, ...LOW_VIEWPORTS], (vp) => addressFlow(browser, vp, vp === DESKTOP || vp === LOW_VIEWPORTS[0])),
+      ...perVp('mayScrimmageFlow', [DESKTOP, SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE, ...LOW_VIEWPORTS], (vp) => mayScrimmageFlow(browser, vp, vp === DESKTOP || vp === LOW_VIEWPORTS[0])),
+      ...perVp('doubleTapGuard', [SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE], (vp) => doubleTapGuard(browser, vp)),
+      ...perVp('hiyoriOutfitFlow', [SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE, DESKTOP], (vp) => hiyoriOutfitFlow(browser, vp)),
+      ...perVp('uiStateFlow', [SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE, DESKTOP], (vp) => uiStateFlow(browser, vp)),
+      ['uiTouchFlow', async () => { await uiTouchFlow(browser); }],
+      ...perVp('skipTimerFlow', [SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE, DESKTOP], (vp) => skipTimerFlow(browser, vp, 'マウス')),
+      ['skipTimerFlow', async () => { await skipTimerFlow(browser, LANDSCAPE, 'タッチ'); }],
+      ['skipTimerFlow', async () => { await skipTimerFlow(browser, DESKTOP, 'キーボード'); }],
+      ...perVp('oyamaScaleCheck', [SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE, DESKTOP], (vp) => oyamaScaleCheck(browser, vp)),
+      ...perVp('batch07Flow', [SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE, DESKTOP], (vp) => batch07Flow(browser, vp)),
+      ...perVp('flashbackFlow', [SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE, DESKTOP], (vp) => flashbackFlow(browser, vp, vp === SMALL_LANDSCAPE || vp === DESKTOP)),
+      ...perVp('sceneGuideFlow', [SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE, DESKTOP], (vp) => sceneGuideFlow(browser, vp, vp === SMALL_LANDSCAPE || vp === DESKTOP)),
+      ...perVp('renameSaitoFlow', [SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE, DESKTOP], (vp) => renameSaitoFlow(browser, vp)),
+      ...perVp('hiranoPlayerFlow', [SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE, DESKTOP], (vp) => hiranoPlayerFlow(browser, vp, vp === SMALL_LANDSCAPE || vp === DESKTOP)),
+      ...LOW_VIEWPORTS.map((vp, i) => ['lowViewportFlow ' + vpName(vp), () => lowViewportFlow(browser, vp, i < 2)]),
+      ...perVp('proofreadFlow', [DESKTOP, SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE, ...LOW_VIEWPORTS], (vp) => proofreadFlow(browser, vp, vp === DESKTOP || vp === LOW_VIEWPORTS[0])),
+      ...perVp('bareJokeRemovedFlow', [LOW_VIEWPORTS[0], DESKTOP], (vp) => bareJokeRemovedFlow(browser, vp)),
+      ...perVp('batch08Flow', [DESKTOP, LANDSCAPE, LOW_VIEWPORTS[0], LOW_VIEWPORTS[3]], (vp) => batch08Flow(browser, vp)),
+      ...perVp('oyamaRetortFlow', [DESKTOP, LOW_VIEWPORTS[0], LOW_VIEWPORTS[3]], (vp) => oyamaRetortFlow(browser, vp)),
+      ...perVp('batch09Flow', [DESKTOP, SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE, ...LOW_VIEWPORTS], (vp) => batch09Flow(browser, vp, vp === DESKTOP || vp === LOW_VIEWPORTS[0])),
+      ...perVp('nextChoiceFlow', [SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE, DESKTOP], (vp) => nextChoiceFlow(browser, vp, vp === SMALL_LANDSCAPE || vp === DESKTOP)),
+      ['nextChoiceRoutes', async () => { await nextChoiceRoutes(browser, LANDSCAPE); }],
+      ...perVp('batch03InPlay', [SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE, DESKTOP], (vp) => batch03InPlay(browser, vp)),
+      ['expressionsInPlay', async () => { await expressionsInPlay(browser, LANDSCAPE, '844×390'); }],
+      ['expressionsInPlay', async () => { await expressionsInPlay(browser, WIDE_LANDSCAPE, '956×440'); }],
+      ['cgBatch02InPlay', async () => { await cgBatch02InPlay(browser, SMALL_LANDSCAPE, '667×375', 0); }],
+      ['cgBatch02InPlay', async () => { await cgBatch02InPlay(browser, DESKTOP, '1280×720', 1); }],
+      ['cgBatch02InPlay', async () => { await cgBatch02InPlay(browser, SMALL_LANDSCAPE, '667×375', 1); }],
+      ['cgBatch02InPlay', async () => { await cgBatch02InPlay(browser, DESKTOP, '1280×720', 0); }],
+      ['cgBatch02InPlay', async () => { await cgBatch02InPlay(browser, WIDE_LANDSCAPE, '956×440', 0); }],
+      ['cgBatch02InPlay', async () => { await cgBatch02InPlay(browser, WIDE_LANDSCAPE, '956×440', 1); }],
+      ['expressionsBatch01', async () => { await expressionsBatch01(browser, SMALL_LANDSCAPE); }],
+      ['expressionsBatch01', async () => { await expressionsBatch01(browser, DESKTOP); }],
+      ...perVp('frameAndChoices', [SMALL_LANDSCAPE, WIDE_LANDSCAPE, DESKTOP], (vp) => frameAndChoices(browser, vp)),
+      ...perVp('splitLinesInPlay', [SMALL_LANDSCAPE, WIDE_LANDSCAPE, DESKTOP], (vp) => splitLinesInPlay(browser, vp)),
+      ...perVp('addedSectionsInPlay', [SMALL_LANDSCAPE, DESKTOP], (vp) => addedSectionsInPlay(browser, vp)),
+      ...perVp('stageSwitching', [SMALL_LANDSCAPE, WIDE_LANDSCAPE, DESKTOP], (vp) => stageSwitching(browser, vp)),
+      ['consistencyRoutes', async () => { await consistencyRoutes(browser, SMALL_LANDSCAPE); }],
+      ['consistencyRoutes', async () => { await consistencyRoutes(browser, DESKTOP); }],
+      ['practicePlaythrough', async () => { await practicePlaythrough(browser, 0); }],
+      ['practicePlaythrough', async () => { await practicePlaythrough(browser, 1); }],
+    ];
+    TASKS.push(['assetLoadFlow', () => assetLoadFlow(browser)]);
+    // 同じ名前の項目には番号を付けて区別する（PLAY_ONLY の指定と、所要時間の表示に使う）
+    const seenNames = new Map();
+    for (const t of TASKS) { const k = (seenNames.get(t[0]) || 0) + 1; seenNames.set(t[0], k); if (k > 1) t[0] += ' #' + k; }
+    if (process.argv.includes('--list')) { console.log(TASKS.map((t) => t[0]).join('\n')); return; }
+    const picked = selectTasks(TASKS);
+    const timing = await runTasks(picked);
+    if (PROFILE.ON) {
+      console.log('\n[計測] 画面試験の項目ごとの所要時間（秒）');
+      for (const [n, ms] of [...timing].sort((a, b) => b[1] - a[1])) console.log('[計測]   ' + String(Math.round(ms / 1000)).padStart(6) + '  ' + n);
+      PROFILE.report('play.js');
     }
-    await backgroundsInPlay(browser, SMALL_LANDSCAPE, '667×375', 0);
-    await backgroundsInPlay(browser, DESKTOP, '1280×720', 1);
-    for (const pick of [0, 1]) {
-      await lodgingInPlay(browser, SMALL_LANDSCAPE, '667×375', pick);
-      await lodgingInPlay(browser, DESKTOP, '1280×720', pick);
-      await batch3InPlay(browser, SMALL_LANDSCAPE, '667×375', pick);
-      await batch3InPlay(browser, DESKTOP, '1280×720', pick);
-    }
-    await batch4InPlay(browser, SMALL_LANDSCAPE, '667×375');
-    await batch4InPlay(browser, DESKTOP, '1280×720');
-    await rookiesHomeGround(browser, SMALL_LANDSCAPE, '667×375', 0);
-    await rookiesHomeGround(browser, DESKTOP, '1280×720', 1);
-    await expressionsInPlay(browser, SMALL_LANDSCAPE, '667×375');
-    await expressionsInPlay(browser, DESKTOP, '1280×720');
-    for (const vp of [SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE, DESKTOP]) await portraitAuditInPlay(browser, vp);
-    for (const vp of [SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE, DESKTOP]) await removedCgFlow(browser, vp);
-    for (const vp of [SMALL_LANDSCAPE, DESKTOP]) await placementFlowInPlay(browser, vp);
-    for (const vp of [SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE, DESKTOP]) await sasakiDaydreamFlow(browser, vp);
-    for (const vp of [SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE, DESKTOP]) await revealFlow(browser, vp);
-    await revealLoadFailure(browser);
-    for (const vp of [DESKTOP, LANDSCAPE, LOW_VIEWPORTS[0], LOW_VIEWPORTS[3]]) await revealUiFlow(browser, vp, vp !== LOW_VIEWPORTS[3]);
-    for (const vp of [DESKTOP, SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE, ...LOW_VIEWPORTS]) await sasakiMorningFlow(browser, vp, vp === DESKTOP || vp === LOW_VIEWPORTS[0]);
-    for (const vp of [DESKTOP, SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE, ...LOW_VIEWPORTS]) await batch10Flow(browser, vp, vp === DESKTOP || vp === LOW_VIEWPORTS[0]);
-    for (const vp of [DESKTOP, SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE, ...LOW_VIEWPORTS]) await misoraSecretFlow(browser, vp, vp === DESKTOP || vp === LOW_VIEWPORTS[0]);
-    for (const vp of [DESKTOP, SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE, ...LOW_VIEWPORTS]) await pressInterviewFlow(browser, vp, vp === DESKTOP || vp === LOW_VIEWPORTS[0]);
-    for (const vp of [DESKTOP, SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE, ...LOW_VIEWPORTS]) await addressFlow(browser, vp, vp === DESKTOP || vp === LOW_VIEWPORTS[0]);
-    for (const vp of [DESKTOP, SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE, ...LOW_VIEWPORTS]) await mayScrimmageFlow(browser, vp, vp === DESKTOP || vp === LOW_VIEWPORTS[0]);
-    for (const vp of [SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE]) await doubleTapGuard(browser, vp);
-    for (const vp of [SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE, DESKTOP]) await hiyoriOutfitFlow(browser, vp);
-    for (const vp of [SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE, DESKTOP]) await uiStateFlow(browser, vp);
-    await uiTouchFlow(browser);
-    for (const vp of [SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE, DESKTOP]) await skipTimerFlow(browser, vp, 'マウス');
-    await skipTimerFlow(browser, LANDSCAPE, 'タッチ');
-    await skipTimerFlow(browser, DESKTOP, 'キーボード');
-    for (const vp of [SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE, DESKTOP]) await oyamaScaleCheck(browser, vp);
-    for (const vp of [SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE, DESKTOP]) await batch07Flow(browser, vp);
-    for (const vp of [SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE, DESKTOP]) await flashbackFlow(browser, vp, vp === SMALL_LANDSCAPE || vp === DESKTOP);
-    for (const vp of [SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE, DESKTOP]) await sceneGuideFlow(browser, vp, vp === SMALL_LANDSCAPE || vp === DESKTOP);
-    for (const vp of [SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE, DESKTOP]) await renameSaitoFlow(browser, vp);
-    for (const vp of [SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE, DESKTOP]) await hiranoPlayerFlow(browser, vp, vp === SMALL_LANDSCAPE || vp === DESKTOP);
-    for (const [i, vp] of LOW_VIEWPORTS.entries()) await lowViewportFlow(browser, vp, i < 2);
-    for (const vp of [DESKTOP, SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE, ...LOW_VIEWPORTS]) await proofreadFlow(browser, vp, vp === DESKTOP || vp === LOW_VIEWPORTS[0]);
-    for (const vp of [LOW_VIEWPORTS[0], DESKTOP]) await bareJokeRemovedFlow(browser, vp);
-    for (const vp of [DESKTOP, LANDSCAPE, LOW_VIEWPORTS[0], LOW_VIEWPORTS[3]]) await batch08Flow(browser, vp);
-    for (const vp of [DESKTOP, LOW_VIEWPORTS[0], LOW_VIEWPORTS[3]]) await oyamaRetortFlow(browser, vp);
-    for (const vp of [DESKTOP, SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE, ...LOW_VIEWPORTS]) await batch09Flow(browser, vp, vp === DESKTOP || vp === LOW_VIEWPORTS[0]);
-    for (const vp of [SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE, DESKTOP]) await nextChoiceFlow(browser, vp, vp === SMALL_LANDSCAPE || vp === DESKTOP);
-    await nextChoiceRoutes(browser, LANDSCAPE);
-    for (const vp of [SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE, DESKTOP]) await batch03InPlay(browser, vp);
-    await expressionsInPlay(browser, LANDSCAPE, '844×390');
-    await expressionsInPlay(browser, WIDE_LANDSCAPE, '956×440');
-    await cgBatch02InPlay(browser, SMALL_LANDSCAPE, '667×375', 0);
-    await cgBatch02InPlay(browser, DESKTOP, '1280×720', 1);
-    await cgBatch02InPlay(browser, SMALL_LANDSCAPE, '667×375', 1);
-    await cgBatch02InPlay(browser, DESKTOP, '1280×720', 0);
-    await cgBatch02InPlay(browser, WIDE_LANDSCAPE, '956×440', 0);
-    await cgBatch02InPlay(browser, WIDE_LANDSCAPE, '956×440', 1);
-    await expressionsBatch01(browser, SMALL_LANDSCAPE);
-    await expressionsBatch01(browser, DESKTOP);
-    for (const vp of [SMALL_LANDSCAPE, WIDE_LANDSCAPE, DESKTOP]) await frameAndChoices(browser, vp);
-    for (const vp of [SMALL_LANDSCAPE, WIDE_LANDSCAPE, DESKTOP]) await splitLinesInPlay(browser, vp);
-    for (const vp of [SMALL_LANDSCAPE, DESKTOP]) await addedSectionsInPlay(browser, vp);
-    for (const vp of [SMALL_LANDSCAPE, WIDE_LANDSCAPE, DESKTOP]) await stageSwitching(browser, vp);
-    await consistencyRoutes(browser, SMALL_LANDSCAPE);
-    await consistencyRoutes(browser, DESKTOP);
-    await practicePlaythrough(browser, 0);
-    await practicePlaythrough(browser, 1);
-
     section('本文枠に重なる一枚絵の重要部分（記録）');
     console.log([...CG_HIDDEN].map((t) => '  - ' + t).join('\n') || '  なし');
     section('実行中のエラー');
     check('ページの例外・console error・404 がない（公開先の外への参照もない）', ERRORS.length === 0, ERRORS.slice(0, 5).join(' | '));
-    const needed = [BASE + 'index.html', BASE + 'game.js', BASE + 'kit/releases/0.1.0/kit.css',
-      ...['hosho-field-fence-morning', 'hosho-field-afternoon', 'hosho-field-bench', 'regional-stadium-dugout-sunset',
-        'bus-interior-sunset', 'koshien-dugout', 'koshien-field', 'lodging-dining-hallway', 'lodging-dining-hall',
-        'lodging-dining-hall-night', 'ryusei-clubroom-night', 'hosho-classroom', 'hosho-vending-area', 'hosho-school-exterior', 'hosho-school-corridor', 'oyama-home-exterior-night', 'hospital-waiting-room', 'hosho-gate-bus-morning', 'school-station-road-evening', 'hirano-room', 'hospital-corridor'].map((k) => BASE + G.assets.backgrounds[k]),
-      BASE + 'assets/portraits/oyama-school-winter-normal.webp', BASE + 'assets/portraits/misora-game-uniform-normal.webp'];
-    check('必要な素材がすべて 200 で読み込まれた', needed.every((u) => OK_URLS.has(u)), needed.filter((u) => !OK_URLS.has(u)).join(' '));
   } finally {
     await browser.close();
     server.close();
