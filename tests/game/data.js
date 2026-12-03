@@ -25,7 +25,7 @@ check('固定版の検証に通る', v.ok, v.errors.join(' / '));
 section('作品の識別子・版');
 check('作品IDは novelgame02-koshien', G.id === 'novelgame02-koshien', G.id);
 check('作品名は きみのための甲子園', G.title === 'きみのための甲子園', G.title);
-check('作品データの版は 2026.12-3（5-8 の会話の重複した4行を削除）', G.dataVersion === '2026.12-3', G.dataVersion);
+check('作品データの版は 2026.12-4（5-25 秋の取材場面の10行を削除）', G.dataVersion === '2026.12-4', G.dataVersion);
 check('使うキットの版は 0.1.0', G.kit === '0.1.0', G.kit);
 const kitJs = read('kit/releases/0.1.0/kit.js');
 const kitVersion = (kitJs.match(/const KIT_VERSION = '([^']+)'/) || [])[1];
@@ -345,14 +345,14 @@ check('本文と話者が docs/tsuyoshi-sighting-script.md と一致する', sig
 check('弟だと先に伝えるか荷物を先に届けるかを選べ、どちらも同じ場面に合流する',
   JSON.stringify(G.scenes['tsuyoshi-sighting'].choices.map(c => c.to)) === JSON.stringify(sightingKeys.slice(1, 3)) &&
   sightingKeys.slice(1, 3).every(key => G.scenes[key].next === 'tsuyoshi-end'));
-check('剛の目撃から父親たちと取材へ進む', G.scenes['tsuyoshi-end'].next === 'parents-and-press' && !G.scenes['tsuyoshi-end'].choices);
+check('剛の目撃から母親たちと取材へ進む', G.scenes['tsuyoshi-end'].next === 'parents-and-press' && !G.scenes['tsuyoshi-end'].choices);
 
-section('父親たちと取材');
+section('母親たちと取材');
 const press = G.scenes['parents-and-press'];
 const pressDoc = read('docs/parents-and-press-script.md').split('## 本文\n')[1].trim().split(/\n\n+/);
 const pressLines = press.lines.map(l => (l.speaker ? G.speakers[l.speaker] + '｜' : '') + l.text);
 check('本文と話者が docs/parents-and-press-script.md と一致する', JSON.stringify(pressDoc) === JSON.stringify(pressLines));
-check('父親たちと取材から冬の章間（12月の記録）を経て、新年度の幕間へ進む', press.next === 'winter-records' && !press.choices && G.scenes['winter-records'].next === 'second-scorebook' && !G.scenes['winter-records'].choices);
+check('母親たちと取材から冬の章間（12月の記録）を経て、新年度の幕間へ進む', press.next === 'winter-records' && !press.choices && G.scenes['winter-records'].next === 'second-scorebook' && !G.scenes['winter-records'].choices);
 
 section('二冊目');
 const secondScorebook = G.scenes['second-scorebook'];
@@ -539,7 +539,7 @@ section('校正・校閲（言葉選び・改行と表示単位・表記）');
   check('指定の行を承認された文に直した（c03-018・c08-004・c29f-002・c32i-004・c16-016）', Object.entries(fixes).every(([id, t]) => flat(id) === t),
     Object.entries(fixes).filter(([id, t]) => flat(id) !== t).map(([id]) => id).join(' '));
   check('c31a-007：日和は返球が走塁に与える影響まで話し、「もう1本、似た打球」を残す', flat('c31a-007').includes('中継を越えて') && flat('c31a-007').includes('帰れない') && flat('c31a-007').includes('もう1本、似た打球があった'));
-  check('c25-001：スコアの写しを球場の記録係に届ける', flat('c25-001').includes('球場の記録係にスコアの写しを届けに行った') && !flat('c25-001').includes('本部席'));
+  check('c25-001：片づけの途中で通路の取材を見聞きする（球場の記録係への用事は外した）', flat('c25-001').includes('ボールの袋を担いで') && !flat('c25-001').includes('記録係'));
   check('c19-002：打球と選手の動きが分かり、無理をしない捕球と返球の描写は残す', flat('c19-002').includes('大山なら直接捕れたはずの球が、先輩の手前で跳ねた。') && flat('c19-002').includes('余計な塁は与えない返球'));
   check('c28-016：操作対象が試合映像と分かる', flat('c28-016').includes('今年の鳳翔の試合映像に切り替えた'));
   check('c33k-001・c33k-001c：前足を「着けた」「着け」', flat('c33k-001').includes('前足を早く着けた') && flat('c33k-001c').includes('前足を先に着け、'));
@@ -1652,6 +1652,50 @@ check('c11a-007 は大山「平野、お前モテねえだろ。」。直前の�
   const pencil = allIds.filter((id) => /鉛筆/.test(t(id)));
   check('鉛筆の定型の動作を減らした（c06-005・c06e-005・c08-006・c18-006・cblank-004・c30-007・c31i-004・c34-010 から外す）。残すのは意味のある13行',
     ['c06-005', 'c06e-005', 'c08-006', 'c18-006', 'cblank-004', 'c30-007', 'c31i-004', 'c34-010'].every((id) => !/鉛筆/.test(t(id))) && pencil.length === 13, pencil.join(','));
+}
+
+// 秋の取材場面（5-25。docs/parents-and-press-script.md、docs/interview-review-2026-12.md）
+{
+  const sc = G.scenes['parents-and-press'];
+  const ids = sc.lines.map((l) => l.id);
+  const t = (id) => lineById.get(id).text;
+  const sp = (id) => lineById.get(id).speaker;
+  check('c08-013 は「監督はもう一度、給水台のほうを見た。」（行IDは同じ）', t('c08-013') === '監督はもう一度、給水台のほうを見た。');
+  check('5-25 の順：導入 → 記者の質問 → 美空「……あの……。」→ 母親2人 → 記者のまとめ → 書き留める記者と出口を見る監督 → 「もう帰っていい？」→ 記者が書き続ける',
+    JSON.stringify(ids) === JSON.stringify(['c25-001', 'c25-002', 'c25-012', 'c25-014', 'c25-003', 'c25-004', 'c25-004a', 'c25-005', 'c25-018', 'c25-019']), ids.join(','));
+  check('会話の核（作者指示）', sp('c25-012') === 'reporter' && t('c25-012') === '決勝のあと、選手にはどんな言葉を？'
+    && sp('c25-014') === 'misora' && t('c25-014') === '……あの……。'
+    && sp('c25-003') === 'hosho_mother' && t('c25-003') === 'うちの子、帰ってきても何も言わなかったんですよ。\nでも翌朝には、もう練習に行って。'
+    && sp('c25-004') === 'other_hosho_mother' && t('c25-004') === '監督があんなに泣いてくださったでしょう。\nあの子たちにも伝わったんだと思います。'
+    && sp('c25-004a') === 'reporter' && t('c25-004a') === 'なるほど。\n監督の思いに、選手たちも応えようとしているんですね。'
+    && t('c25-018') === '平野くん。もう帰っていい？');
+  check('写真の男たち・父親たち・紙コップ・日程表を削除し、話者の定義にも残さない。美空の「そうなんですか」や笑いの仕組みを説明する地の文はない',
+    !ids.some((id) => /写真|スマホ|父親|紙コップ|日程表|そうなんですか|何も答えて/.test(t(id))) && !('visitor' in G.speakers) && !('hosho_father' in G.speakers)
+    && !Object.values(G.scenes).some((s2) => s2.lines.some((l) => l.speaker === 'visitor' || l.speaker === 'hosho_father')));
+  check('背景は球場の通路のまま、美空はウインドブレーカーの立ち絵（右）。母親・記者の立ち絵は出さない',
+    bgAt('c25-001') === 'regional-stadium-concourse' && bgAt('c25-019') === 'regional-stadium-concourse'
+    && ids.every((id) => shownAt(id) === 'misora/windbreaker-normal'));
+  // 版 2026.12-3 の保存：削除した行の位置は流れの続きへ。フラグ・手動保存・既読・CG 解放は保つ
+  const prev = { ...G, dataVersion: '2026.12-3' };
+  const f = { ryuseiPrep: true, ryuseiRecovery: false, konanPrep: false, konanRecovery: true, aotakePrep: false, aotakeRecovery: false, teireiPrep: false, teireiRecovery: false, hiranoFieldWork: true, hiranoBatWork: false };
+  const rec = { v: 1, game: G.id, dataVersion: '2026.12-3', flagSchema: saves.flagSchema(prev), auto: { at: 'c25-008', flags: f, dataVersion: '2026.12-3' },
+    slots: [{ at: 'c25-013', flags: f, dataVersion: '2026.12-3' }, { at: 'c25-015', flags: f, dataVersion: '2026.12-3' }, { at: 'c25-017', flags: f, dataVersion: '2026.12-3' }],
+    seen: ['c25-019#' + V.hashLine(lineById.get('c25-019')), 'c25-016#00000000'], gallery: { 'c04-misora-arrival': true } };
+  const m = saves.assess(G, rec, JSON.stringify(rec));
+  check('版 2026.12-3 の保存は移行され、削除した行の位置は続きの行（c25-008→c25-004a、c25-013→c25-014、c25-015→c25-005、c25-017→c25-018）から再開する。ほかの位置・フラグ・既読・CG 解放は保つ',
+    m.mode === 'migrated' && m.record.auto.at === 'c25-004a' && m.record.slots[0].at === 'c25-014' && m.record.slots[1].at === 'c25-005' && m.record.slots[2].at === 'c25-018'
+    && JSON.stringify(m.record.auto.flags) === JSON.stringify(f) && m.record.seen.length === 1 && m.record.gallery['c04-misora-arrival'] === true, JSON.stringify(m.record && m.record.auto));
+}
+
+// PR #53 の保留候補の確認（docs/interview-review-2026-12.md）：作品内で判断できたものの最小修正
+{
+  const t = (id) => lineById.get(id).text;
+  check('ノックの記録はスコアブックの余白（c04-024）、夏からは練習のノート（csummer-017）', /^ノックの記録は、どこから書こう。/.test(t('c04-024')) && /余白/.test(t('c04-024')) && /練習のノートには書く/.test(t('csummer-017')));
+  check('名簿と候補の表を一緒に渡し、「写しといて」（csummer-015）。控えの欄（csummer-017）と語が重ならない。候補の表と名簿を並べる（c15-008）',
+    t('csummer-015') === '平野くん。大会の名簿と、候補の表。スコアに使うなら、写しといて。' && /控えの欄/.test(t('csummer-017')) && /候補の表と名簿を並べ/.test(t('c15-008')));
+  check('立つ位置（c23-006）、部室で眺めて閉じた図（c23-009）、交代を確かめる（c26e-010）、練習試合の記録をめくる（c27-024）、相手監督は手元の打順表に書く（c30-010g-p4）',
+    /立つ位置は下に書いてある/.test(t('c23-006')) && /部室で眺めて閉じた図/.test(t('c23-009')) && /名前を確かめた/.test(t('c26e-010'))
+    && /練習試合の記録をめくった/.test(t('c27-024')) && /手元の打順表の、鳳翔の捕手の名前の横/.test(t('c30-010g-p4')));
 }
 
 process.exitCode = summary() ? 1 : 0;
