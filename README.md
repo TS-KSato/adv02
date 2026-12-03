@@ -60,6 +60,7 @@ npm run test:game        # 新作：作品データ・取り込みの記録・�
 - ブラウザ試験は、試験自身が静的サーバーを起動・終了します。外部でサーバーを立てる必要はありません。
 - 試験で使うブラウザは Playwright（1.56.1）が取得した Chromium です。別の Chromium を使うときは環境変数 `KIT_CHROMIUM_PATH` に実行ファイルのパスを指定します。
 - `npm test` は、上流 `kit/README.md` の手順と違い、ゼルグの試験を呼びません（新作には含めていません）。
+- 画面試験は項目ごとに並行して動きます。部分実行（`PLAY_ONLY`）、計測、CI（PR の GitHub Actions で全体試験）の手順は [docs/testing.md](docs/testing.md)、検証の運用は [CLAUDE.md](CLAUDE.md) にあります。
 
 ## 収録した本文の確認
 
