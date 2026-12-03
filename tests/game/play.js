@@ -4204,6 +4204,65 @@ async function proofreadFlow(browser, viewport, full) {
 }
 
 // 美空の確認と口止め→父への質問（5-8。docs/convenient-scorer-script.md、版 2026.12-3 で簡潔にした）と、道具と情報の表現の点検（docs/props-review-2026-12.md）で変えた本文
+async function addressFlow(browser, viewport, full) {
+  const size = viewport.width + '×' + viewport.height;
+  section('呼称・敬語の修正（' + size + '）');
+  const ctx = await browser.newContext({ viewport });
+  const page = await openGame(ctx, { speedZero: true });
+  await clickText(page, 'はじめから');
+  await settled(page);
+  const goTo = async (id) => {
+    await page.evaluate(([key, at]) => { const raw = JSON.parse(localStorage.getItem(key)); raw.auto = { ...raw.auto, at }; localStorage.setItem(key, JSON.stringify(raw)); }, [SAVE_KEY, id]);
+    await resumeHere(page);
+  };
+  const st = () => settled(page).then(() => page.evaluate(() => {
+    const line = KIT.byId.get(KIT.s.lineId).line;
+    const pr = KIT.ui.prose, d = KIT.ui.dialogue.getBoundingClientRect(), p = pr.getBoundingClientRect();
+    return { line: KIT.s.lineId, speaker: KIT.ui.speaker.hidden ? '' : KIT.ui.speaker.textContent, prose: pr.textContent === line.text,
+      fits: p.bottom <= d.bottom + 1 && p.top >= d.top - 1 && pr.scrollWidth <= pr.clientWidth + 1 && pr.scrollHeight <= pr.clientHeight + 1 };
+  }));
+  const CHANGED = ['c01-015', 'c08-039', 'c08-042', 'c14-010', 'c18-pre-d', 'c33a-001-p3'];
+  const bad = [];
+  for (const id of CHANGED) {
+    await page.evaluate((id) => KIT.goLine(id, { jump: true, instant: true }), id);
+    const s = await st();
+    if (s.line !== id || !s.prose || !s.fits || !s.speaker) bad.push(id + ' ' + JSON.stringify(s));
+  }
+  check(size + '：呼称を直した台詞（' + CHANGED.length + '行）が話者名つきで本文枠に欠けずに収まる', bad.length === 0, bad.slice(0, 2).join(' / '));
+  if (full) await page.evaluate(() => KIT.goLine('c08-042', { jump: true, instant: true })).then(() => snap(page, 'address-' + viewport.width + 'x' + viewport.height));
+  await goTo('c08-035');
+  const got = [];
+  for (let i = 0; i < 12; i++) { const s = await st(); got.push(s.line + ':' + s.speaker); if (s.line === 'c08-043') break; await advance(page); }
+  const want = ['c08-035:美空', 'c08-036:平野', 'c08-037:', 'c08-038:', 'c08-039:美空', 'c08-040:平野', 'c08-041:', 'c08-042:中田', 'c08-043:'];
+  check(size + '：名前を覚える場面（c08-035〜c08-043）が、美空「平野くん」→ 中田の反応の順に通常送りで進む', JSON.stringify(got) === JSON.stringify(want), got.join(','));
+  if (full) {
+    const rb = [];
+    for (const id of ['c08-039', 'c18-pre-d', 'c33a-001-p3']) { await goTo(id); const s = await st(); if (s.line !== id || !s.prose) rb.push(id + ' ' + JSON.stringify(s)); }
+    check(size + '：c08-039・c18-pre-d・c33a-001-p3 の保存から、同じ行で再開する', rb.length === 0, rb.join(' / '));
+    const OLD = { 'c08-039': '平野。この前の記録、ある？', 'c08-042': '……今、平野って言ったよな。' };
+    const seedOld = () => page.evaluate(([key, OLD]) => {
+      const raw = JSON.parse(localStorage.getItem(key));
+      const ids = [...KIT.byId.keys()];
+      raw.seen = ids.slice(ids.indexOf('c08-030'), ids.indexOf('c08b-001'))
+        .map((id) => id + '#' + KitValidate.hashLine(OLD[id] ? { ...KIT.byId.get(id).line, text: OLD[id] } : KIT.byId.get(id).line));
+      raw.auto.at = 'c08-030';
+      localStorage.setItem(key, JSON.stringify(raw));
+    }, [SAVE_KEY, OLD]);
+    await seedOld(); await resumeHere(page);
+    const sv = await page.evaluate((OLD) => { const has = (id) => KIT.s.seen.has(id + '#' + KitValidate.hashLine(KIT.byId.get(id).line)); return { changed: Object.keys(OLD).filter(has), keep: ['c08-035', 'c08-040', 'c08-043'].every(has) }; }, OLD);
+    check(size + '：旧本文で読んだ c08-039・c08-042 は未読。変えていない行の既読は残る', sv.changed.length === 0 && sv.keep, JSON.stringify(sv));
+    await clickText(page, '既読SKIP');
+    await page.waitForFunction(() => !KIT.s.skip_on, null, { timeout: 30000 }).catch(() => {});
+    let s = await st();
+    check(size + '：既読SKIP は c08-030 から送り抜け、変更行 c08-039（未読）で止まる', s.line === 'c08-039', s.line);
+    await seedOld(); await resumeHere(page);
+    await clickText(page, '次の選択肢まで（既読の文章だけを進めます）');
+    s = await st();
+    check(size + '：「次の選択肢まで」も c08-039（未読）で止まる', s.line === 'c08-039', s.line);
+  }
+  await ctx.close();
+}
+
 async function pressInterviewFlow(browser, viewport, full) {
   const size = viewport.width + '×' + viewport.height;
   section('秋の取材場面（5-25）と保留候補の修正（' + size + '）');
@@ -4524,6 +4583,7 @@ async function main() {
     for (const vp of [DESKTOP, SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE, ...LOW_VIEWPORTS]) await batch10Flow(browser, vp, vp === DESKTOP || vp === LOW_VIEWPORTS[0]);
     for (const vp of [DESKTOP, SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE, ...LOW_VIEWPORTS]) await misoraSecretFlow(browser, vp, vp === DESKTOP || vp === LOW_VIEWPORTS[0]);
     for (const vp of [DESKTOP, SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE, ...LOW_VIEWPORTS]) await pressInterviewFlow(browser, vp, vp === DESKTOP || vp === LOW_VIEWPORTS[0]);
+    for (const vp of [DESKTOP, SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE, ...LOW_VIEWPORTS]) await addressFlow(browser, vp, vp === DESKTOP || vp === LOW_VIEWPORTS[0]);
     for (const vp of [SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE]) await doubleTapGuard(browser, vp);
     for (const vp of [SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE, DESKTOP]) await hiyoriOutfitFlow(browser, vp);
     for (const vp of [SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE, DESKTOP]) await uiStateFlow(browser, vp);
