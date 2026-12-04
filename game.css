@@ -10,7 +10,7 @@
 .kit-scene { align-self: flex-start; margin: 0 0 6px; font-size: 13px; }
 .kit-page { font-size: 12px; }
 
-/* 本文枠の固定（docs/ui-frame.md）。同じ画面サイズでは、背景・一枚絵・話者の有無・文章量・選択肢の有無で
+/* 本文枠の固定（docs/03-assets-and-staging.md「1.3」、docs/04-system.md「5」）。同じ画面サイズでは、背景・一枚絵・話者の有無・文章量・選択肢の有無で
    本文枠・場面名・ページ表示・操作ボタンの位置と大きさを変えない。
    枠の高さは「上下の余白＋話者名の行＋本文4行」。作品の全文が、確認した画面サイズで4行以内に収まる（試験で全行を測る）。
    操作ボタンの列は高さ36px＋上の間隔8px、画面の下の余白12px（キットの既定）で、合わせて56px。 */
@@ -52,7 +52,7 @@
 }
 .kit-choice { background: rgba(12, 12, 18, 0.9); padding: 10px 12px; line-height: 1.5; }
 
-/* 操作の状態（docs/ui-frame.md、game-ui.js）。
+/* 操作の状態（docs/04-system.md、game-ui.js）。
    選択肢：通常時は金色の枠線を出さず、暗い下地と余白でボタンと分かる表示にする（枠は透明にして幅を残すので、寸法と文字の位置は変わらない）。
    どちらの選択肢も同じ見た目にし、推奨・正解に見える差を付けない。ホバー（マウスなど、ホバーできる入力だけ）・押下・キーボードのフォーカスを区別する。
    タッチ後にホバーの強調が残らないよう、ホバーは (hover: hover) の入力に限り、ブラウザのタップ強調色は消して押下の表示で代える。 */
@@ -91,14 +91,14 @@
   .kit-root.game-compact .kit-portrait-img { height: calc(165 * var(--ph)); max-width: none; }
 
 
-/* 中田の表情差分（docs/portrait-staging.md）。キットは変えず、立ち絵の画像名と枠でこの3枚だけ表示を変える。
+/* 中田の表情差分（docs/03-assets-and-staging.md「5. 立ち絵」）。キットは変えず、立ち絵の画像名と枠でこの3枚だけ表示を変える。
    本文枠は高さ var(--frame-h) で固定し、その下に操作ボタンの列（下の余白を含めて56px）があるので、本文枠の上端は「100% - var(--frame-h) - 56px」の高さになる。 */
 
 /* 激怒：平野から見た中田の寄り（上半身。元画像の下端で太ももが切れている素材）。右の枠を画面の中央に置く。
    画像の下端（切り口）が必ず画面の下へ抜けるよう、高さは画面の高さ以上にする（画面内に切り口を出さない）。
    高さのある画面では、湯気から硬球を握る拳（元画像の上から約750px）までを本文枠の上に収める大きさ（こちらの方が大きい）。
    高さの小さい画面では拳まで本文枠の上に収めると人物が小さくなり切り口も見えるので、顔と湯気を本文枠の上に、
-   拳と潰れた硬球は半透明の本文枠の上端あたりに置く（docs/portrait-staging.md）。 */
+   拳と潰れた硬球は半透明の本文枠の上端あたりに置く（docs/03-assets-and-staging.md「5. 立ち絵」）。 */
 .kit-portrait-right:has(.kit-portrait-img[src$="nakata-practice-rage.webp"]) { justify-content: center; }
 .kit-portrait-img[src$="nakata-practice-rage.webp"] {
   align-self: flex-start; margin-top: 0; max-width: none;
@@ -130,7 +130,7 @@
   .kit-root.game-compact .kit-portrait-img[src$="misora-game-uniform-flustered-chibi.webp"] { height: calc(120 * var(--ph)); max-width: none; }
 
 
-/* 日和（第6便の5枚。docs/portrait-staging.md）。小柄に見えるよう、従来の表示倍率（キットの既定）の約9割にする。5枚は共通の尺度と配置で、衣装の切り替えで体が跳ねない。
+/* 日和（5枚。docs/03-assets-and-staging.md「5. 立ち絵」）。小柄に見えるよう、従来の表示倍率（キットの既定）の約9割にする。5枚は共通の尺度と配置で、衣装の切り替えで体が跳ねない。
    高さのある画面：画面の高さの 78% → 70%（下端そろえはキットの既定のまま。頭が低くなり、隣の人物より小柄に見える）。
    高さの小さい画面：165% → 148%。上端そろえのままだと頭の高さが他の人物と同じになるので、少し下げる（顔と顎は本文枠の上）。
    全身を本文枠の上に収めるための縮小はしない。画像の縦横比・頭身は変えない。 */
@@ -151,7 +151,7 @@
 .kit-root.game-compact .kit-portrait-img[src$="hiyori-school-summer-trackpants-normal.webp"] { height: calc(148 * var(--ph)); max-width: none; margin-top: calc(6 * var(--ph)); }
 
 
-/* 一枚絵（docs/cg-staging.md）。どれもキットの既定どおり表示領域全体に敷く（object-fit: cover。縮小・余白なし）。
+/* 一枚絵（docs/03-assets-and-staging.md「6. 一枚絵」）。どれもキットの既定どおり表示領域全体に敷く（object-fit: cover。縮小・余白なし）。
    本文枠は一枚絵の表示中も通常と同じ（位置・大きさ・下地を変えない）。
    平野の朝練見学だけは、横長の画面で下側（グラブと球）を見せる（上の空を切る）。 */
 .kit-cg:not([hidden])[src$="hirano-field-visit-vision.webp"] { object-position: 50% 100%; }
@@ -162,7 +162,7 @@
   .kit-root.game-compact .kit-portrait-img[src$="oyama-practice-angry.webp"] { height: calc(120 * var(--ph)); max-width: none; margin-top: calc(-8 * var(--ph)); }
 
 
-/* タイトル画面（docs/title-and-inserts.md）。画像は縦横比を保って画面を埋め、題名は左上の青空、メニューは右下の地面側に縦並び。
+/* タイトル画面（docs/03-assets-and-staging.md「3」）。画像は縦横比を保って画面を埋め、題名は左上の青空、メニューは右下の地面側に縦並び。
    すべて .kit-title の中だけに効かせ、作品画面や各メニュー（モーダル）へは持ち込まない。 */
 .kit-title {
   display: block;
@@ -193,7 +193,7 @@
   .kit-root.game-compact .kit-title .game-title-menu { gap: 6px; padding: 8px; bottom: 4%; }
 
 
-/* 挿絵（docs/title-and-inserts.md）。背景として画面全体に表示し、CG 鑑賞には登録しない。
+/* 挿絵（docs/03-assets-and-staging.md「3」）。背景として画面全体に表示し、CG 鑑賞には登録しない。
    高さの小さい画面では本文枠が画面の下半分近くを覆うので、縦横比を保ったまま少し拡大し、下側を見せる位置にして
    握った球（投手の手元）・踏み込むスパイク（走り出す足）を本文枠の上へ寄せる（縮小はしない）。 */
 /* 高さの小さい表示領域（game-layout.js が .game-compact を付ける） */
@@ -215,7 +215,7 @@
   .kit-root.game-compact .kit-portrait-img[src$="nakata-practice-confronting.webp"] { height: calc(120 * var(--ph)); }
 
 
-/* 一枚絵の導入で、絵だけを見せる間はゲーム内の UI をすべて隠す（game-reveal.js、docs/ui-frame.md）。c04-005・c20-004・c29h-012・c35-019 だけ。
+/* 一枚絵の導入で、絵だけを見せる間はゲーム内の UI をすべて隠す（game-reveal.js、docs/04-system.md）。c04-005・c20-004・c29h-012・c35-019 だけ。
    本文枠（話者名・本文・送りの案内）・場面名の札・操作の行（ページ数・AUTO・既読SKIP・メニューと開いたメニュー・「次の選択肢まで」・セーブ・タイトル・音）・
    選択肢の層の切り替えボタン（.kit-play の子すべて）。visibility で隠すので、占める領域は詰めず、戻したときに位置・大きさが跳ねない。
    操作は、作品画面に inert を付けて止める（見えないボタンは押せず、Tab でフォーカスされない。タップは下の絵へ届く）。 */
@@ -231,7 +231,7 @@
    画面の上端寄りに出し、本文枠・操作ボタン・選択肢の操作を隠さない（通知は押せない表示で、数秒で消える）。 */
 .kit-toast { top: 12px; bottom: auto; max-width: calc(100vw - 32px); box-sizing: border-box; }
 
-/* 大山の通常の練習着・試合用ユニフォーム（docs/portrait-staging.md）。この2枚は帽子の上の透明な余白が大きく（描かれた人物の高さ 1187px。
+/* 大山の通常の練習着・試合用ユニフォーム（docs/03-assets-and-staging.md「5. 立ち絵」）。この2枚は帽子の上の透明な余白が大きく（描かれた人物の高さ 1187px。
    斎藤・河本・中田・田原・美空は 1219〜1247px）、同じ表示倍率では頭と肩が隣の人物より低く、小柄に見えた。
    通常の 104% にする（高さのある画面：78% → 81%、下端そろえはキットの既定のまま。高さの小さい画面：165% → 172% で、上の余白の分だけ上へ寄せる）。
    冬の制服・松葉杖・怒り・背を向けた差分は、描かれた範囲や専用の構図が違うので対象にしない。 */
@@ -243,7 +243,7 @@
   .kit-root.game-compact .kit-portrait-img[src$="oyama-game-uniform-normal.webp"] { height: calc(172 * var(--ph)); max-width: none; margin-top: calc(-4 * var(--ph)); }
 
 
-/* 美空の部屋着（第7便、通常頭身。docs/portrait-staging.md）。この2枚は人物が画像の中で大きく描かれている（上端の結び目から足元まで 12〜1264px、
+/* 美空の部屋着（通常頭身。docs/03-assets-and-staging.md「5. 立ち絵」）。この2枚は人物が画像の中で大きく描かれている（上端の結び目から足元まで 12〜1264px、
    頭も大きめ）ので、通常の美空と同じ倍率では頭と肩が大きく見える。通常の美空の頭と肩の見かけの大きさを基準に、通常の 94% にする
    （高さのある画面：78% → 73%、下端そろえ。高さの小さい画面：165% → 155%、上端そろえ）。夏と冬は共通の倍率・位置。猫背の頭の低さは打ち消さない。 */
 .kit-portrait-img[src$="misora-loungewear-summer-normal.webp"],
@@ -254,14 +254,14 @@
   .kit-root.game-compact .kit-portrait-img[src$="misora-loungewear-winter-normal.webp"] { height: calc(155 * var(--ph)); max-width: none; }
 
 
-/* 回想（game-scene-label.js、docs/ui-frame.md）。背景だけに、ごく控えめな色調の変化を加える（屋内外や時間帯を誤解させない弱さ）。
+/* 回想（game-scene-label.js、docs/04-system.md）。背景だけに、ごく控えめな色調の変化を加える（屋内外や時間帯を誤解させない弱さ）。
    立ち絵・一枚絵・本文・操作ボタンには掛けない。暗転・移り変わりの時間は入れない。 */
 .kit-root.game-flashback .kit-bg { filter: sepia(0.22) saturate(0.82) brightness(0.97); }
 
-/* 「次の選択肢まで」（game-nextchoice.js、docs/ui-frame.md）。下の列の左、ページ表示の右に置き、右の操作ボタンの列は元の位置のまま */
+/* 「次の選択肢まで」（game-nextchoice.js、docs/04-system.md）。下の列の左、ページ表示の右に置き、右の操作ボタンの列は元の位置のまま */
 .kit-bar .game-next-choice { margin-right: auto; white-space: nowrap; flex: none; }
 
-/* ===== 表示領域に合わせた配置（game-layout.js、docs/ui-frame.md「高さの小さい表示領域」） =====
+/* ===== 表示領域に合わせた配置（game-layout.js、docs/04-system.md「5.3」） =====
    ブラウザのアドレスバー・タブ表示が出た横向きのスマホでは、使える高さが 300px 前後まで減る。従来の固定配置（下から操作列・本文枠・場面名・選択肢）は
    合わせて約 360px を必要とし、選択肢が画面の上へはみ出していた。実際の表示領域の高さ（game-layout.js が .kit-root を測る）が 500px 以下のときは
    .game-compact の配置にする。高さの判定・立ち絵の尺度には vh（iOS ではバーを隠したときの高さ）を使わず、測った高さ（--app-h・--vh・--ph）を使う。 */

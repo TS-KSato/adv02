@@ -1105,7 +1105,7 @@ async function cgBatch02InPlay(browser, viewport, label, pick) {
     check(name + '：一枚絵の表示中は立ち絵を出さない', (await portraitNow(page)).length === 0);
     for (const [fx, fy, what] of points) {
       const pt = c && cgPoint(c, fx, fy);
-      // 本文枠は一枚絵の表示中も固定なので、重要部分が本文枠に重なることがある（docs/cg-staging.md に記録）。画面内にあることだけを確かめ、重なりは記録する
+      // 本文枠は一枚絵の表示中も固定なので、重要部分が本文枠に重なることがある（docs/03-assets-and-staging.md に記録）。画面内にあることだけを確かめ、重なりは記録する
       check(name + '：' + what + ' が画面内にある', pt && pt.x > 0 && pt.x < c.vw && pt.y > 0 && pt.y < c.vh, JSON.stringify(pt));
       if (c && !cgVisible(c, pt)) CG_HIDDEN.add(viewport.width + '×' + viewport.height + ' ' + name + '：' + what);
     }
@@ -1384,7 +1384,7 @@ async function consistencyRoutes(browser, viewport) {
   await ctx.close();
 }
 
-// ----- 本文枠の固定と選択肢（docs/ui-frame.md） -----
+// ----- 本文枠の固定と選択肢（docs/04-system.md） -----
 // 全行を表示して、本文枠・本文の読み始め・場面名・操作ボタンの位置と大きさが、同じ画面サイズで一つに決まることを確かめる。
 const frameRects = (page) => page.evaluate(() => {
   const R = (s) => { const e = document.querySelector(s); const r = e.getBoundingClientRect(); return [r.left, r.top, r.width, r.height].map((v) => Math.round(v)).join(','); };
@@ -1463,7 +1463,7 @@ async function frameAndChoices(browser, viewport) {
   await ctx.close();
 }
 
-// ----- 画像の切り替え（docs/ui-frame.md、game-stage.js） -----
+// ----- 画像の切り替え（docs/04-system.md、game-stage.js） -----
 // 毎フレーム（requestAnimationFrame）、表示中の背景・一枚絵・立ち絵を記録し、
 // 「背景が空」「読み込みの終わっていない画像を表示」「一枚絵の区間なのに立ち絵が出る」フレームがないことを確かめる。
 async function installRecorder(page) {
@@ -1761,7 +1761,7 @@ async function addedSectionsInPlay(browser, viewport) {
   await ctx.close();
 }
 
-// 立ち絵の全使用区間の点検（docs/portrait-staging.md）。立ち絵の組み合わせが変わる全ての行（一枚絵の区間を除く）を表示し、
+// 立ち絵の全使用区間の点検（docs/03-assets-and-staging.md）。立ち絵の組み合わせが変わる全ての行（一枚絵の区間を除く）を表示し、
 // 実画像の透明領域（ブラウザで画像を読み、描かれている範囲を求める）と表示位置から、次を確かめる。
 // ・切り抜き（object-fit: cover）を使わない。
 // ・絵が元画像の下端で切れている素材（上半身の素材）は、画像の下端を画面の下へ出す（切り口を画面に出さない）。
@@ -1813,7 +1813,7 @@ async function portraitAuditInPlay(browser, viewport) {
   await ctx.close();
 }
 
-// 一枚絵4枚の削除（docs/cg-staging.md）：5-10・5-13・5-26 の両分岐を、通常画面のまま実際に送る。
+// 一枚絵4枚の削除（docs/03-assets-and-staging.md）：5-10・5-13・5-26 の両分岐を、通常画面のまま実際に送る。
 // 毎フレームの表示を記録し、一枚絵が出ない・背景が空（黒）にならない・立ち絵が行の指定どおり（消えない・残らない）ことを確かめる。
 // 旧版（2026.11-4）の保存（削除した行 c10-015-p1、削除した一枚絵の区間、削除した一枚絵の解放）からの再開と、既読SKIP も確かめる。
 async function removedCgFlow(browser, viewport) {
@@ -1923,7 +1923,7 @@ async function removedCgFlow(browser, viewport) {
   await ctx.close();
 }
 
-// 第3便と表情第2便（docs/title-and-inserts.md、docs/portrait-staging.md）：タイトル画面、挿絵2区間、夕景、美空の口止めと中田の突進。
+// 第3便と表情第2便（docs/03-assets-and-staging.md）：タイトル画面、挿絵2区間、夕景、美空の口止めと中田の突進。
 async function batch03InPlay(browser, viewport) {
   const size = viewport.width + '×' + viewport.height;
   const ctx = await browser.newContext({ viewport });
@@ -2046,7 +2046,7 @@ async function batch03InPlay(browser, viewport) {
   await ctx.close();
 }
 
-// 全編の立ち絵配置（docs/portrait-staging.md）：5-13以降の会話・場面転換・回想・分岐と合流を実際に送り、
+// 全編の立ち絵配置（docs/03-assets-and-staging.md）：5-13以降の会話・場面転換・回想・分岐と合流を実際に送り、
 // 各行の背景と立ち絵が指定どおりで、毎フレーム黒（背景が空）を挟まないことを確かめる。再開と既読SKIP も確かめる。
 async function placementFlowInPlay(browser, viewport) {
   const size = viewport.width + '×' + viewport.height;
@@ -2125,7 +2125,7 @@ async function placementFlowInPlay(browser, viewport) {
   await ctx.close();
 }
 
-// 第4便（docs/cg-staging.md、docs/portrait-staging.md）：5-15 の指名から 5-16 の本塁打までを実際に送り、
+// 第4便（docs/03-assets-and-staging.md）：5-15 の指名から 5-16 の本塁打までを実際に送り、
 // c16-004 だけ佐々木の花嫁の一枚絵、c16-004a だけ陶酔の差分、c16-005 で解除されることを確かめる。再開・既読SKIP・CG 鑑賞の解放も確かめる。
 async function sasakiDaydreamFlow(browser, viewport) {
   const size = viewport.width + '×' + viewport.height;
@@ -2210,7 +2210,7 @@ async function sasakiDaydreamFlow(browser, viewport) {
   const order = await page.evaluate(() => Object.values(KIT_GAME.scenes).flatMap((s) => s.lines.map((l) => l.id)));
   const leak = sk.filter((k) => { const [id, cg, ports] = k.split('|'); return (cg.includes('c16-sasaki') && id !== 'c16-004') || (ports.includes('daydream') && !['c16-004a', 'c16-015', 'cnews-013a', 'cnews-013b'].includes(id)); });
   check('既読SKIP で c16-007 より先まで送り抜けても、一枚絵・陶酔の差分が後の行に残らない', order.indexOf(end) >= order.indexOf('c16-007') && leak.length === 0 && !(await shownState()).includes('daydream') && !(await shownState()).includes('c16-sasaki'), end + ' ' + leak.slice(0, 3).join(' / '));
-  // CG 鑑賞：佐々木の花嫁は場面名「北陵戦・終盤」として解放され（docs/scene-titles.md）、陶酔の差分は登録しない
+  // CG 鑑賞：佐々木の花嫁は場面名「北陵戦・終盤」として解放され（docs/04-system.md）、陶酔の差分は登録しない
   await clickText(page, 'タイトル');
   await page.waitForFunction(() => KIT.s.screen === 'title');
   await clickText(page, 'CG鑑賞');
@@ -2222,7 +2222,7 @@ async function sasakiDaydreamFlow(browser, viewport) {
   await ctx.close();
 }
 
-// 第5便（docs/ui-frame.md、docs/cg-staging.md）：一枚絵の導入で本文枠を一時的に隠す演出（game-reveal.js）。
+// 第5便（docs/04-system.md、docs/03-assets-and-staging.md）：一枚絵の導入で本文枠を一時的に隠す演出（game-reveal.js）。
 // c20-004・c29h-012・c35-019 で「本文枠なし → 同じ行の本文枠あり → 次の行」の順になること、AUTO・既読SKIP・再開・タイトル往復・
 // 画面サイズの変更・読み込み失敗でも隠れたままにならないこと、本文枠と操作ボタンの位置・大きさが変わらないことを確かめる。
 async function revealFlow(browser, viewport) {
@@ -2503,7 +2503,7 @@ async function doubleTapGuard(browser, viewport) {
   await ctx.close();
 }
 
-// 日和の立ち絵第6便（docs/portrait-staging.md）：5-9 の両分岐と合流、大会の日の移動（ベンチ → 病院 → 片づけ）を実際に送り、
+// 日和の立ち絵第6便（docs/03-assets-and-staging.md）：5-9 の両分岐と合流、大会の日の移動（ベンチ → 病院 → 片づけ）を実際に送り、
 // 服装が指定どおりで、衣装の切り替えで体の位置・大きさが跳ねないこと、再開・既読SKIP で正しい服装が戻ること、旧素材を読み込まないことを確かめる。
 async function hiyoriOutfitFlow(browser, viewport) {
   const size = viewport.width + '×' + viewport.height;
@@ -2564,7 +2564,7 @@ async function hiyoriOutfitFlow(browser, viewport) {
   await ctx.close();
 }
 
-// 操作の状態表示と誤操作の防止（docs/ui-frame.md、game-ui.js）。全16か所の選択画面を実データから列挙し、各画面サイズで
+// 操作の状態表示と誤操作の防止（docs/04-system.md、game-ui.js）。全16か所の選択画面を実データから列挙し、各画面サイズで
 // 選択肢の表示 → 確定 → 本文への復帰を実際に入力して確かめる。見た目の数値だけでなく、案内と入力の結果、表示と内部状態の一致を確かめる。
 async function uiStateFlow(browser, viewport) {
   const size = viewport.width + '×' + viewport.height;
@@ -2761,7 +2761,7 @@ async function uiTouchFlow(browser) {
   await ctx.close();
 }
 
-// 既読SKIP と AUTO の切り替え（docs/ui-frame.md、game-ui.js）。キットの toggleAuto は既読SKIP の送りタイマーを止めず、
+// 既読SKIP と AUTO の切り替え（docs/04-system.md、game-ui.js）。キットの toggleAuto は既読SKIP の送りタイマーを止めず、
 // 「SKIP開始→AUTO開始→AUTO停止→SKIP開始→SKIP停止」で古いタイマーが残り、止めても送り続け、入れ直すと速くなった。
 // 内部フラグやボタンの表示だけでなく、送りタイマーの本数（setInterval の生成と解除を数える）と、停止後に待っても行が変わらないことを確かめる。
 async function skipTimerFlow(browser, viewport, mode) {
@@ -2859,7 +2859,7 @@ async function skipTimerFlow(browser, viewport, mode) {
   await ctx.close();
 }
 
-// 大山の通常の練習着・試合用ユニフォーム（docs/portrait-staging.md）：帽子の上の透明な余白の分だけ小さく見えていたので、通常の104%にした。
+// 大山の通常の練習着・試合用ユニフォーム（docs/03-assets-and-staging.md）：帽子の上の透明な余白の分だけ小さく見えていたので、通常の104%にした。
 // 基準の2場面（斎藤との接触 c13-018、河本の証言 c11s-001）ほかで、頭と肩が相手と釣り合い、帽子が切れず、顎が本文枠の上にあることを確かめる。
 async function oyamaScaleCheck(browser, viewport) {
   const size = viewport.width + '×' + viewport.height;
@@ -2899,7 +2899,7 @@ async function oyamaScaleCheck(browser, viewport) {
   await ctx.close();
 }
 
-// 第7便（docs/portrait-staging.md、docs/cg-staging.md）：神条家の居間の美空（通常頭身の部屋着）と、美空の登場の一枚絵。
+// 第7便（docs/03-assets-and-staging.md）：神条家の居間の美空（通常頭身の部屋着）と、美空の登場の一枚絵。
 async function batch07Flow(browser, viewport) {
   const size = viewport.width + '×' + viewport.height;
   section('第7便：神条家の部屋着と美空の登場（' + size + '）');
@@ -2953,7 +2953,7 @@ async function batch07Flow(browser, viewport) {
   await ctx.close();
 }
 
-// 回想の識別（docs/ui-frame.md、game-scene-label.js）。入る・途中・現在へ戻るを実際に送り、場面名の札と背景の色調だけが切り替わることを確かめる
+// 回想の識別（docs/04-system.md、game-scene-label.js）。入る・途中・現在へ戻るを実際に送り、場面名の札と背景の色調だけが切り替わることを確かめる
 async function flashbackFlow(browser, viewport, withTimers) {
   const size = viewport.width + '×' + viewport.height;
   section('回想の識別（' + size + '）');
@@ -3027,7 +3027,7 @@ async function flashbackFlow(browser, viewport, withTimers) {
   await ctx.close();
 }
 
-// 「次の選択肢まで」（docs/ui-frame.md、game-nextchoice.js）。既読の行だけを進め、未読の行・選択肢・作品の最後の行で止まる
+// 「次の選択肢まで」（docs/04-system.md、game-nextchoice.js）。既読の行だけを進め、未読の行・選択肢・作品の最後の行で止まる
 const NC = '次の選択肢まで（既読の文章だけを進めます）';
 const ncPress = async (page) => { await reveal(page, NC); return page.getByRole('button', { name: NC, exact: true }).click({ force: true }); };
 const ncState = (page) => settled(page).then(() => page.evaluate(() => {
@@ -3211,7 +3211,7 @@ async function nextChoiceRoutes(browser, viewport) {
   }
 }
 
-// 場面案内（docs/scene-titles.md、game-scene-label.js）。行ごとの案内（場面の表示名＋途中の切り替え）を、作品データから求めて画面と照らす
+// 場面案内（docs/04-system.md、game-scene-label.js）。行ごとの案内（場面の表示名＋途中の切り替え）を、作品データから求めて画面と照らす
 const SCENE_SW = (() => { const w = { KIT_GAME: G }; new Function('window', fs.readFileSync(path.join(ROOT, 'game-scene-label.js'), 'utf8'))(w); return w.GAME_SCENE_SWITCHES; })();
 const GUIDE = (() => {
   const at = Object.fromEntries(SCENE_SW.map((s) => [s.at, s])); const label = {}, fb = {}, prev = {};
@@ -3512,7 +3512,7 @@ async function hiranoPlayerFlow(browser, viewport, full) {
   await ctx.close();
 }
 
-// 高さの小さい表示領域（docs/ui-frame.md「高さの小さい表示領域」、game-layout.js）。横向きのスマホでブラウザのアドレスバー・タブ表示が出た状態を、
+// 高さの小さい表示領域（docs/04-system.md「5.3」、game-layout.js）。横向きのスマホでブラウザのアドレスバー・タブ表示が出た状態を、
 // 実機の画面写真から求めた表示領域の大きさで再現する（エミュレーション。実機の Safari・Chrome そのものではない）。
 //   874×293：iPhone 17 の Safari（タブ表示あり）　750×346：iPhone 17 の Chrome（左右は安全領域の外）　812×280・667×260：さらに低い画面
 const LOW_VIEWPORTS = [{ width: 874, height: 293 }, { width: 750, height: 346 }, { width: 812, height: 280 }, { width: 667, height: 260 }];
@@ -3572,7 +3572,7 @@ async function lowViewportFlow(browser, viewport, full) {
       return [...document.querySelectorAll('.kit-portrait img')].map((i) => { const r = i.getBoundingClientRect(); return { file: i.getAttribute('src').split('/').pop(), headTop: r.top, chin: r.top + 250 / 1280 * r.height, rowTop, h: r.height }; }); });
     faces.push([id, f]);
   }
-  const SPECIAL = /rage|shock|confronting|hush|flustered|angry/; // 構図が違う差分（顔の位置は個別の配置。docs/portrait-staging.md）
+  const SPECIAL = /rage|shock|confronting|hush|flustered|angry/; // 構図が違う差分（顔の位置は個別の配置。docs/03-assets-and-staging.md）
   const badFace = faces.filter(([, f]) => f.some((x) => !SPECIAL.test(x.file) && (x.chin > x.rowTop + 1)));
   check(size + '：通常の立ち絵と2人の場面で、顔と顎が場面名・操作の行より上に入る（縮める場合は全員一様）', badFace.length === 0, JSON.stringify(badFace).slice(0, 300));
   // 全16か所の選択画面：選択肢がすべて画面内で読めて押せる（入りきらない場合は本文枠の上の層）。本文の確認と戻り、タッチ・キーボードでの確定
@@ -3692,7 +3692,7 @@ async function lowViewportFlow(browser, viewport, full) {
   await ctx.close();
 }
 
-// 野球の表現の考査（docs/baseball-review.md）：削除したバント守備の4行（c06-009a-j1〜j4）で保存した旧い保存（版 2026.12-1）から再開する
+// 野球の表現の考査（docs/01-story-guide.md）：削除したバント守備の4行（c06-009a-j1〜j4）で保存した旧い保存（版 2026.12-1）から再開する
 async function bareJokeRemovedFlow(browser, viewport) {
   const size = viewport.width + '×' + viewport.height;
   section('削除した行からの再開（' + size + '）');
@@ -3720,7 +3720,7 @@ async function bareJokeRemovedFlow(browser, viewport) {
   await ctx.close();
 }
 
-// 第8便：就任初日（c11m-misora-first-impression、docs/cg-staging.md）。c11m-001k の1行だけ、台詞と同時に出す
+// 第8便：就任初日（c11m-misora-first-impression、docs/03-assets-and-staging.md）。c11m-001k の1行だけ、台詞と同時に出す
 async function batch08Flow(browser, viewport) {
   const size = viewport.width + '×' + viewport.height;
   section('第8便：就任初日（' + size + '）');
@@ -3842,7 +3842,7 @@ async function oyamaRetortFlow(browser, viewport) {
   await ctx.close();
 }
 
-// 第9便：田原と武藤の立ち絵（docs/portrait-staging.md）。従来の倍率・位置のまま、顔が読め、操作の行・本文枠に顎が隠れず、隣の顔に重ならない
+// 第9便：田原と武藤の立ち絵（docs/03-assets-and-staging.md）。従来の倍率・位置のまま、顔が読め、操作の行・本文枠に顎が隠れず、隣の顔に重ならない
 async function batch09Flow(browser, viewport, full) {
   const size = viewport.width + '×' + viewport.height;
   section('第9便：田原と武藤（' + size + '）');
@@ -3895,7 +3895,7 @@ async function batch09Flow(browser, viewport, full) {
   await ctx.close();
 }
 
-// 一枚絵の導入で絵だけを見せる間は、ゲーム内の UI をすべて隠し、操作もできない（game-reveal.js、docs/ui-frame.md）
+// 一枚絵の導入で絵だけを見せる間は、ゲーム内の UI をすべて隠し、操作もできない（game-reveal.js、docs/04-system.md）
 async function revealUiFlow(browser, viewport, full) {
   const size = viewport.width + '×' + viewport.height;
   section('一枚絵の導入：絵だけの間は UI をすべて隠す（' + size + '）');
@@ -4050,7 +4050,7 @@ async function revealUiFlow(browser, viewport, full) {
   await ctx.close();
 }
 
-// 佐々木の本塁打から翌朝・北陵戦の回想まで（docs/newspaper-and-scorebook-script.md、docs/portrait-staging.md）
+// 佐々木の本塁打から翌朝・北陵戦の回想まで（docs/scenario/02-first-summer.md、docs/03-assets-and-staging.md）
 async function sasakiMorningFlow(browser, viewport, full) {
   const size = viewport.width + '×' + viewport.height;
   section('本塁打後と翌朝の佐々木（' + size + '）');
@@ -4139,7 +4139,7 @@ async function sasakiMorningFlow(browser, viewport, full) {
   await ctx.close();
 }
 
-// 本文の点検（docs/proofreading-2026-12.md）：龍成戦の大山の心の声（c29h-013a）と、変更した本文の表示
+// 本文の点検（docs/01-story-guide.md）：龍成戦の大山の心の声（c29h-013a）と、変更した本文の表示
 async function proofreadFlow(browser, viewport, full) {
   const size = viewport.width + '×' + viewport.height;
   section('本文の点検と龍成戦の大山の心の声（' + size + '）');
@@ -4168,6 +4168,76 @@ async function proofreadFlow(browser, viewport, full) {
     if (s.line !== id || !s.prose || !s.fits) bad.push(id + ' ' + JSON.stringify(s));
   }
   check(size + '：変更・追加した本文（c06-009b ほか9行）が、本文枠に欠けずに収まる', bad.length === 0, bad.slice(0, 2).join(' / '));
+  // 採用した本文修正（5-3 大山の初球、5-6 美空の口調、5-13 帝嶺学院の紹介と斎藤・大山の会話、5-26 田原・小宮と平野の評価）
+  const ADOPTED = ['c03-042-p1', 'c03-042-p1a', 'c03-042-p1b', 'c03-042-p1c', 'c03-042-p2', 'c06e-006', 'c13-001', 'c13-001a', 'c13-001b', 'c13-001c', 'c13-001d', 'c13-002',
+    'c13-017', 'c13-018', 'c13-019', 'c26a-003', 'c26a-006a', 'c26a-008', 'c26b-005a', 'c26b-007'];
+  const badA = [];
+  for (const id of ADOPTED) {
+    await page.evaluate((id) => KIT.goLine(id, { jump: true, instant: true }), id);
+    const s = await st();
+    if (s.line !== id || !s.prose || !s.fits || !s.faceOk) badA.push(id + ' ' + JSON.stringify(s));
+  }
+  check(size + '：採用した本文修正の変更・追加行（' + ADOPTED.length + '行）が、本文枠に欠けずに収まり、立ち絵の顔が隠れない', badA.length === 0, badA.slice(0, 2).join(' / '));
+  // 通常送り：追加行は既存の行の間に順に出て、立ち絵は直前の行と同じ（追加行のための画像の指定はない）
+  const walkA = async (from, to) => {
+    await goTo(from);
+    const got = [];
+    for (let i = 0; i < 20; i++) {
+      const s = await st();
+      got.push(s);
+      if (s.line === to) break;
+      await advance(page);
+    }
+    return got;
+  };
+  const routesA = [['c03-042', 'c03-042-p3', ['c03-042', 'c03-042-p1', 'c03-042-p1a', 'c03-042-p1b', 'c03-042-p1c', 'c03-042-p2', 'c03-042-p3'], ['c03-042-p1a', 'c03-042-p1b', 'c03-042-p1c']],
+    ['c13-001', 'c13-003', ['c13-001', 'c13-001a', 'c13-001b', 'c13-001c', 'c13-001d', 'c13-002', 'c13-003'], ['c13-001a', 'c13-001b', 'c13-001c', 'c13-001d']],
+    ['c26a-005', 'c26a-007', ['c26a-005', 'c26a-006', 'c26a-006a', 'c26a-007'], ['c26a-006a']],
+    ['c26b-005', 'c26b-006', ['c26b-005', 'c26b-005a', 'c26b-006'], ['c26b-005a']]];
+  const seqBad = [];
+  const portsAt = {};
+  for (const [from, to, want, added] of routesA) {
+    const got = await walkA(from, to);
+    got.forEach((x) => { portsAt[x.line] = x.ports; });
+    const ids = got.map((x) => x.line);
+    if (JSON.stringify(ids) !== JSON.stringify(want)) seqBad.push(from + ' ' + ids.join(','));
+    for (const id of added) { const i = ids.indexOf(id); if (i < 1 || got[i].ports !== got[i - 1].ports || !got[i].prose || !got[i].fits) seqBad.push(id + ' ' + JSON.stringify(got[i])); }
+  }
+  check(size + '：通常送りで、追加行（c03-042-p1a〜p1c・c13-001a〜d・c26a-006a・c26b-005a）が既存の行の間に順に出て、立ち絵は直前の行と同じ', seqBad.length === 0, seqBad.slice(0, 3).join(' / '));
+  await goTo('c26a-006a');
+  const evalTahara = await st();
+  await goTo('c26b-005a');
+  const evalKomiya = await st();
+  check(size + '：平野の評価（c26a-006a・c26b-005a）は平野の台詞として出る', evalTahara.speaker === '平野' && evalKomiya.speaker === '平野', evalTahara.speaker + ' / ' + evalKomiya.speaker);
+  if (full) {
+    // 保存からの再開：追加行の保存から、同じ行・同じ立ち絵で始まる
+    const resumeBad = [];
+    for (const id of ['c03-042-p1b', 'c13-001b', 'c26a-006a', 'c26b-005a']) {
+      await goTo(id);
+      const s = await st();
+      if (s.line !== id || !s.prose || s.ports !== portsAt[id]) resumeBad.push(id + ' ' + JSON.stringify(s));
+    }
+    check(size + '：追加行（c03-042-p1b・c13-001b・c26a-006a・c26b-005a）の保存から再開すると、同じ行・同じ立ち絵で始まる', resumeBad.length === 0, resumeBad.join(' / '));
+    // 既読：変更前の本文で読んだ行は未読に戻り、追加行も未読。ほかの既読と保存位置は残る。既読SKIP は最初の変更行で止まる
+    await page.evaluate((key) => {
+      const raw = JSON.parse(localStorage.getItem(key));
+      const ids = [...KIT.byId.keys()];
+      const H = (id) => id + '#' + KitValidate.hashLine(KIT.byId.get(id).line);
+      const old = (id, text) => id + '#' + KitValidate.hashLine({ ...KIT.byId.get(id).line, text });
+      raw.seen = ids.slice(ids.indexOf('c13-003'), ids.indexOf('c13-017')).map(H)
+        .concat([old('c13-017', 'うん。最後まで曲げなかったね。'), old('c13-018', '次も曲げねえよ。'), old('c13-019', 'じゃあ、楽しみにしてる。'), H('c13-020'),
+          old('c26a-003', 'そうですか。わりと普通の球だっぺ。'), H('c26a-004'), H('c26a-006'), H('c26a-007')]);
+      raw.auto.at = 'c13-014';
+      localStorage.setItem(key, JSON.stringify(raw));
+    }, SAVE_KEY);
+    await resumeHere(page);
+    const rs = await page.evaluate(() => { const has = (id) => KIT.s.seen.has(id + '#' + KitValidate.hashLine(KIT.byId.get(id).line)); return { changed: ['c13-017', 'c13-018', 'c13-019', 'c26a-003'].filter(has), added: ['c13-001a', 'c26a-006a'].filter(has), keep: ['c13-016', 'c13-020', 'c26a-004', 'c26a-007'].every(has), line: KIT.s.lineId }; });
+    check(size + '：変更前の本文で読んだ c13-017〜c13-019・c26a-003 は未読、追加行も未読。ほかの既読と保存位置（c13-014）は残る', rs.changed.length === 0 && rs.added.length === 0 && rs.keep && rs.line === 'c13-014', JSON.stringify(rs));
+    await clickText(page, '既読SKIP');
+    await page.waitForFunction(() => !KIT.s.skip_on, null, { timeout: 30000 }).catch(() => {});
+    const sk = await st();
+    check(size + '：既読SKIP は c13-014 から送り、変更した c13-017（未読）で止まる', sk.line === 'c13-017', sk.line);
+  }
   // 通常送り：c29h-011 → 一枚絵（c29h-012〜c29h-013）→ 大山の心の声（c29h-013a）→ 敗北の経路（c29j-001）
   const seq = async (flags, want) => {
     await goTo('c29h-011', flags);
@@ -4240,7 +4310,7 @@ async function proofreadFlow(browser, viewport, full) {
 }
 
 
-// 2年目5月の連休の練習試合（対北陵。docs/may-scrimmage-review-2026-12.md、版 2026.12-5）：通常送り（3経路）・決勝前・保存と再開・旧版の移行・既読SKIP・「次の選択肢まで」・AUTO・表示
+// 2年目5月の連休の練習試合（対北陵。docs/01-story-guide.md、版 2026.12-5）：通常送り（3経路）・決勝前・保存と再開・旧版の移行・既読SKIP・「次の選択肢まで」・AUTO・表示
 async function mayScrimmageFlow(browser, viewport, full) {
   const size = viewport.width + '×' + viewport.height;
   section('2年目5月の連休の練習試合（' + size + '）');
@@ -4354,7 +4424,7 @@ async function mayScrimmageFlow(browser, viewport, full) {
   await ctx.close();
 }
 
-// 美空の確認と口止め→父への質問（5-8。docs/convenient-scorer-script.md、版 2026.12-3 で簡潔にした）と、道具と情報の表現の点検（docs/props-review-2026-12.md）で変えた本文
+// 美空の確認と口止め→父への質問（5-8。docs/scenario/01-first-spring.md、版 2026.12-3 で簡潔にした）と、道具と情報の表現の点検（docs/01-story-guide.md）で変えた本文
 async function addressFlow(browser, viewport, full) {
   const size = viewport.width + '×' + viewport.height;
   section('呼称・敬語の修正（' + size + '）');
