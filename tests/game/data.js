@@ -1572,8 +1572,8 @@ check('c11a-007 は大山「平野、お前モテねえだろ。」。直前の�
 {
   const crypto = require('crypto');
   const order = Object.values(G.scenes).flatMap((sc) => sc.lines.map((l) => l.id));
-  check('第10便の中田の後ろ姿は納品ファイルのまま（SHA-256 一致）。立ち絵の差分として登録し、一枚絵・CG 鑑賞には登録しない',
-    crypto.createHash('sha256').update(fs.readFileSync(path.join(ROOT, 'assets', 'portraits', 'nakata-game-uniform-crying-back.webp'))).digest('hex') === '2f6ee869ce2d477894675a935c1c02069b7db1d4b12352e0d10b2f2d76a681b2'
+  check('中田の後ろ姿は第11便（背番号5入り）の納品ファイルのまま（SHA-256 一致）。立ち絵の差分として登録し、一枚絵・CG 鑑賞には登録しない',
+    crypto.createHash('sha256').update(fs.readFileSync(path.join(ROOT, 'assets', 'portraits', 'nakata-game-uniform-crying-back.webp'))).digest('hex') === '119e800f91f3d2cbdba0ed09b08d8365033684729ad0a8076c63764729f3322d'
     && G.assets.portraits.nakata['game-uniform-crying-back'] === 'assets/portraits/nakata-game-uniform-crying-back.webp' && !JSON.stringify(G.assets.cgs).includes('crying-back') && G.assets.portraits.nakata['game-uniform-normal']);
   check('中田の後ろ姿は c20-009〜c20-010 の右だけに出し、c20-011（控えの先輩）で消す。美空の涙の一枚絵（c20-004〜c20-005a）には重ねず、ほかの人物も出さない',
     JSON.stringify(allIds.filter((id) => shownAt(id).includes('crying-back'))) === JSON.stringify(['c20-009', 'c20-010']) && ['c20-009', 'c20-010'].every((id) => shownAt(id) === 'nakata/game-uniform-crying-back' && !V.stateAt(G, id).cg)
