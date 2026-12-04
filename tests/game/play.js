@@ -3522,6 +3522,17 @@ const hitOk = (page, sel, i) => page.evaluate(([sel, i]) => {
   const top = document.elementFromPoint(x, y);
   return r.left >= -0.5 && r.top >= -0.5 && r.right <= innerWidth + 0.5 && r.bottom <= innerHeight + 0.5 && !!top && (top === el || el.contains(top)) && el.scrollWidth <= el.clientWidth + 1 && el.scrollHeight <= el.clientHeight + 1;
 }, [sel, i]);
+// タッチのタップのあと、次の入力の前に、タップの処理が終わるのを待つ（開閉などの結果は待たず、そのあとの確認で見る）
+// - タップから生まれる click は、tap() が返ったあとに非同期で届く（負荷が高いと、直後のキー入力より遅れる）
+// - タップしたボタンには、押した表示（:active）がしばらく残り、ブラウザのタイマーで外れる。そのタイマーが直後の Space の
+//   keydown と keyup の間に動くと、Space で付いた押下も外れ、ボタンが押されない（並行実行の CI で観測。実際の操作でタップから
+//   数ミリ秒で Space を押すことはない）
+async function tapUntilClick(page, tap, sel) {
+  await page.evaluate(() => { window.__tapClicks = 0; if (!window.__tapClickHook) { window.__tapClickHook = true; window.addEventListener('click', () => { window.__tapClicks++; }, true); } });
+  await tap();
+  await page.waitForFunction(() => window.__tapClicks > 0);
+  if (sel) await page.waitForFunction((sel) => !document.querySelector(sel).matches(':active'), sel);
+}
 async function lowViewportFlow(browser, viewport, full) {
   const size = viewport.width + '×' + viewport.height;
   section('高さの小さい表示領域（' + size + '、タッチ）');
@@ -3601,16 +3612,17 @@ async function lowViewportFlow(browser, viewport, full) {
   await page.evaluate(() => KIT.goLine('c04-010', { jump: true, instant: true }));
   await settled(page);
   const line0 = await page.evaluate(() => KIT.s.lineId);
-  await page.getByRole('button', { name: 'メニュー', exact: true }).tap();
+  const menuTap = () => tapUntilClick(page, () => page.getByRole('button', { name: 'メニュー', exact: true }).tap(), '.game-menu-btn');
+  await menuTap();
   const items = ['次の選択肢まで（既読の文章だけを進めます）', 'セーブ', 'タイトル', '音を切り替え'];
   const itemsOk = [];
   for (let i = 0; i < 4; i++) itemsOk.push(await hitOk(page, '.game-menu-panel > *', i));
-  await page.tap('.kit-dialogue', { force: true, position: { x: 30, y: 50 } });
+  await tapUntilClick(page, () => page.tap('.kit-dialogue', { force: true, position: { x: 30, y: 50 } }));
   const m1 = await page.evaluate(() => [GAME_LAYOUT.menuOpen, KIT.s.lineId]);
-  await page.getByRole('button', { name: 'メニュー', exact: true }).tap();
+  await menuTap();
   await page.keyboard.press('Space');
   const m2 = await page.evaluate(() => [GAME_LAYOUT.menuOpen, KIT.s.lineId]);
-  await page.getByRole('button', { name: 'メニュー', exact: true }).tap();
+  await menuTap();
   await page.keyboard.press('Escape');
   const m3 = await page.evaluate(() => [GAME_LAYOUT.menuOpen, document.activeElement && document.activeElement.textContent]);
   check(size + '：メニューの4項目（次の選択肢まで・セーブ・タイトル・音）が画面内で押せ、メニューの外のタップ・Space・Escape で閉じても本文は進まない', itemsOk.every(Boolean) && !m1[0] && m1[1] === line0 && !m2[0] && m2[1] === line0 && !m3[0] && m3[1] === 'メニュー', JSON.stringify({ itemsOk, m1, m2, m3, line0 }));
