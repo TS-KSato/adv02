@@ -45,7 +45,7 @@ jobs:
       # 試験は、開発環境と同じ版の完全版 Chrome（Chrome for Testing、新しいヘッドレス）で動かす。
       # ・Playwright の既定のヘッドレス専用版（chromium-headless-shell）では文字の幅など描画が少し違う
       # ・Playwright 1.56.1 付属の Chromium 141 では、画像の応答を遅らせる試験と「影の笑み」の 1280×720 の配置で
-      #   開発環境（153）と結果が食い違う（docs/testing.md）。版をそろえて、同じブラウザで確かめた結果だけを合格にする
+      #   開発環境（153）と結果が食い違う（docs/05-development-and-testing.md）。版をそろえて、同じブラウザで確かめた結果だけを合格にする
       - name: Chrome for Testing のキャッシュ
         id: chrome-cache
         uses: actions/cache@v4

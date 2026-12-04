@@ -1,4 +1,4 @@
-// 操作の状態表示と誤操作の防止（docs/ui-frame.md）。固定キットは変えず、作品側でキットの表示の更新を包む。
+// 操作の状態表示と誤操作の防止（docs/04-system.md）。固定キットは変えず、作品側でキットの表示の更新を包む。
 // ・選択待ち：本文枠の案内を「選択肢を選んでください」にし（送りの三角は外す）、本文枠の操作名も合わせる。
 //   AUTO・既読SKIP はキットが選択肢の表示で止める。止めた見た目に合わせ、選択待ちの間は押せない状態にする（セーブ・タイトル・音は押せる）。
 //   選択肢を出した入力のあとに、前のボタンへフォーカスが残らないようにする（タップ後に作動中のように見える強調を残さない）。
@@ -45,7 +45,7 @@
   var originalShowTitle = kit.showTitle;
   kit.showTitle = function () { if (state.waiting) setWaiting(false); return originalShowTitle.apply(this, arguments); };
 
-  // AUTO と既読SKIP の切り替え（docs/ui-frame.md）。キットの toggleAuto は AUTO を入れるとき skip_on を下ろすが、既読SKIP の送りタイマー
+  // AUTO と既読SKIP の切り替え（docs/04-system.md）。キットの toggleAuto は AUTO を入れるとき skip_on を下ろすが、既読SKIP の送りタイマー
   // （160ms ごとの setInterval）を止めない。そのタイマーは skip_on を見ないので、AUTO を切ったあとも既読の行を送り続けた。
   // さらに既読SKIP を入れ直すと、新しいタイマーの ID で古い ID が上書きされ、2本が同時に動いて速くなり、止めても古い1本が残った。
   // ここでは、AUTO を入れるとき・既読SKIP を入れるときに、残っている既読SKIP のタイマーを必ず止める（送りタイマーは同時に1本だけ）。

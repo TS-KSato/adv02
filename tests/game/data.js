@@ -1,5 +1,5 @@
 // 『きみのための甲子園』の作品データの試験（ブラウザ不要）。
-// 確かめること：固定版の検証に通る、作品IDと版、冒頭一場面の23行が docs/opening-script.md と一致する、
+// 確かめること：固定版の検証に通る、作品IDと版、全編の本文・選択肢・分岐がシナリオ資料（docs/scenario/）と一致する、
 // 話者・素材・演出がすべて定義済みで実在する、初練習の両経路が合流する、参照がすべて相対パスである。
 // 立ち絵：素材一覧と実ファイルが1対1、35枚が透過WebP・859×1,280px、5-2〜5-12 の配置が決めたとおりで、場面をまたいで残らない。
 'use strict';
@@ -14,6 +14,33 @@ const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
 const w = {};
 new Function('window', read('game.js'))(w);
 const G = w.KIT_GAME;
+
+// シナリオ資料（docs/scenario/*.md）。本文欄は tests/game/scenario-docs.js が game.js から作る。
+// 照合は二通り：(1) 作り直した結果と資料が一字一句同じ（選択肢・分岐・合流の表記も含む）、
+// (2) 資料の本文欄を読み戻した各行（話者｜本文）が、作品データの各場面の行と同じ（下の各場面の確認）。
+const SCENARIO = require('./scenario-docs');
+const SCENARIO_DIR = path.join(ROOT, 'docs', 'scenario');
+const SCENARIO_FILES = fs.readdirSync(SCENARIO_DIR).filter((f) => f.endsWith('.md'));
+const SCENARIO_TEXT = SCENARIO_FILES.map((f) => fs.readFileSync(path.join(SCENARIO_DIR, f), 'utf8')).join('\n');
+function docEntries(key) {
+  const m = SCENARIO_TEXT.match(new RegExp('<!-- scene: ' + key + ' -->\\n([\\s\\S]*?)\\n<!-- /scene: ' + key + ' -->'));
+  if (!m) return [];
+  const out = [];
+  let cur = null;
+  for (const l of m[1].split('\n')) {
+    const head = l.match(/^`([a-z0-9-]+)`　(.*)$/);
+    if (head) { cur = { id: head[1], raw: [head[2]] }; out.push(cur); continue; }
+    if (cur && l !== '' && cur.raw[cur.raw.length - 1].endsWith('\\')) { cur.raw.push(l); continue; }
+    cur = null;
+  }
+  return out.map((e) => ({ id: e.id, body: e.raw.map((r, i) => (i < e.raw.length - 1 ? r.slice(0, -1) : r)).join('\n').replace(/\\([\\`*_<>\[\]|])/g, '$1') }));
+}
+const docScene = (key) => docEntries(key).map((e) => e.body);
+const docSections = (keys) => keys.map((k) => docScene(k).join('\n\n'));
+// docs/ の下の Markdown（サブフォルダを含む）。リポジトリ直下からの相対パス
+const DOCS_MD = (function walk(dir) {
+  return fs.readdirSync(path.join(ROOT, dir), { withFileTypes: true }).flatMap((e) => e.isDirectory() ? walk(dir + '/' + e.name) : e.name.endsWith('.md') ? [dir + '/' + e.name] : []);
+})('docs');
 
 // 検証は、キットの固定版（kit/releases/0.1.0）で行う。エンジン側の複製は使わない。
 const V = require(path.join(ROOT, 'kit', 'releases', '0.1.0', 'validate.js'));
@@ -82,20 +109,28 @@ check('行IDは c01-001 から c01-023 まで、順番どおり', ids.every((id,
 check('行IDは作品全体で一意', new Set(allIds).size === allIds.length);
 check('行IDは英小文字・数字・ハイフンで40字以内', allIds.every((id) => /^[a-z0-9][a-z0-9-]{0,39}$/.test(id)));
 
-// docs/opening-script.md の表と、本文・話者・順番が一致する（作品データと確認用文書のずれを防ぐ）
-const doc = read('docs/opening-script.md');
-const rows = doc.split('\n')
-  .filter((l) => /^\| c01-\d{3} \|/.test(l))
-  .map((l) => l.split('|').slice(1, -1).map((c) => c.trim()));
-const SPK_JA = { hirano: '平野', oyama: '大山' };
-check('確認用文書の表も 23 行', rows.length === 23, String(rows.length));
+// シナリオ資料の冒頭の場面（行ID・話者・本文・順番）が作品データと一致する（作品データと資料のずれを防ぐ）
+const rows = docEntries('opening-ground');
+check('シナリオ資料の冒頭の場面も 23 行', rows.length === 23, String(rows.length));
 const mismatch = [];
 lines.forEach((l, i) => {
   const r = rows[i];
-  const speakerJa = l.speaker ? SPK_JA[l.speaker] : '地の文';
-  if (!r || r[0] !== l.id || r[1] !== speakerJa || r[2] !== l.text) mismatch.push(l.id);
+  if (!r || r.id !== l.id || r.body !== (l.speaker ? G.speakers[l.speaker] + '｜' : '') + l.text) mismatch.push(l.id);
 });
-check('本文・話者・行IDが docs/opening-script.md と一致する', mismatch.length === 0, mismatch.join(', '));
+check('本文・話者・行IDが docs/scenario/01-first-spring.md の冒頭の場面と一致する', mismatch.length === 0, mismatch.join(', '));
+
+section('全編のシナリオ資料');
+{
+  const r = SCENARIO.compare(G);
+  check('全 ' + Object.keys(G.scenes).length + ' 場面が、シナリオ資料のどれか1か所に1回だけ置かれている（目印の対応も正しい）', r.problems.length === 0, r.problems.join(' / '));
+  check('シナリオ資料の本文欄（本文・話者・行ID・選択肢・フラグ・条件・分岐先・合流）が game.js から作り直したものと一字一句同じ', r.stale.length === 0, r.stale.join(', ') + (r.stale.length ? '（node tests/game/scenario-docs.js --write）' : ''));
+  const bad = Object.keys(G.scenes).filter((k) => JSON.stringify(docEntries(k).map((e) => [e.id, e.body])) !== JSON.stringify(G.scenes[k].lines.map((l) => [l.id, (l.speaker ? G.speakers[l.speaker] + '｜' : '') + l.text])));
+  check('資料の本文欄を読み戻すと、全場面の全行（行ID・話者・本文・順番）が作品データと同じ', bad.length === 0, bad.join(', '));
+  const ends = Object.keys(G.scenes).filter((k) => !G.scenes[k].next && !G.scenes[k].choices);
+  check('結末の場面（次も選択肢もない5場面）は、すべて docs/scenario/07-endings.md にある', ends.length === 5 && ends.every((k) => r.placement.get(k) === '07-endings.md'), ends.map((k) => k + ':' + r.placement.get(k)).join(','));
+  check('シナリオ資料の一覧（docs/scenario/README.md）が、全シナリオ資料へリンクしている', SCENARIO_FILES.filter((f) => f !== 'README.md').every((f) => read('docs/scenario/README.md').includes('](' + f + ')')));
+}
+
 check('話者なしの行は地の文として、話者名を持たない', lines.filter((l) => !l.speaker).every((l) => l.speaker === undefined));
 
 section('初練習の選択肢と合流');
@@ -106,7 +141,7 @@ check('二つの選択肢はそれぞれ別の練習を読める', choices[0]?.t
 check('両方の練習から翌日への共通部分に進む', choices.length === 2 && choices.every(c => G.scenes[c.to]?.next === 'practice-end'));
 const end = G.scenes['practice-end'];
 check('合流後は「記録する1年生」へ進む', end.next === 'scorer-first' && !end.choices);
-const sections = read('docs/practice-script.md').split(/^## .+$/m).slice(1);
+const sections = docSections(['practice-start', 'practice-infield', 'practice-outfield', 'practice-end']);
 const practiceKeys = ['practice-start', 'practice-infield', 'practice-outfield', 'practice-end'];
 const practiceMismatch = [];
 for (const [i, key] of practiceKeys.entries()) {
@@ -114,20 +149,20 @@ for (const [i, key] of practiceKeys.entries()) {
   const fromGame = G.scenes[key].lines.map(l => (l.speaker ? G.speakers[l.speaker] + '｜' : '') + l.text);
   if (JSON.stringify(fromDoc) !== JSON.stringify(fromGame)) practiceMismatch.push(key);
 }
-check('初練習の本文と話者が docs/practice-script.md と一致する', practiceMismatch.length === 0, practiceMismatch.join(', '));
+check('初練習の本文と話者が docs/scenario/01-first-spring.md と一致する', practiceMismatch.length === 0, practiceMismatch.join(', '));
 
 section('記録する1年生');
 const scorer = G.scenes['scorer-first'];
-const scorerDoc = read('docs/scorer-script.md').split('## 本文\n')[1].trim().split(/\n\n+/);
+const scorerDoc = docScene('scorer-first');
 const scorerLines = scorer.lines.map(l => (l.speaker ? G.speakers[l.speaker] + '｜' : '') + l.text);
-check('本文と話者が docs/scorer-script.md と一致する', JSON.stringify(scorerDoc) === JSON.stringify(scorerLines));
+check('本文と話者がシナリオ資料（docs/scenario/）と一致する：scorer', JSON.stringify(scorerDoc) === JSON.stringify(scorerLines));
 check('記録する1年生の次は美空の登場へ進む', scorer.next === 'coach-arrival' && !scorer.choices);
 
 section('美空の登場');
 const arrival = G.scenes['coach-arrival'];
-const arrivalDoc = read('docs/coach-arrival-script.md').split('## 本文\n')[1].trim().split(/\n\n+/);
+const arrivalDoc = docScene('coach-arrival');
 const arrivalLines = arrival.lines.map(l => (l.speaker ? G.speakers[l.speaker] + '｜' : '') + l.text);
-check('本文と話者が docs/coach-arrival-script.md と一致する', JSON.stringify(arrivalDoc) === JSON.stringify(arrivalLines));
+check('本文と話者がシナリオ資料（docs/scenario/）と一致する：coach-arrival', JSON.stringify(arrivalDoc) === JSON.stringify(arrivalLines));
 check('美空の登場の次は「優勝と結婚」へ進む', arrival.next === 'marriage-start' && !arrival.choices);
 
 section('優勝と結婚');
@@ -139,14 +174,14 @@ check('大山本人と先輩のどちらに聞くか選べる',
 check('どちらから聞いても明日の練習の話へ合流し、幕間へ進む',
   marriageChoices.length === 2 && marriageChoices.every(c => G.scenes[c.to]?.next === 'marriage-end') &&
   G.scenes['marriage-end'].next === 'after-ten-more' && !G.scenes['marriage-end'].choices);
-const marriageDoc = read('docs/victory-and-marriage-script.md').split(/^## .+$/m).slice(1);
+const marriageDoc = docSections(['marriage-start', 'marriage-oyama', 'marriage-senpai', 'marriage-end']);
 const marriageKeys = ['marriage-start', 'marriage-oyama', 'marriage-senpai', 'marriage-end'];
 const marriageMismatch = marriageKeys.filter((key, i) => {
   const expected = (marriageDoc[i] || '').trim().split(/\n\n+/).filter(p => p && !p.startsWith('**選択肢'));
   const actual = G.scenes[key].lines.map(l => (l.speaker ? G.speakers[l.speaker] + '｜' : '') + l.text);
   return JSON.stringify(expected) !== JSON.stringify(actual);
 });
-check('本文と話者が docs/victory-and-marriage-script.md と一致する', marriageMismatch.length === 0, marriageMismatch.join(', '));
+check('本文と話者がシナリオ資料（docs/scenario/）と一致する：victory-and-marriage', marriageMismatch.length === 0, marriageMismatch.join(', '));
 
 section('あと10本／指導の出所');
 check('幕間のあとにバント守備へ進む', G.scenes['after-ten-more'].next === 'coaching-start');
@@ -158,27 +193,27 @@ check('平野が先に誰に聞くか、資料を見るかを選べる',
 check('どちらの調べ方でも美空に問いかけ、外周50周へ進む',
   coachingChoices.length === 2 && coachingChoices.every(c => G.scenes[c.to]?.next === 'coaching-end') &&
   G.scenes['coaching-end'].next === 'fifty-laps' && !G.scenes['coaching-end'].choices);
-const coachingDoc = read('docs/source-of-coaching-script.md').split(/^## .+$/m).slice(1);
+const coachingDoc = docSections(['after-ten-more', 'coaching-start', 'coaching-ask', 'coaching-notes', 'coaching-end']);
 const coachingKeys = ['after-ten-more', 'coaching-start', 'coaching-ask', 'coaching-notes', 'coaching-end'];
 const coachingMismatch = coachingKeys.filter((key, i) => {
   const expected = (coachingDoc[i] || '').trim().split(/\n\n+/).filter(p => p && !p.startsWith('**選択肢'));
   const actual = G.scenes[key].lines.map(l => (l.speaker ? G.speakers[l.speaker] + '｜' : '') + l.text);
   return JSON.stringify(expected) !== JSON.stringify(actual);
 });
-check('本文と話者が docs/source-of-coaching-script.md と一致する', coachingMismatch.length === 0, coachingMismatch.join(', '));
+check('本文と話者がシナリオ資料（docs/scenario/）と一致する：source-of-coaching', coachingMismatch.length === 0, coachingMismatch.join(', '));
 
 section('外周50周');
 const laps = G.scenes['fifty-laps'];
-const lapsDoc = read('docs/fifty-laps-script.md').split('## 本文\n')[1].trim().split(/\n\n+/);
+const lapsDoc = docScene('fifty-laps');
 const lapsLines = laps.lines.map(l => (l.speaker ? G.speakers[l.speaker] + '｜' : '') + l.text);
-check('本文と話者が docs/fifty-laps-script.md と一致する', JSON.stringify(lapsDoc) === JSON.stringify(lapsLines));
+check('本文と話者がシナリオ資料（docs/scenario/）と一致する：fifty-laps', JSON.stringify(lapsDoc) === JSON.stringify(lapsLines));
 check('外周50周から美空との会話へ進む', laps.next === 'convenient-scorer' && !laps.choices);
 
 section('便利な部員、特別な相手');
 const convenient = G.scenes['convenient-scorer'];
-const convenientDoc = read('docs/convenient-scorer-script.md').split('## 本文\n')[1].trim().split(/\n\n+/);
+const convenientDoc = docScene('convenient-scorer');
 const convenientLines = convenient.lines.map(l => (l.speaker ? G.speakers[l.speaker] + '｜' : '') + l.text);
-check('本文と話者が docs/convenient-scorer-script.md と一致する', JSON.stringify(convenientDoc) === JSON.stringify(convenientLines));
+check('本文と話者がシナリオ資料（docs/scenario/）と一致する：convenient-scorer', JSON.stringify(convenientDoc) === JSON.stringify(convenientLines));
 check('便利な部員、特別な相手の次は幕間へ進む', convenient.next === 'desk-corner' && !convenient.choices);
 
 section('机の端／日和との日常');
@@ -191,20 +226,20 @@ check('飲み物か用具の片づけを選べる',
 check('片づけの選択肢は翌日の共通場面に合流する',
   hiyoriChoices.length === 2 && hiyoriChoices.every(c => G.scenes[c.to]?.next === 'hiyori-end') &&
   G.scenes['hiyori-end'].next === 'kawamoto-visit' && !G.scenes['hiyori-end'].choices);
-const hiyoriDoc = read('docs/hiyori-everyday-script.md').split(/^## .+$/m).slice(1);
+const hiyoriDoc = docSections(['desk-corner', 'hiyori-start', 'hiyori-drinks', 'hiyori-equipment', 'hiyori-end']);
 const hiyoriKeys = ['desk-corner', 'hiyori-start', 'hiyori-drinks', 'hiyori-equipment', 'hiyori-end'];
 const hiyoriMismatch = hiyoriKeys.filter((key, i) => {
   const expected = (hiyoriDoc[i] || '').trim().split(/\n\n+/).filter(p => p && !p.startsWith('**選択肢'));
   const actual = G.scenes[key].lines.map(l => (l.speaker ? G.speakers[l.speaker] + '｜' : '') + l.text);
   return JSON.stringify(expected) !== JSON.stringify(actual);
 });
-check('本文と話者が docs/hiyori-everyday-script.md と一致する', hiyoriMismatch.length === 0, hiyoriMismatch.join(', '));
+check('本文と話者がシナリオ資料（docs/scenario/）と一致する：hiyori-everyday', hiyoriMismatch.length === 0, hiyoriMismatch.join(', '));
 
 section('河本の来校');
 const kawamoto = G.scenes['kawamoto-visit'];
-const kawamotoDoc = read('docs/kawamoto-visit-script.md').split('## 本文\n')[1].trim().split(/\n\n+/);
+const kawamotoDoc = docScene('kawamoto-visit');
 const kawamotoLines = kawamoto.lines.map(l => (l.speaker ? G.speakers[l.speaker] + '｜' : '') + l.text);
-check('本文と話者が docs/kawamoto-visit-script.md と一致する', JSON.stringify(kawamotoDoc) === JSON.stringify(kawamotoLines));
+check('本文と話者がシナリオ資料（docs/scenario/）と一致する：kawamoto-visit', JSON.stringify(kawamotoDoc) === JSON.stringify(kawamotoLines));
 check('河本の来校から証言へ進む', kawamoto.next === 'testimony-start' && !kawamoto.choices);
 
 section('河本の証言');
@@ -219,129 +254,129 @@ check('回想のあと、平野が聞くか大山を待つか選べる',
 check('どちらの反応からも、河本が美空のもとへ戻る場面へ合流する',
   testimonyChoices.length === 2 && testimonyChoices.every(c => G.scenes[c.to]?.next === 'testimony-end') &&
   G.scenes['testimony-end'].next === 'kawamoto-results' && !G.scenes['testimony-end'].choices);
-const testimonyDoc = read('docs/kawamoto-testimony-script.md').split(/^## .+$/m).slice(1);
+const testimonyDoc = docSections(['testimony-start', 'testimony-memory', 'testimony-present', 'testimony-ask', 'testimony-wait', 'testimony-end']);
 const testimonyKeys = ['testimony-start', 'testimony-memory', 'testimony-present', 'testimony-ask', 'testimony-wait', 'testimony-end'];
 const testimonyMismatch = testimonyKeys.filter((key, i) => {
   const expected = (testimonyDoc[i] || '').trim().split(/\n\n+/).filter(p => p && !p.startsWith('**選択肢'));
   const actual = G.scenes[key].lines.map(l => (l.speaker ? G.speakers[l.speaker] + '｜' : '') + l.text);
   return JSON.stringify(expected) !== JSON.stringify(actual);
 });
-check('本文と話者が docs/kawamoto-testimony-script.md と一致する', testimonyMismatch.length === 0, testimonyMismatch.join(', '));
+check('本文と話者がシナリオ資料（docs/scenario/）と一致する：kawamoto-testimony', testimonyMismatch.length === 0, testimonyMismatch.join(', '));
 
 section('実績では伝わらない');
 const results = G.scenes['kawamoto-results'];
-const resultsDoc = read('docs/kawamoto-results-script.md').split('## 本文\n')[1].trim().split(/\n\n+/);
+const resultsDoc = docScene('kawamoto-results');
 const resultsLines = results.lines.map(l => (l.speaker ? G.speakers[l.speaker] + '｜' : '') + l.text);
-check('本文と話者が docs/kawamoto-results-script.md と一致する', JSON.stringify(resultsDoc) === JSON.stringify(resultsLines));
+check('本文と話者がシナリオ資料（docs/scenario/）と一致する：kawamoto-results', JSON.stringify(resultsDoc) === JSON.stringify(resultsLines));
 check('河本の再訪の約束から斎藤との練習試合へ進む', results.next === 'shinjo-first-meeting' && !results.choices);
 
 section('斎藤との接触');
 const shinjo = G.scenes['shinjo-first-meeting'];
-const shinjoDoc = read('docs/shinjo-first-meeting-script.md').split('## 本文\n')[1].trim().split(/\n\n+/);
+const shinjoDoc = docScene('shinjo-first-meeting');
 const shinjoLines = shinjo.lines.map(l => (l.speaker ? G.speakers[l.speaker] + '｜' : '') + l.text);
-check('本文と話者が docs/shinjo-first-meeting-script.md と一致する', JSON.stringify(shinjoDoc) === JSON.stringify(shinjoLines));
+check('本文と話者がシナリオ資料（docs/scenario/）と一致する：shinjo-first-meeting', JSON.stringify(shinjoDoc) === JSON.stringify(shinjoLines));
 check('斎藤との練習試合から夏の名簿へ進む', shinjo.next === 'summer-roster' && !shinjo.choices);
 
 section('夏の名簿');
 const roster = G.scenes['summer-roster'];
-const rosterDoc = read('docs/summer-roster-script.md').split('## 本文\n')[1].trim().split(/\n\n+/);
+const rosterDoc = docScene('summer-roster');
 const rosterLines = roster.lines.map(l => (l.speaker ? G.speakers[l.speaker] + '｜' : '') + l.text);
-check('本文と話者が docs/summer-roster-script.md と一致する', JSON.stringify(rosterDoc) === JSON.stringify(rosterLines));
+check('本文と話者がシナリオ資料（docs/scenario/）と一致する：summer-roster', JSON.stringify(rosterDoc) === JSON.stringify(rosterLines));
 check('夏の名簿から夏の自主練（1年目）へ進む', roster.next === 'summer-extra-practice' && !roster.choices);
 
 section('地方予選');
 const quarterfinal = G.scenes['regional-quarterfinal'];
-const quarterfinalDoc = read('docs/regional-quarterfinal-script.md').split('## 本文\n')[1].trim().split(/\n\n+/);
+const quarterfinalDoc = docScene('regional-quarterfinal');
 const quarterfinalLines = quarterfinal.lines.map(l => (l.speaker ? G.speakers[l.speaker] + '｜' : '') + l.text);
-check('本文と話者が docs/regional-quarterfinal-script.md と一致する', JSON.stringify(quarterfinalDoc) === JSON.stringify(quarterfinalLines));
+check('本文と話者がシナリオ資料（docs/scenario/）と一致する：regional-quarterfinal', JSON.stringify(quarterfinalDoc) === JSON.stringify(quarterfinalLines));
 check('地方予選から佐々木の指名へ進む', quarterfinal.next === 'sasaki-called' && !quarterfinal.choices);
 
 section('佐々木の指名');
 const sasakiCalled = G.scenes['sasaki-called'];
-const sasakiCalledDoc = read('docs/sasaki-called-script.md').split('## 本文\n')[1].trim().split(/\n\n+/);
+const sasakiCalledDoc = docScene('sasaki-called');
 const sasakiCalledLines = sasakiCalled.lines.map(l => (l.speaker ? G.speakers[l.speaker] + '｜' : '') + l.text);
-check('本文と話者が docs/sasaki-called-script.md と一致する', JSON.stringify(sasakiCalledDoc) === JSON.stringify(sasakiCalledLines));
+check('本文と話者がシナリオ資料（docs/scenario/）と一致する：sasaki-called', JSON.stringify(sasakiCalledDoc) === JSON.stringify(sasakiCalledLines));
 check('佐々木の指名から打席へ進む', sasakiCalled.next === 'sasaki-home-run' && !sasakiCalled.choices);
 
 section('一度だけの本塁打');
 const homeRun = G.scenes['sasaki-home-run'];
-const homeRunDoc = read('docs/sasaki-home-run-script.md').split('## 本文\n')[1].trim().split(/\n\n+/);
+const homeRunDoc = docScene('sasaki-home-run');
 const homeRunLines = homeRun.lines.map(l => (l.speaker ? G.speakers[l.speaker] + '｜' : '') + l.text);
-check('本文と話者が docs/sasaki-home-run-script.md と一致する', JSON.stringify(homeRunDoc) === JSON.stringify(homeRunLines));
+check('本文と話者がシナリオ資料（docs/scenario/）と一致する：sasaki-home-run', JSON.stringify(homeRunDoc) === JSON.stringify(homeRunLines));
 check('北陵戦の決着から新聞と記録へ進む', homeRun.next === 'newspaper-and-scorebook' && !homeRun.choices);
 
 section('新聞と記録');
 const newspaper = G.scenes['newspaper-and-scorebook'];
-const newspaperDoc = read('docs/newspaper-and-scorebook-script.md').split('## 本文\n')[1].trim().split(/\n\n+/);
+const newspaperDoc = docScene('newspaper-and-scorebook');
 const newspaperLines = newspaper.lines.map(l => (l.speaker ? G.speakers[l.speaker] + '｜' : '') + l.text);
-check('本文と話者が docs/newspaper-and-scorebook-script.md と一致する', JSON.stringify(newspaperDoc) === JSON.stringify(newspaperLines));
+check('本文と話者がシナリオ資料（docs/scenario/）と一致する：newspaper-and-scorebook', JSON.stringify(newspaperDoc) === JSON.stringify(newspaperLines));
 check('新聞と記録から準決勝前日の場面へ進む', newspaper.next === 'what-her-face-means' && !newspaper.choices);
 
 section('表情が意味を持つ');
 const faces = G.scenes['what-her-face-means'];
-const facesDoc = read('docs/what-her-face-means-script.md').split('## 本文\n')[1].trim().split(/\n\n+/);
+const facesDoc = docScene('what-her-face-means');
 const facesLines = faces.lines.map(l => (l.speaker ? G.speakers[l.speaker] + '｜' : '') + l.text);
-check('本文と話者が docs/what-her-face-means-script.md と一致する', JSON.stringify(facesDoc) === JSON.stringify(facesLines));
+check('本文と話者がシナリオ資料（docs/scenario/）と一致する：what-her-face-means', JSON.stringify(facesDoc) === JSON.stringify(facesLines));
 check('準決勝の前日から清峰戦へ進む', faces.next === 'oyama-injury' && !faces.choices);
 
 section('大山の負傷');
 const injury = G.scenes['oyama-injury'];
-const injuryDoc = read('docs/oyama-injury-script.md').split('## 本文\n')[1].trim().split(/\n\n+/);
+const injuryDoc = docScene('oyama-injury');
 const injuryLines = injury.lines.map(l => (l.speaker ? G.speakers[l.speaker] + '｜' : '') + l.text);
-check('本文と話者が docs/oyama-injury-script.md と一致する', JSON.stringify(injuryDoc) === JSON.stringify(injuryLines));
+check('本文と話者がシナリオ資料（docs/scenario/）と一致する：oyama-injury', JSON.stringify(injuryDoc) === JSON.stringify(injuryLines));
 check('大山の負傷から龍成との決勝へ進む', injury.next === 'ryusei-defeat' && !injury.choices);
 
 section('龍成との決戦、敗退');
 const defeat = G.scenes['ryusei-defeat'];
-const defeatDoc = read('docs/ryusei-defeat-script.md').split('## 本文\n')[1].trim().split(/\n\n+/);
+const defeatDoc = docScene('ryusei-defeat');
 const defeatLines = defeat.lines.map(l => (l.speaker ? G.speakers[l.speaker] + '｜' : '') + l.text);
-check('本文と話者が docs/ryusei-defeat-script.md と一致する', JSON.stringify(defeatDoc) === JSON.stringify(defeatLines));
+check('本文と話者がシナリオ資料（docs/scenario/）と一致する：ryusei-defeat', JSON.stringify(defeatDoc) === JSON.stringify(defeatLines));
 check('龍成戦の敗退から試合直後のベンチへ進む', defeat.next === 'tears-after-the-final' && !defeat.choices);
 
 section('一人の涙、別々の意味');
 const tears = G.scenes['tears-after-the-final'];
-const tearsDoc = read('docs/tears-after-the-final-script.md').split('## 本文\n')[1].trim().split(/\n\n+/);
+const tearsDoc = docScene('tears-after-the-final');
 const tearsLines = tears.lines.map(l => (l.speaker ? G.speakers[l.speaker] + '｜' : '') + l.text);
-check('本文と話者が docs/tears-after-the-final-script.md と一致する', JSON.stringify(tearsDoc) === JSON.stringify(tearsLines));
+check('本文と話者がシナリオ資料（docs/scenario/）と一致する：tears-after-the-final', JSON.stringify(tearsDoc) === JSON.stringify(tearsLines));
 check('試合直後のベンチから空いた一行へ進む', tears.next === 'blank-line' && !tears.choices);
 
 section('空いた一行');
 const blank = G.scenes['blank-line'];
-const blankDoc = read('docs/blank-line-script.md').split('## 本文\n')[1].trim().split(/\n\n+/);
+const blankDoc = docScene('blank-line');
 const blankLines = blank.lines.map(l => (l.speaker ? G.speakers[l.speaker] + '｜' : '') + l.text);
-check('本文と話者が docs/blank-line-script.md と一致する', JSON.stringify(blankDoc) === JSON.stringify(blankLines));
+check('本文と話者がシナリオ資料（docs/scenario/）と一致する：blank-line', JSON.stringify(blankDoc) === JSON.stringify(blankLines));
 check('空いた一行から大山の再診と復帰へ進む', blank.next === 'oyama-return' && !blank.choices);
 
 section('大山の復帰');
 const returnScene = G.scenes['oyama-return'];
-const returnDoc = read('docs/oyama-return-script.md').split('## 本文\n')[1].trim().split(/\n\n+/);
+const returnDoc = docScene('oyama-return');
 const returnLines = returnScene.lines.map(l => (l.speaker ? G.speakers[l.speaker] + '｜' : '') + l.text);
-check('本文と話者が docs/oyama-return-script.md と一致する', JSON.stringify(returnDoc) === JSON.stringify(returnLines));
+check('本文と話者がシナリオ資料（docs/scenario/）と一致する：oyama-return', JSON.stringify(returnDoc) === JSON.stringify(returnLines));
 check('大山の復帰から先輩たちの引き継ぎへ進む', returnScene.next === 'nakata-handover' && !returnScene.choices);
 
 section('世代交代');
 const handover = G.scenes['nakata-handover'];
-const handoverDoc = read('docs/nakata-handover-script.md').split('## 本文\n')[1].trim().split(/\n\n+/);
+const handoverDoc = docScene('nakata-handover');
 const handoverLines = handover.lines.map(l => (l.speaker ? G.speakers[l.speaker] + '｜' : '') + l.text);
-check('本文と話者が docs/nakata-handover-script.md と一致する', JSON.stringify(handoverDoc) === JSON.stringify(handoverLines));
+check('本文と話者がシナリオ資料（docs/scenario/）と一致する：nakata-handover', JSON.stringify(handoverDoc) === JSON.stringify(handoverLines));
 check('世代交代から厳が資料を受け取る場面へ進む', handover.next === 'gen-reads-the-records' && !handover.choices);
 
 section('厳が語る娘の決意');
 const genRecords = G.scenes['gen-reads-the-records'];
-const genRecordsDoc = read('docs/gen-reads-the-records-script.md').split('## 本文\n')[1].trim().split(/\n\n+/);
+const genRecordsDoc = docScene('gen-reads-the-records');
 const genRecordsLines = genRecords.lines.map(l => (l.speaker ? G.speakers[l.speaker] + '｜' : '') + l.text);
-check('本文と話者が docs/gen-reads-the-records-script.md と一致する', JSON.stringify(genRecordsDoc) === JSON.stringify(genRecordsLines));
+check('本文と話者がシナリオ資料（docs/scenario/）と一致する：gen-reads-the-records', JSON.stringify(genRecordsDoc) === JSON.stringify(genRecordsLines));
 check('厳が資料を読む場面から剛の目撃へ進む', genRecords.next === 'tsuyoshi-sighting' && !genRecords.choices);
 
 section('剛の目撃');
 const sightingKeys = ['tsuyoshi-sighting', 'tsuyoshi-tell', 'tsuyoshi-return-bag', 'tsuyoshi-end'];
-const sightingDoc = read('docs/tsuyoshi-sighting-script.md').split(/^## .+$/m).slice(1);
+const sightingDoc = docSections(sightingKeys);
 const sightingMismatch = sightingKeys.filter((key, i) => {
   const expected = (sightingDoc[i] || '').trim().split(/\n\n+/).filter(p => !p.startsWith('**選択肢'));
   const actual = G.scenes[key].lines.map(l => (l.speaker ? G.speakers[l.speaker] + '｜' : '') + l.text);
   return JSON.stringify(expected) !== JSON.stringify(actual);
 });
-check('本文と話者が docs/tsuyoshi-sighting-script.md と一致する', sightingMismatch.length === 0, sightingMismatch.join(', '));
+check('本文と話者がシナリオ資料（docs/scenario/）と一致する：tsuyoshi-sighting', sightingMismatch.length === 0, sightingMismatch.join(', '));
 check('弟だと先に伝えるか荷物を先に届けるかを選べ、どちらも同じ場面に合流する',
   JSON.stringify(G.scenes['tsuyoshi-sighting'].choices.map(c => c.to)) === JSON.stringify(sightingKeys.slice(1, 3)) &&
   sightingKeys.slice(1, 3).every(key => G.scenes[key].next === 'tsuyoshi-end'));
@@ -349,27 +384,27 @@ check('剛の目撃から母親たちと取材へ進む', G.scenes['tsuyoshi-end
 
 section('母親たちと取材');
 const press = G.scenes['parents-and-press'];
-const pressDoc = read('docs/parents-and-press-script.md').split('## 本文\n')[1].trim().split(/\n\n+/);
+const pressDoc = docScene('parents-and-press');
 const pressLines = press.lines.map(l => (l.speaker ? G.speakers[l.speaker] + '｜' : '') + l.text);
-check('本文と話者が docs/parents-and-press-script.md と一致する', JSON.stringify(pressDoc) === JSON.stringify(pressLines));
+check('本文と話者がシナリオ資料（docs/scenario/）と一致する：parents-and-press', JSON.stringify(pressDoc) === JSON.stringify(pressLines));
 check('母親たちと取材から冬の章間（12月の記録）を経て、新年度の幕間へ進む', press.next === 'winter-records' && !press.choices && G.scenes['winter-records'].next === 'second-scorebook' && !G.scenes['winter-records'].choices);
 
 section('二冊目');
 const secondScorebook = G.scenes['second-scorebook'];
-const secondScorebookDoc = read('docs/second-scorebook-script.md').split('## 本文\n')[1].trim().split(/\n\n+/);
+const secondScorebookDoc = docScene('second-scorebook');
 const secondScorebookLines = secondScorebook.lines.map(l => (l.speaker ? G.speakers[l.speaker] + '｜' : '') + l.text);
-check('本文と話者が docs/second-scorebook-script.md と一致する', JSON.stringify(secondScorebookDoc) === JSON.stringify(secondScorebookLines));
+check('本文と話者がシナリオ資料（docs/scenario/）と一致する：second-scorebook', JSON.stringify(secondScorebookDoc) === JSON.stringify(secondScorebookLines));
 check('二冊目から田原と小宮の登場へ進む', secondScorebook.next === 'tahara-and-komiya' && !secondScorebook.choices);
 
 section('田原と小宮');
 const rookieKeys = ['tahara-and-komiya', 'tahara-catching', 'komiya-fielding', 'rookies-teirei', 'teirei-scrimmage-fielding', 'teirei-scrimmage-batting', 'teirei-scrimmage-plain', 'rookies-teirei-after'];
-const rookieDoc = read('docs/tahara-and-komiya-script.md').split(/^## .+$/m).slice(1);
+const rookieDoc = docSections(rookieKeys);
 const rookieMismatch = rookieKeys.filter((key, i) => {
   const expected = (rookieDoc[i] || '').trim().split(/\n\n+/).filter(p => !p.startsWith('**'));
   const actual = G.scenes[key].lines.map(l => (l.speaker ? G.speakers[l.speaker] + '｜' : '') + l.text);
   return JSON.stringify(expected) !== JSON.stringify(actual);
 });
-check('田原と小宮の本文と話者が原稿と一致する', rookieMismatch.length === 0, rookieMismatch.join(', '));
+check('田原と小宮の本文と話者がシナリオ資料と一致する', rookieMismatch.length === 0, rookieMismatch.join(', '));
 check('田原か小宮を選ぶ両分岐が帝嶺学院戦で合流する',
   JSON.stringify(G.scenes[rookieKeys[0]].choices.map(c => c.to)) === JSON.stringify(rookieKeys.slice(1, 3)) &&
   rookieKeys.slice(1, 3).every(key => G.scenes[key].next === rookieKeys[3]));
@@ -383,22 +418,22 @@ check('帝嶺学院戦は、平野の出場（守備・打席・共通）を経�
 
 section('今年こそ終わらせる');
 const finishThisYear = G.scenes['finish-it-this-year'];
-const finishDoc = read('docs/finish-it-this-year-script.md').split('## 本文\n')[1].trim().split(/\n\n+/);
+const finishDoc = docScene('finish-it-this-year');
 const finishLines = finishThisYear.lines.map(l => (l.speaker ? G.speakers[l.speaker] + '｜' : '') + l.text);
-check('今年こそ終わらせるの本文と話者が原稿と一致する', JSON.stringify(finishDoc) === JSON.stringify(finishLines));
+check('今年こそ終わらせるの本文と話者がシナリオ資料と一致する', JSON.stringify(finishDoc) === JSON.stringify(finishLines));
 check('鳳翔の大会準備から野原の再分析へ進む', finishThisYear.next === 'nohara-reanalysis' && !finishThisYear.choices);
 
 section('野原の再分析');
 const reanalysis = G.scenes['nohara-reanalysis'];
-const reanalysisDoc = read('docs/nohara-reanalysis-script.md').split('## 本文\n')[1].trim().split(/\n\n+/);
+const reanalysisDoc = docScene('nohara-reanalysis');
 const reanalysisLines = reanalysis.lines.map(l => (l.speaker ? G.speakers[l.speaker] + '｜' : '') + l.text);
-check('野原の再分析の本文と話者が原稿と一致する', JSON.stringify(reanalysisDoc) === JSON.stringify(reanalysisLines));
+check('野原の再分析の本文と話者がシナリオ資料と一致する', JSON.stringify(reanalysisDoc) === JSON.stringify(reanalysisLines));
 check('野原の再分析から龍成との再戦へ進む', reanalysis.next === 'ryusei-rematch' && !reanalysis.choices);
 
 section('地方予選決勝・龍成との再戦');
 const rematchKeys = ["ryusei-rematch", "ryusei-prepared", "ryusei-unprepared", "ryusei-middle", "ryusei-recovery-choice", "ryusei-recovered", "ryusei-unrecovered", "ryusei-late", "ryusei-win", "ryusei-loss", "ryusei-summer"];
-const rematchDoc = read('docs/ryusei-rematch-script.md').split(/^## .+$/m).slice(1);
-check('龍成戦とE1の本文・話者が原稿と一致する', rematchDoc.length === rematchKeys.length && rematchKeys.every((key, i) => {
+const rematchDoc = docSections(rematchKeys);
+check('龍成戦とE1の本文・話者がシナリオ資料と一致する', rematchDoc.length === rematchKeys.length && rematchKeys.every((key, i) => {
   const expected = rematchDoc[i].trim().split(/\n\n+/).filter(p => !p.startsWith('**選択肢'));
   const actual = G.scenes[key].lines.map(l => (l.speaker ? G.speakers[l.speaker] + '｜' : '') + l.text);
   return JSON.stringify(expected) === JSON.stringify(actual);
@@ -430,22 +465,22 @@ check('どちらでも初球を確認しなければ敗退し、E1へ進む',
 
 section('行きのバス');
 const bus = G.scenes['bus-to-koshien'];
-const busDoc = read('docs/bus-to-koshien-script.md').split('## 本文\n')[1].trim().split(/\n\n+/);
+const busDoc = docScene('bus-to-koshien');
 const busLines = bus.lines.map(l => (l.speaker ? G.speakers[l.speaker] + '｜' : '') + l.text);
-check('行きのバスの本文と話者が原稿と一致する', JSON.stringify(busDoc) === JSON.stringify(busLines));
+check('行きのバスの本文と話者がシナリオ資料と一致する', JSON.stringify(busDoc) === JSON.stringify(busLines));
 check('行きのバスから甲子園1回戦へ進む', bus.next === 'national-opponents' && !bus.choices);
 
 section('全国の相手');
 const national = G.scenes['national-opponents'];
-const nationalDoc = read('docs/national-opponents-script.md').split('## 本文\n')[1].trim().split(/\n\n+/);
+const nationalDoc = docScene('national-opponents');
 const nationalLines = national.lines.map(l => (l.speaker ? G.speakers[l.speaker] + '｜' : '') + l.text);
-check('全国の相手の本文と話者が原稿と一致する', JSON.stringify(nationalDoc) === JSON.stringify(nationalLines));
+check('全国の相手の本文と話者がシナリオ資料と一致する', JSON.stringify(nationalDoc) === JSON.stringify(nationalLines));
 check('甲子園1回戦から港南工業戦の準備へ進む', national.next === 'konan-press' && !national.choices);
 
 section('取材と準備');
 const konanKeys = ["konan-press", "konan-prepared", "konan-unprepared", "konan-recovery-choice", "konan-recovered", "konan-unrecovered", "konan-coach-brief", "konan-ninth", "konan-win", "konan-loss", "konan-return-bus"];
-const konanDoc = read('docs/konan-second-round-script.md').split(/^## .+$/m).slice(1);
-check('港南戦とE2の本文・話者が原稿と一致する', konanDoc.length === konanKeys.length && konanKeys.every((key, i) => {
+const konanDoc = docSections(konanKeys);
+check('港南戦とE2の本文・話者がシナリオ資料と一致する', konanDoc.length === konanKeys.length && konanKeys.every((key, i) => {
   const expected = konanDoc[i].trim().split(/\n\n+/).filter(p => !p.startsWith('**選択肢'));
   const actual = G.scenes[key].lines.map(l => (l.speaker ? G.speakers[l.speaker] + '｜' : '') + l.text);
   return JSON.stringify(expected) === JSON.stringify(actual);
@@ -459,8 +494,8 @@ check('どちらでも右翼手を確認しなければ、伝達せず敗退し�
 
 section('連戦と準決勝');
 const aotakeKeys = ["aotake-round-three", "aotake-quarterfinal", "aotake-prepared", "aotake-unprepared", "aotake-game", "aotake-recovery-choice", "aotake-recovered", "aotake-unrecovered", "aotake-battery-brief", "aotake-eighth", "aotake-win", "aotake-loss", "aotake-no-tomorrow"];
-const aotakeDoc = read('docs/aotake-semifinal-script.md').split(/^## .+$/m).slice(1);
-check('連戦・青岳戦・E3の本文と話者が原稿と一致する', aotakeDoc.length === aotakeKeys.length && aotakeKeys.every((key, i) => {
+const aotakeDoc = docSections(aotakeKeys);
+check('連戦・青岳戦・E3の本文と話者がシナリオ資料と一致する', aotakeDoc.length === aotakeKeys.length && aotakeKeys.every((key, i) => {
   const expected = aotakeDoc[i].trim().split(/\n\n+/).filter(p => !p.startsWith('**選択肢'));
   const actual = G.scenes[key].lines.map(l => (l.speaker ? G.speakers[l.speaker] + '｜' : '') + l.text);
   return JSON.stringify(expected) === JSON.stringify(actual);
@@ -474,8 +509,8 @@ check('球の高さを確認しなければ、青岳戦で敗れE3へ進む',
 
 section('帝嶺学院との決勝');
 const finalKeys = ["teirei-final", "teirei-prepared", "teirei-unprepared", "teirei-game", "teirei-recovery-choice", "teirei-recovered", "teirei-unrecovered", "teirei-ninth", "teirei-battery-brief", "teirei-win", "teirei-loss", "teirei-champion-shinjo"];
-const finalDoc = read('docs/teirei-final-script.md').split(/^## .+$/m).slice(1);
-check('決勝・E4の本文と話者が原稿と一致する', finalDoc.length === finalKeys.length && finalKeys.every((key, i) => {
+const finalDoc = docSections(finalKeys);
+check('決勝・E4の本文と話者がシナリオ資料と一致する', finalDoc.length === finalKeys.length && finalKeys.every((key, i) => {
   const expected = finalDoc[i].trim().split(/\n\n+/).filter(p => !p.startsWith('**選択肢'));
   const actual = G.scenes[key].lines.map(l => (l.speaker ? G.speakers[l.speaker] + '｜' : '') + l.text);
   return JSON.stringify(expected) === JSON.stringify(actual);
@@ -603,7 +638,7 @@ section('時間経過・関係性・対戦相手の補強');
   check('帝嶺戦：決勝の朝と2年目5月の練習試合に追加した行は、斎藤の前足や外の直球に触れない', te.length === 0, te.join(' '));
   check('決勝の朝の映像（c33a-003）は全経路の共通区間のまま', sceneOf.get('c33a-003') === 'teirei-final');
   // 斎藤・大山
-  // 2年目5月に帝嶺と当たらないため、先輩と斎藤の因縁（設定は docs/characters-and-timeline.md に残す）と、それを受けた決勝前の一言は本文に出さない
+  // 2年目5月に帝嶺と当たらないため、先輩と斎藤の因縁（設定は docs/02-characters-and-timeline.md に残す）と、それを受けた決勝前の一言は本文に出さない
   check('先輩と斎藤の昔の対戦（小学校・中学）は本文に出さない（2年目5月に帝嶺と当たらない）', !/小学校でも中学でも/.test(all) && !/2塁に走られた/.test(all));
   check('決勝前に、2年目の春の再戦を前提にした「今度こそ」の一言を置かない', !/今度こそ、あいつの前で終わりたくない/.test(all));
   check('大山の段階：練習で捕手が左手を開く／実戦で打者が振り遅れに気づく／甲子園で太鼓が途切れる',
@@ -684,7 +719,7 @@ section('主要人物の紹介');
   check('中田：名前が分かった直後に、3年で内野のレギュラーと紹介する', /3年で、内野のレギュラー/.test(t('c04-019-p1')) && before('c04-018', 'c04-019-p1') && before('c04-019-p1', 'c04-022'));
   check('日和：初登場の直後に、平野と同じ1年のマネージャーと紹介する', /同じ1年のマネージャー/.test(t('c08b-001-p1')) && !/紅一点/.test(t('c08b-001-p1')));
   check('佐々木：5-9 の両分岐それぞれで、初めて出る行の直後に3年と紹介する（「最後の夏」「努力家」「控え」は重ねない）',
-    G.scenes['hiyori-drinks'].lines.some((l) => l.id === 'c09d-002-p1') && G.scenes['hiyori-equipment'].lines.some((l) => l.id === 'c09t-004-p1') && t('c09d-002-p1') === '佐々木先輩は3年で、練習が終わっても打撃ケージの近くに残っていることが多い。' && t('c09d-002-p1') === t('c09t-004-p1') && !/最後の夏|努力家|控え/.test(t('c09d-002-p1')) && /佐々木は、平野が1年のときの3年/.test(read('docs/characters-and-timeline.md')));
+    G.scenes['hiyori-drinks'].lines.some((l) => l.id === 'c09d-002-p1') && G.scenes['hiyori-equipment'].lines.some((l) => l.id === 'c09t-004-p1') && t('c09d-002-p1') === '佐々木先輩は3年で、練習が終わっても打撃ケージの近くに残っていることが多い。' && t('c09d-002-p1') === t('c09t-004-p1') && !/最後の夏|努力家|控え/.test(t('c09d-002-p1')) && /佐々木は、平野が1年のときの3年/.test(read('docs/02-characters-and-timeline.md')));
   check('厳は美空の父、野原は龍成の監督と分かる', /父の厳/.test(t('c17-007')) && /監督の野原/.test(t('c19-013')));
 }
 
@@ -725,30 +760,30 @@ section('5-10 河本の来校（一枚絵を外した流れ）と、行の削除
 
 section('最後のアウト');
 const lastOut = G.scenes['last-out'];
-const lastOutDoc = read('docs/last-out-script.md').split('## 本文\n')[1].trim().split(/\n\n+/);
+const lastOutDoc = docScene('last-out');
 const lastOutLines = lastOut.lines.map(l => (l.speaker ? G.speakers[l.speaker] + '｜' : '') + l.text);
-check('最後のアウトの本文と話者が原稿と一致する', JSON.stringify(lastOutDoc) === JSON.stringify(lastOutLines));
+check('最後のアウトの本文と話者がシナリオ資料と一致する', JSON.stringify(lastOutDoc) === JSON.stringify(lastOutLines));
 check('最後のアウトから優勝直後の場面へ進む', lastOut.next === 'first-koshien-title' && !lastOut.choices);
 
 section('甲子園初優勝');
 const championship = G.scenes['first-koshien-title'];
-const championshipDoc = read('docs/first-koshien-title-script.md').split('## 本文\n')[1].trim().split(/\n\n+/);
+const championshipDoc = docScene('first-koshien-title');
 const championshipLines = championship.lines.map(l => (l.speaker ? G.speakers[l.speaker] + '｜' : '') + l.text);
-check('甲子園初優勝の本文と話者が原稿と一致する', JSON.stringify(championshipDoc) === JSON.stringify(championshipLines));
+check('甲子園初優勝の本文と話者がシナリオ資料と一致する', JSON.stringify(championshipDoc) === JSON.stringify(championshipLines));
 check('甲子園初優勝から優勝インタビューへ進む', championship.next === 'public-proposal' && !championship.choices);
 
 section('公開求婚');
 const proposal = G.scenes['public-proposal'];
-const proposalDoc = read('docs/public-proposal-script.md').split('## 本文\n')[1].trim().split(/\n\n+/);
+const proposalDoc = docScene('public-proposal');
 const proposalLines = proposal.lines.map(l => (l.speaker ? G.speakers[l.speaker] + '｜' : '') + l.text);
-check('公開求婚の本文と話者が原稿と一致する', JSON.stringify(proposalDoc) === JSON.stringify(proposalLines));
+check('公開求婚の本文と話者がシナリオ資料と一致する', JSON.stringify(proposalDoc) === JSON.stringify(proposalLines));
 check('公開求婚から父娘の約束が明かされる優勝エンドへ進む', proposal.next === 'real-promise' && !proposal.choices);
 
 section('本当の約束');
 const promise = G.scenes['real-promise'];
-const promiseDoc = read('docs/real-promise-script.md').split('## 本文\n')[1].trim().split(/\n\n+/);
+const promiseDoc = docScene('real-promise');
 const promiseLines = promise.lines.map(l => (l.speaker ? G.speakers[l.speaker] + '｜' : '') + l.text);
-check('本当の約束の本文と話者が原稿と一致する', JSON.stringify(promiseDoc) === JSON.stringify(promiseLines));
+check('本当の約束の本文と話者がシナリオ資料と一致する', JSON.stringify(promiseDoc) === JSON.stringify(promiseLines));
 check('優勝側は本当の約束で幕を閉じる', !promise.next && !promise.choices);
 
 section('冒頭から5つの結末まで');
@@ -824,7 +859,7 @@ const registered = Object.entries(G.assets.portraits).flatMap(([char, exprs]) =>
 check('51枚すべてが assets.portraits に一度ずつ登録されている',
   registered.length === 51 && JSON.stringify(registered.map((r) => r.file).sort()) === JSON.stringify(listedPortraits.map((f) => 'assets/portraits/' + f).sort()));
 // ファイル名の人物の部分は、人物のキーと同じ。例外は改名した斎藤だけで、人物のキー（話者・保存に関わる内部 ID）は旧名由来の shinjo のまま、
-// ファイル名は現行の saito-（docs/characters-and-timeline.md「名前の変更」）
+// ファイル名は現行の saito-（docs/02-characters-and-timeline.md「2. 斎藤の内部IDが shinjo であること」）
 const FILE_PERSON = { shinjo: 'saito' };
 const fileOf = (r) => 'assets/portraits/' + (FILE_PERSON[r.char] || r.char) + '-' + r.expr + '.webp';
 check('登録のキーは「人物-衣装と差分.webp」のファイル名から作り、人物のキーは話者と同じ（斎藤はキー shinjo・ファイル saito-）',
@@ -843,7 +878,7 @@ check('立ち絵はすべて透過付きの WebP で、高さ1,280px（幅は859
 check('PNG の原本や元画像の ZIP をリポジトリに入れていない', !portraitFiles.some((f) => /\.(png|zip)$/i.test(f)) && !fs.existsSync(path.join(ROOT, 'adv02-portraits-source-png.zip')));
 section('背景（assets/backgrounds）');
 const bgs = G.assets.backgrounds;
-// 挿絵（assets/inserts）は、CG 鑑賞に登録しないため背景として登録して表示する（docs/title-and-inserts.md）
+// 挿絵（assets/inserts）は、CG 鑑賞に登録しないため背景として登録して表示する（docs/03-assets-and-staging.md）
 const INSERTS = ['insert-pitch-grip', 'insert-cleats-dirt'];
 check('背景のパスはすべて作品基準の相対パスで、実ファイルがある（挿絵は assets/inserts）',
   Object.entries(bgs).every(([k, f]) => f.startsWith(INSERTS.includes(k) ? 'assets/inserts/' : 'assets/backgrounds/') && fs.existsSync(path.join(ROOT, f))),
@@ -985,7 +1020,7 @@ check('河本（私服）は現在の場面（5-10〜5-12、決勝のスタン�
   kawamotoPortraitLines.every((id) => ['kawamoto-visit', 'testimony-start', 'testimony-present', 'testimony-ask', 'testimony-wait', 'testimony-end', 'kawamoto-results'].includes(sceneOfLine.get(id)) || ['c33d-001j', 'c33d-001k'].includes(id)));
 check('名前のない先輩・1年生だけの場面（5-2・5-3、5-5の先輩に聞く分岐）では立ち絵を出さない',
   sceneLines('practice-start', 'practice-infield', 'practice-outfield', 'practice-end', 'scorer-first', 'marriage-senpai').every((id) => shownAt(id) === '-'));
-// 5-13以降（全編の配置。docs/portrait-staging.md）
+// 5-13以降（全編の配置。docs/03-assets-and-staging.md）
 const at = (id) => V.stateAt(G, id).portraits;
 check('卒業後の中田（応援席 c34-005、c35-014〜c35-015）と、引退後の家の場面には試合姿を出さない', ['c34-005', 'c35-014', 'c35-015'].every((id) => !shownAt(id).includes('nakata')));
 check('試合中の中田は試合用ユニフォーム（北陵戦・龍成戦・清峰戦）', allIds.filter((id) => /^c1[4-9]-(?!pre-)/.test(id) && shownAt(id).includes('nakata/')).every((id) => shownAt(id).includes('nakata/game-uniform-normal')) && shownAt('c14-002-p1').includes('nakata/game-uniform-normal'));
@@ -1006,7 +1041,7 @@ check('田原・小宮の分岐：美空は通り過ぎるまで（c26a-007〜00
 check('2年目5月の連休の練習試合（c26e-001-p1〜c26e-010）では、斎藤（帝嶺）の立ち絵を出さない', ['rookies-teirei', 'teirei-scrimmage-fielding', 'teirei-scrimmage-batting', 'teirei-scrimmage-plain', 'rookies-teirei-after'].every((k) => sceneLines(k).every((id) => !shownAt(id).includes('shinjo'))) && !G.cues.some((c) => c.portrait && c.portrait.char === 'shinjo' && /^c26/.test(c.at)));
 check('美空の大きな笑顔・喜び（c35-019〜c36-020）は合う差分がないので出さない', allIds.filter((id) => /^c3(5-(019|02[01])|6-)/.test(id)).every((id) => !shownAt(id).includes('misora')));
 check('名前のない人物・龍成選手・北陵監督・記者・保護者・インタビュアーは別人の素材で代用しない（使う人物は登録した12人だけ）', [...usedPortraits].every((x) => ['oyama', 'hiyori', 'nakata', 'sasaki', 'tahara', 'komiya', 'shinjo', 'muto', 'nohara', 'tsuyoshi', 'kawamoto', 'gen', 'misora'].includes(x.split('/')[0])));
-// 日和の服装（第6便。docs/portrait-staging.md）：背景（場所）と活動で決める。ベンチは屋根があっても屋外、屋内コンコースは帽子なし
+// 日和の服装（第6便。docs/03-assets-and-staging.md）：背景（場所）と活動で決める。ベンチは屋根があっても屋外、屋内コンコースは帽子なし
 {
   const hiyoriLines = allIds.map((id) => [id, V.stateAt(G, id)]).filter(([, st]) => [st.portraits.left, st.portraits.right].some((p) => p && p.char === 'hiyori'));
   const exprOf = (st) => [st.portraits.left, st.portraits.right].find((p) => p && p.char === 'hiyori').expr;
@@ -1189,7 +1224,7 @@ function refsAll() { return [...read('index.html').matchAll(/(?:src|href)="([^"]
 check('一枚絵の区間は通常の立ち絵を重ねない', allIds.filter(id => V.stateAt(G,id).cg).every(id => shownAt(id) === '-'));
 
 
-// 場面案内（docs/scene-titles.md、game-scene-label.js）。場面名は、時期・大会や活動・場所のうち、状況の把握に必要なものを示す案内。
+// 場面案内（docs/04-system.md、game-scene-label.js）。場面名は、時期・大会や活動・場所のうち、状況の把握に必要なものを示す案内。
 // 先の結果・見せ場・本心・まだ分からない人物名・経路の区分は示さない。内部の場面 ID・行 ID は変えない
 {
   const TITLES = {
@@ -1313,7 +1348,7 @@ check('一枚絵の区間は通常の立ち絵を重ねない', allIds.filter(id
     'real-promise': '夏の甲子園・決勝｜優勝インタビュー',
   };
   const wrongTitle = Object.keys(G.scenes).filter((k) => G.scenes[k].title !== TITLES[k]);
-  check('全 118 場面の表示名（場面の最初の案内）が docs/scene-titles.md のとおり', Object.keys(TITLES).length === 118 && wrongTitle.length === 0, wrongTitle.join(','));
+  check('全 118 場面の表示名（場面の最初の案内）が一覧 TITLES のとおり（方針は docs/04-system.md「4. 場面案内」）', Object.keys(TITLES).length === 118 && wrongTitle.length === 0, wrongTitle.join(','));
   check('場面の数は 118（平野の自主練と出場で 7 場面を追加。既存の場面 ID は変えない）', Object.keys(G.scenes).length === 118);
   // 場面の途中の切り替え：作品側のファイルから読む（ブラウザ以外ではデータだけを置いて戻る）
   const W = { KIT_GAME: G };
@@ -1366,21 +1401,21 @@ check('一枚絵の区間は通常の立ち絵を重ねない', allIds.filter(id
 }
 
 
-// 人物名の変更（docs/characters-and-timeline.md「名前の変更」）：新庄柔斗 → 斎藤柔斗。表示名・本文・資料・画像ファイル名は斎藤、保存に関わる内部 ID は維持
+// 人物名の変更（docs/02-characters-and-timeline.md「2. 斎藤の内部IDが shinjo であること」）：新庄柔斗 → 斎藤柔斗。表示名・本文・資料・画像ファイル名は斎藤、保存に関わる内部 ID は維持
 {
   const OLD = '新' + '庄';
   const shown = [G.title, ...Object.values(G.speakers), ...Object.values(G.scenes).flatMap((sc) => [sc.title, ...sc.lines.map((l) => l.text), ...(sc.choices || []).map((c) => c.text)]), ...Object.values(G.assets.cgs).map((c) => c.title)];
   check('プレイヤー向けの表示（本文・話者・選択肢・場面名・CG 鑑賞の題名）に旧名がない', !shown.some((t) => String(t).includes(OLD)));
   check('話者の表示名は「斎藤」（話者キーは保存・既読に関わる内部 ID の shinjo のまま）', G.speakers.shinjo === '斎藤' && !Object.keys(G.speakers).includes('saito'));
-  check('本文の姓は「斎藤」に統一（斉藤・齋藤・齊藤・さいとう・サイトウの表記ゆれがない）', !shown.some((t) => /斉藤|齋藤|齊藤|さいとう|サイトウ/.test(String(t))) && lineById.get('c13-002').text.includes('斎藤柔斗') && lineById.get('c13-023').text.includes('帝嶺の斎藤です'));
+  check('本文の姓は「斎藤」に統一（斉藤・齋藤・齊藤・さいとう・サイトウの表記ゆれがない）', !shown.some((t) => /斉藤|齋藤|齊藤|さいとう|サイトウ/.test(String(t))) && lineById.get('c13-001c').text.includes('斎藤柔斗') && lineById.get('c13-023').text.includes('帝嶺の斎藤です'));
   // 登場・映像・過去の対戦への言及・勝敗の各経路で、同じ名前
   const mention = (keys) => keys.every((k) => G.scenes[k].lines.some((l) => l.text.includes('斎藤') || l.speaker === 'shinjo'));
   check('斎藤の登場（1年目5月の練習試合）・龍成戦での言及・決勝（準備・当日の確認・勝ち・負け）・表彰のあと・優勝インタビューで、名前が「斎藤」', mention(['shinjo-first-meeting', 'ryusei-middle', 'teirei-final', 'teirei-prepared', 'teirei-game', 'teirei-recovered', 'teirei-unrecovered', 'teirei-battery-brief', 'teirei-win', 'teirei-loss', 'teirei-champion-shinjo', 'last-out', 'public-proposal']));
-  // 現行のコード・資料・素材一覧に旧名を残さない（改名の記録と、旧表記の既読を引き継ぐ処理の対応表だけは理由がある）
-  const files = ['game.js', 'game.css', 'index.html', 'README.md', 'assets/portraits/portraits-list.csv', ...fs.readdirSync(ROOT).filter((f) => /^game-.*\.js$/.test(f)), ...fs.readdirSync(path.join(ROOT, 'docs')).filter((f) => f.endsWith('.md')).map((f) => 'docs/' + f)];
-  const allowed = { 'game-seen-carry.js': 2, 'docs/characters-and-timeline.md': 1 };
+  // 現行のコード・資料・素材一覧に旧名を残さない（旧表記の既読を引き継ぐ処理の対応表だけは理由がある。資料は内部ID shinjo が旧い姓に由来することだけを書く）
+  const files = ['game.js', 'game.css', 'index.html', 'README.md', 'assets/portraits/portraits-list.csv', ...fs.readdirSync(ROOT).filter((f) => /^game-.*\.js$/.test(f)), ...DOCS_MD];
+  const allowed = { 'game-seen-carry.js': 2 };
   const leftover = files.filter((f) => { const n = read(f).split(OLD).length - 1; return n > (allowed[f] || 0); });
-  check('現行のコード・資料・素材一覧に旧名がない（改名の記録 docs/characters-and-timeline.md と、既読の引き継ぎ game-seen-carry.js の対応表だけ）', leftover.length === 0, leftover.join(','));
+  check('現行のコード・資料・素材一覧に旧名がない（旧い表記は、既読の引き継ぎ game-seen-carry.js の対応表だけ）', leftover.length === 0, leftover.join(','));
   // 画像ファイル名：saito- に変更し、内容は変えない
   const crypto = require('crypto');
   const sha = (f) => crypto.createHash('sha256').update(fs.readFileSync(path.join(ROOT, f))).digest('hex');
@@ -1411,13 +1446,13 @@ check('一枚絵の区間は通常の立ち絵を重ねない', allIds.filter(id
     return cs.length !== exp.length || cs.some((c, i) => c.text !== exp[i][0] || c.to !== exp[i][1] || JSON.stringify(c.set || null) !== JSON.stringify(exp[i][2]) || !!c.when); }).map(([k]) => k);
   check('7場面・9項目の選択肢の文言を調整し、順序・移動先・フラグ・条件は従来どおり', bad.length === 0, bad.join(','));
   const OLD = ['平野が聞き返す', '先に選手へ弟だと伝える', '先に美空へ荷物を届ける', '小宮の用事を手伝う', '先に部員の用事を片づける', '前の試合から大山の球の高さを記録する', '田原に捕球位置の変化を聞く', '斎藤の踏み出しを田原と照合する', '残りの走者の傾向をまとめる'];
-  const docs = ['game.js', ...fs.readdirSync(path.join(ROOT, 'docs')).filter((f) => f.endsWith('.md')).map((f) => 'docs/' + f)];
+  const docs = ['game.js', ...DOCS_MD];
   check('変更前の選択肢の文言が、作品データと現行の資料に残らない', !docs.some((f) => OLD.some((t) => read(f).includes(t))));
   check('選択肢は選択前に分からない結論（直球が浮く・肩が開かない など）を先に示さない', !Object.values(EXPECT).flat().some(([t]) => /浮|高くなって|開かない|開いてない|待てる/.test(t)));
 }
 
 
-// 平野の選手としての練習と出場（docs/summer-extra-practice-script.md、docs/tahara-and-komiya-script.md）
+// 平野の選手としての練習と出場（docs/scenario/02-first-summer.md、docs/scenario/04-second-spring.md）
 {
   const xp = G.scenes['summer-extra-practice'];
   check('1年目の夏の自主練：名簿の場面（csummer-019 で監督を追う）のあとに別の日として入り、北陵戦の前で合流する',
@@ -1440,14 +1475,14 @@ check('一枚絵の区間は通常の立ち絵を重ねない', allIds.filter(id
   const newLines = ['summer-extra-practice', 'summer-practice-fielding', 'summer-practice-batting', 'teirei-scrimmage-fielding', 'teirei-scrimmage-batting', 'teirei-scrimmage-plain'].flatMap((k) => G.scenes[k].lines.map((l) => l.id));
   check('平野の立ち絵は出さない。プレー中（出場の3場面）と自主練の場面は、立ち絵を出さない', newLines.every((id) => shownAt(id) === '-') && !G.cues.some((c) => c.portrait && c.portrait.char === 'hirano' && /^(cx|c26[fgh]|c26e-002-)/.test(c.at)));
   check('既存の見せ場を維持：大山の先発と田原の捕球・岡田の声掛け・小宮の中継。試合後は記録の受け取りと確認だけ（斎藤との挨拶は削除）', ['c26e-001', 'c26e-001-p31', 'c26e-002'].every((id) => lineById.has(id)) && G.scenes['rookies-teirei-after'].lines.map((l) => l.id).join(',') === 'c26e-002-z1,c26e-002-z2,c26e-010');
-  // バント守備に足した笑い（c06-009a-j1〜j4）は作者の判断で削除した（版 2026.12-2、docs/baseball-review.md）
+  // バント守備に足した笑い（c06-009a-j1〜j4）は作者の判断で削除した（版 2026.12-2、docs/01-story-guide.md）
   const cs = G.scenes['coaching-start'].lines.map((l) => l.id);
   check('バント守備の追加の笑い（c06-009a-j1〜j4）は削除し、c06-009a のあとは c06-009b へ続く。選択肢と分岐は変えない',
-    !cs.some((id) => /^c06-009a-j/.test(id)) && cs[cs.indexOf('c06-009a') + 1] === 'c06-009b' && !read('docs/source-of-coaching-script.md').includes('にやけてる')
+    !cs.some((id) => /^c06-009a-j/.test(id)) && cs[cs.indexOf('c06-009a') + 1] === 'c06-009b' && !SCENARIO_TEXT.includes('にやけてる')
     && JSON.stringify(G.scenes['coaching-start'].choices.map((c) => c.to)) === '["coaching-ask","coaching-notes"]');
-  const xpDoc = read('docs/summer-extra-practice-script.md').split(/^## .+$/m).slice(1).map((sec) => sec.trim().split(/\n\n+/).filter((p) => !p.startsWith('**')));
+  const xpDoc = docSections(['summer-extra-practice', 'summer-practice-fielding', 'summer-practice-batting']).map((sec) => sec.trim().split(/\n\n+/).filter((p) => !p.startsWith('**')));
   const xpAct = ['summer-extra-practice', 'summer-practice-fielding', 'summer-practice-batting'].map((k) => G.scenes[k].lines.map((l) => (l.speaker ? G.speakers[l.speaker] + '｜' : '') + l.text));
-  check('本文と話者が docs/summer-extra-practice-script.md と一致する', JSON.stringify(xpDoc) === JSON.stringify(xpAct));
+  check('本文と話者がシナリオ資料（docs/scenario/）と一致する：summer-extra-practice', JSON.stringify(xpDoc) === JSON.stringify(xpAct));
   // 旧い保存（2026.11-5）からの移行：位置・既存のフラグ・既読・CG 解放は保ち、自主練は「未選択」（両方 false）
   const prevGame = { ...G, dataVersion: '2026.11-5', flags: Object.fromEntries(Object.entries(G.flags).filter(([k]) => !/^hirano/.test(k))) };
   const prevFlags = { ryuseiPrep: true, ryuseiRecovery: false, konanPrep: false, konanRecovery: true, aotakePrep: false, aotakeRecovery: false, teireiPrep: false, teireiRecovery: false };
@@ -1464,7 +1499,7 @@ check('一枚絵の区間は通常の立ち絵を重ねない', allIds.filter(id
 }
 
 
-// 野球の表現の考査（docs/baseball-review.md）。自然さは通読と根拠で確かめる。ここでは、直した状況の整合（表裏・打順・保存の移し先）を確かめる
+// 野球の表現の考査（docs/01-story-guide.md）。自然さは通読と根拠で確かめる。ここでは、直した状況の整合（表裏・打順・保存の移し先）を確かめる
 {
   // 版 2026.12-1 の保存：削除した行の位置は c06-009b へ。フラグ（自主練の選択を含む）・手動保存・既読・CG 解放は保つ
   const prev = { ...G, dataVersion: '2026.12-1' };
@@ -1490,7 +1525,7 @@ check('c12-009 は「……それだけ？」、c12-018 は「……あの人、
   && G.scenes['kawamoto-results'].lines.map((l) => l.id).join(',') === ['c12-001', 'c12-002', 'c12-003', 'c12-004', 'c12-005', 'c12-006', 'c12-007', 'c12-008', 'c12-009', 'c12-010', 'c12-011', 'c12-012', 'c12-013', 'c12-014', 'c12-015', 'c12-016', 'c12-017', 'c12-018', 'c12-019', 'c12-020'].join(','));
 
 
-// 第8便：就任初日の美空（docs/cg-staging.md）。河本の記憶に焼き付いた初対面の美空。c11m-001k の1行だけ、台詞と同時に出す
+// 第8便：就任初日の美空（docs/03-assets-and-staging.md）。河本の記憶に焼き付いた初対面の美空。c11m-001k の1行だけ、台詞と同時に出す
 {
   const crypto = require('crypto');
   const id = 'c11m-misora-first-impression';
@@ -1512,7 +1547,7 @@ check('c11a-007 は大山「平野、お前モテねえだろ。」。直前の�
   && G.scenes['testimony-ask'].lines.at(-1).id === 'c11a-007' && !G.scenes['testimony-ask'].lines.some((l) => /うなずいた/.test(l.text)) && G.scenes['testimony-ask'].next === 'testimony-end');
 
 
-// 第9便：田原と武藤の立ち絵を差し替え（作者判断。docs/portrait-staging.md）。納品ファイルのまま、同名で置く
+// 第9便：田原と武藤の立ち絵を差し替え（作者判断。docs/03-assets-and-staging.md）。納品ファイルのまま、同名で置く
 {
   const crypto = require('crypto');
   const sha = (f) => crypto.createHash('sha256').update(fs.readFileSync(path.join(ROOT, 'assets', 'portraits', f + '.webp'))).digest('hex');
@@ -1524,7 +1559,7 @@ check('c11a-007 は大山「平野、お前モテねえだろ。」。直前の�
   check('田原・武藤の立ち絵に専用の倍率・位置の指定を足していない（従来の規則のまま）', !/tahara|muto/.test(read('game.css')));
 }
 
-// 佐々木の本塁打から翌朝・北陵戦の回想まで（2026年12月の作者指示。docs/newspaper-and-scorebook-script.md ほか）
+// 佐々木の本塁打から翌朝・北陵戦の回想まで（2026年12月の作者指示。docs/scenario/02-first-summer.md ほか）
 {
   const order = Object.values(G.scenes).flatMap((sc) => sc.lines.map((l) => l.id));
   const t = (id) => lineById.get(id).text;
@@ -1542,7 +1577,7 @@ check('c11a-007 は大山「平野、お前モテねえだろ。」。直前の�
   check('c16-015（生還して監督を探す）の本文は変えない', t('c16-015') === 'ホームを踏むと、ベンチの部員が一斉に先輩の名前を叫んだ。\n佐々木先輩は何人もの腕の間から、監督の顔を探していた。');
 }
 
-// 龍成戦（2年目）：美空の小遣いの一文と、分岐の前の大山の心の声（2026年12月の作者指示。docs/ryusei-rematch-script.md）
+// 龍成戦（2年目）：美空の小遣いの一文と、分岐の前の大山の心の声（2026年12月の作者指示。docs/scenario/05-second-summer-regional.md）
 {
   const order = Object.values(G.scenes).flatMap((sc) => sc.lines.map((l) => l.id));
   const late = G.scenes['ryusei-late'];
@@ -1558,7 +1593,7 @@ check('c11a-007 は大山「平野、お前モテねえだろ。」。直前の�
     && shownAt('c29i-001') === 'oyama/game-uniform-normal' && shownAt('c29j-001') === '-');
 }
 
-// 本文の点検（docs/proofreading-2026-12.md）：確定修正7行
+// 本文の点検（docs/01-story-guide.md）：確定修正7行
 {
   const t = (id) => lineById.get(id).text;
   check('点検の確定修正（c06-009b・c08-024・c09t-009・csecond-009・c19-001・c30-010e・c33j-003）が入っている',
@@ -1568,7 +1603,7 @@ check('c11a-007 は大山「平野、お前モテねえだろ。」。直前の�
   check('保留の候補（c15-008 など）は本文を変えていない', /候補の表と名簿/.test(t('c15-008')));
 }
 
-// 第10便：中田の泣く後ろ姿（docs/portrait-staging.md）と、駅前の平野の心の声
+// 第10便：中田の泣く後ろ姿（docs/03-assets-and-staging.md）と、駅前の平野の心の声
 {
   const crypto = require('crypto');
   const order = Object.values(G.scenes).flatMap((sc) => sc.lines.map((l) => l.id));
@@ -1586,7 +1621,7 @@ check('c11a-007 は大山「平野、お前モテねえだろ。」。直前の�
     && lineById.get('c24-007c').text === 'はじめまして。野球部の平野です。' && G.scenes['tsuyoshi-sighting'].lines.some((l) => l.id === 'c24-007b-p1') && (G.scenes['tsuyoshi-sighting'].choices || []).length > 0);
 }
 
-// 美空の確認と口止め→父への質問（5-8。docs/convenient-scorer-script.md）。PR #52 の組み替えを、2026年12月の作者指示で簡潔にした（版 2026.12-3）
+// 美空の確認と口止め→父への質問（5-8。docs/scenario/01-first-spring.md）。PR #52 の組み替えを、2026年12月の作者指示で簡潔にした（版 2026.12-3）
 {
   const sc = G.scenes['convenient-scorer'];
   const ids = sc.lines.map((l) => l.id);
@@ -1640,7 +1675,7 @@ check('c11a-007 は大山「平野、お前モテねえだろ。」。直前の�
     && JSON.stringify(m.record.auto.flags) === JSON.stringify(f) && m.record.seen.length === 1 && m.record.gallery['c04-misora-arrival'] === true, JSON.stringify(m.record && m.record.auto));
 }
 
-// 道具と情報の表現の点検（docs/props-review-2026-12.md）：確定修正の代表
+// 道具と情報の表現の点検（docs/01-story-guide.md）：確定修正の代表
 {
   const t = (id) => lineById.get(id).text;
   check('スコアブックは回ごとのページではなく欄（c26e-002-z1・c32f-002・c33e-001）。守った回の「4-3」と打った回の「4ゴロ」を区別する（c26h-004）',
@@ -1657,7 +1692,7 @@ check('c11a-007 は大山「平野、お前モテねえだろ。」。直前の�
     ['c06-005', 'c06e-005', 'c08-006', 'c18-006', 'cblank-004', 'c30-007', 'c31i-004', 'c34-010'].every((id) => !/鉛筆/.test(t(id))) && pencil.length === 13, pencil.join(','));
 }
 
-// 秋の取材場面（5-25。docs/parents-and-press-script.md、docs/interview-review-2026-12.md）
+// 秋の取材場面（5-25。docs/scenario/03-first-autumn-and-winter.md、docs/01-story-guide.md）
 {
   const sc = G.scenes['parents-and-press'];
   const ids = sc.lines.map((l) => l.id);
@@ -1690,7 +1725,7 @@ check('c11a-007 は大山「平野、お前モテねえだろ。」。直前の�
     && JSON.stringify(m.record.auto.flags) === JSON.stringify(f) && m.record.seen.length === 1 && m.record.gallery['c04-misora-arrival'] === true, JSON.stringify(m.record && m.record.auto));
 }
 
-// 2年目5月の練習試合の組み替え（docs/may-scrimmage-review-2026-12.md）：連休に県内の3校が鳳翔のグラウンドに集まり、各校が自校のチームで試合をする。描くのは北陵との1試合
+// 2年目5月の練習試合の組み替え（docs/01-story-guide.md）：連休に県内の3校が鳳翔のグラウンドに集まり、各校が自校のチームで試合をする。描くのは北陵との1試合
 {
   const t = (id) => lineById.get(id).text;
   const mayKeys = ['rookies-teirei', 'teirei-scrimmage-fielding', 'teirei-scrimmage-batting', 'teirei-scrimmage-plain', 'rookies-teirei-after'];
@@ -1727,7 +1762,7 @@ check('c11a-007 は大山「平野、お前モテねえだろ。」。直前の�
   check('過去の移行（2026.10-1〜2026.12-3）も、削除した行を続きの行へ移す', ['2026.11-5', '2026.12-1', '2026.12-3'].every((v) => G.migrations[v].lines['c26e-006'] === 'c26e-010' && G.migrations[v].lines['c33a-001-p9'] === 'c33a-001-p10'));
 }
 
-// PR #53 の保留候補の確認（docs/interview-review-2026-12.md）：作品内で判断できたものの最小修正
+// PR #53 の保留候補の確認（docs/01-story-guide.md）：作品内で判断できたものの最小修正
 {
   const t = (id) => lineById.get(id).text;
   check('ノックの記録はスコアブックの余白（c04-024）、夏からは練習のノート（csummer-017）', /^ノックの記録は、どこから書こう。/.test(t('c04-024')) && /余白/.test(t('c04-024')) && /練習のノートには書く/.test(t('csummer-017')));
@@ -1738,7 +1773,7 @@ check('c11a-007 は大山「平野、お前モテねえだろ。」。直前の�
     && /練習試合の記録をめくった/.test(t('c27-024')) && /手元の打順表の、鳳翔の捕手の名前の横/.test(t('c30-010g-p4')));
 }
 
-// 呼称・敬語・口調の点検（docs/address-review-2026-12.md）
+// 呼称・敬語・口調の点検（docs/01-story-guide.md）
 {
   const t = (id) => lineById.get(id).text;
   const all = Object.values(G.scenes).flatMap((sc) => sc.lines);
