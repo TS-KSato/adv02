@@ -95,6 +95,9 @@ const fits = (f) => f.noHScroll && f.dialogueInside && f.proseInside && f.speake
 const advance = async (page) => {
   await page.waitForFunction(() => !window.GAME_REVEAL || GAME_REVEAL.phase !== 'waiting', null, { timeout: 10000 }).catch(() => {});
   if (await page.evaluate(() => !!window.GAME_REVEAL && GAME_REVEAL.phase === 'hidden')) await page.evaluate(() => KIT.next());
+  // 終了画面（game-ending.js）では、表示から 500ms の間に始まった送りでタイトルへ戻らない。プレイヤーと同じく、その間を待ってから送る
+  // （待たずに押したときに戻らないことは endingScreenFlow が直接のクリックで確かめる）
+  await page.waitForFunction(() => !window.GAME_ENDING || !GAME_ENDING.lineId || KIT.s.typing || performance.now() >= GAME_ENDING.readyAt + 20, null, { timeout: 5000 }).catch(() => {});
   // 選択待ちの本文枠は押せない表示（aria-disabled）。押しても何も起きないことを確かめる試験もあるので、そのまま押す
   const waiting = await page.evaluate(() => !!(window.KIT && KIT.s.choicesVisible));
   return page.click('.kit-dialogue', waiting ? { force: true } : {});
@@ -2349,7 +2352,7 @@ async function revealFlow(browser, viewport) {
   await page.waitForTimeout(150);
   k = await st();
   check('隠している間に画面を回転すると、隠した状態を残さず、横向きに戻すと同じ行の本文枠が見える（次の行へは進まない）', k.line === 'c20-004' && k.phase === 'none' && !k.hidden && k.prose === k.text && !(await page.evaluate(() => KIT.s.rotated)), JSON.stringify(k));
-  // 剛（c24-011）と幕切れ（c36-020）は本文枠を隠さない。幕切れは結末の処理を妨げず、タイトルへ移ったあとに画像を残さない
+  // 剛（c24-011）と幕切れ（c36-020）は本文枠を隠さない。幕切れは終了画面（c36-022）への流れを妨げず、タイトルへ移ったあとに画像を残さない
   await goTo('c24-010'); await advance(page); await settled(page);
   k = await st();
   check('剛（c24-011）は本文枠を隠さずに一枚絵を出す', k.line === 'c24-011' && k.phase === 'none' && !k.hidden && k.cg === 'c24-tsuyoshi-looming.webp' && k.prose === k.text, JSON.stringify(k));
@@ -2361,10 +2364,13 @@ async function revealFlow(browser, viewport) {
   await advance(page); await settled(page);
   check('幕切れ：最後の行（c36-021）まで同じ絵', (await st()).line === 'c36-021' && (await st()).cg === 'c36-ending-leap.webp');
   await snap(page, 'reveal-' + viewport.width + '-c36-021');
+  await advance(page); await settled(page);
+  k = await st();
+  check('幕切れのあと：次の送りで終了画面（c36-022）へ進み、一枚絵を外して本文枠を隠さない', k.line === 'c36-022' && k.cg === '' && k.phase === 'none' && !k.hidden && k.ports === 0 && k.prose === k.text && (await page.evaluate(() => KIT.s.screen)) === 'play', JSON.stringify(k));
   await advance(page);
   await page.waitForFunction(() => KIT.s.screen === 'title', null, { timeout: 8000 }).catch(() => {});
   k = await st();
-  check('結末のあとタイトルへ移り、一枚絵と演出の状態を残さない', (await page.evaluate(() => KIT.s.screen)) === 'title' && k.cg === '' && k.phase === 'none', JSON.stringify(k));
+  check('終了画面のあとタイトルへ移り、一枚絵と演出の状態を残さない', (await page.evaluate(() => KIT.s.screen)) === 'title' && k.cg === '' && k.phase === 'none', JSON.stringify(k));
   // CG 鑑賞：11枚。ここで通った一枚絵は解放されている
   await clickText(page, 'CG鑑賞');
   const cards = await page.evaluate(() => [...document.querySelectorAll('.kit-cg-card')].map((b) => (b.classList.contains('locked') ? '-' : '+') + b.getAttribute('aria-label')));
@@ -4805,6 +4811,212 @@ async function batch10Flow(browser, viewport, full) {
 }
 
 // ----- 画面試験の実行（項目の選択・並行実行・出力の整列） -----
+// 終了画面と確認用の入口（docs/04-system.md「2.11 終了画面」「2.12 終了画面の確認用の入口」）
+// ・確認用の URL（?ending=e1〜e5）で各結末の終盤から始まり、送りで終了画面・タイトルへ進む。画像・締め文・立ち絵と一枚絵を重ねないこと・本文枠
+// ・終了画面へ進んだ入力に続く連打・押しっぱなし・AUTO・既読SKIP・「次の選択肢まで」で、自動ではタイトルへ戻らない
+// ・確認用の入口は通常の保存（自動セーブ・手動セーブ・既読・CG の解放・設定）を読まず、書き換えない。無効な指定は通常の入口で開く
+// ・通常の入口：保存から終盤を再開しても終了画面へ進む。旧い版の保存からも同じ
+const V_KIT = require(path.join(ROOT, 'kit', 'releases', '0.1.0', 'validate.js'));
+const V_STATE = (id) => V_KIT.stateAt(G, id);
+const ENDING_LINE_TEXT = new Map(Object.values(G.scenes).flatMap((sc) => sc.lines.map((l) => [l.id, l.text])));
+const lineText = (id) => ENDING_LINE_TEXT.get(id);
+const ENDING_CHECKS = {
+  e1: { start: 'c29k-001', last: 'c29k-004', end: 'c29k-005', bg: 'ending-defeat-misora-register' },
+  e2: { start: 'c31k-005', last: 'c31k-008', end: 'c31k-009', bg: 'ending-defeat-misora-register' },
+  e3: { start: 'c32m-003', last: 'c32m-006', end: 'c32m-007', bg: 'ending-defeat-misora-register' },
+  e4: { start: 'c33l-005', last: 'c33l-009', end: 'c33l-010', bg: 'ending-defeat-misora-register' },
+  e5: { start: 'c36-019', last: 'c36-021', end: 'c36-022', bg: 'ending-victory-misora-lounging' },
+};
+const endState = (page) => settled(page).then(() => page.evaluate(() => {
+  const d = document.querySelector('.kit-dialogue').getBoundingClientRect();
+  return {
+    screen: KIT.s.screen, line: KIT.s.lineId, prose: document.querySelector('.kit-prose').textContent,
+    bg: document.querySelector('.kit-bg').style.backgroundImage, cg: !document.querySelector('.kit-cg').hidden,
+    ports: document.querySelectorAll('.kit-portrait img').length, label: document.querySelector('.kit-scene').textContent,
+    frame: [d.left, d.top, d.width, d.height].map(Math.round).join(','), ending: !!(window.GAME_ENDING && GAME_ENDING.lineId),
+    auto: KIT.s.auto_on, skip: KIT.s.skip_on, autoDisabled: KIT.ui.autoBtn.disabled, skipDisabled: KIT.ui.skipBtn.disabled,
+    mode: window.GAME_ENDING_CHECK && GAME_ENDING_CHECK.mode, search: location.search,
+  };
+}));
+// 通常の保存の中身（キーごと）。確認用の入口のページの外（通常の入口）で読む
+const realStorage = (page) => page.evaluate(() => { const o = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); o[k] = localStorage.getItem(k); } return JSON.stringify(o, Object.keys(o).sort()); });
+async function seedNormalSave(page) {
+  // 通常の入口で少し読み、自動セーブ・手動セーブ・既読・設定のある状態を作る
+  await page.goto(BASE + 'index.html');
+  await page.waitForFunction(() => window.KIT && KIT.s);
+  await clickText(page, 'はじめから');
+  await page.evaluate(() => { KIT.s.speed = 0; });
+  for (let i = 0; i < 3; i++) await advance(page);
+  await page.evaluate(() => { KIT.saveSlot(0); KIT.s.gallery['hirano-field-visit-vision'] = true; KIT.persist(); });
+  await page.evaluate(() => KIT.closeModal());
+}
+async function endingScreenFlow(browser, vp, full) {
+  section('終了画面と確認用の入口（' + vpName(vp) + '）');
+  const keys = full ? Object.keys(ENDING_CHECKS) : ['e1', 'e5'];
+  const ctx = await browser.newContext({ viewport: vp });
+  const page = await openGame(ctx);
+  await seedNormalSave(page);
+  const before = await realStorage(page);
+  const seeded = await page.evaluate((k) => JSON.parse(localStorage.getItem(k)), SAVE_KEY);
+  const seededAt = seeded.auto && seeded.auto.at;
+  check(vpName(vp) + '：通常の保存（自動セーブ・手動セーブ・既読・CG の解放）がある状態から始める', /^c01-00\d$/.test(seededAt || '') && !!seeded.slots[0] && seeded.seen.length >= 2 && seeded.gallery['hirano-field-visit-vision'] === true, JSON.stringify(seeded.auto));
+  for (const k of keys) {
+    const c = ENDING_CHECKS[k];
+    await page.goto(BASE + '?ending=' + k);
+    await page.waitForFunction(() => window.KIT && KIT.s.screen === 'play', null, { timeout: 8000 });
+    await page.evaluate(() => { KIT.s.speed = 0; });
+    let s = await endState(page);
+    const want = V_STATE(c.start);
+    check(k + '：確認用の入口で ' + c.start + ' から始まり、通常プレイと同じ背景・立ち絵・一枚絵で表示する（タイトルのメニューを経ない）',
+      s.mode === 'check' && s.line === c.start && s.prose === lineText(c.start) && s.bg.includes(G.assets.backgrounds[want.bg]) && s.cg === !!want.cg && s.ports === [want.portraits.left, want.portraits.right].filter(Boolean).length, JSON.stringify(s));
+    // CG の解放は、開始位置より手前の一枚絵を解放するキットの動作（読込と同じ）でメモリ上だけに付く。通常の保存へは書かない（下で確かめる）
+    check(k + '：確認用の入口は、通常の保存を読まない（手動セーブがなく、既読は開始位置の1行だけ、自動セーブの位置は開始位置）', await page.evaluate((at) => KIT.s.seen.size === 1 && KIT.s.slots.every((x) => !x) && KIT.s.auto && KIT.s.auto.at === at, c.start));
+    while ((await endState(page)).line !== c.last) await advance(page);
+    const frameLast = (await endState(page)).frame;
+    await page.click('.kit-dialogue'); // 本編の最後の文章から送る
+    s = await endState(page);
+    check(k + '：本編の最後の文章（' + c.last + '）から1回の送りで終了画面（' + c.end + '）へ進み、終了用の画像（' + c.bg + '）と締め文を本文枠に出す',
+      s.screen === 'play' && s.line === c.end && s.ending && s.bg.includes('assets/endings/' + c.bg + '.webp') && s.prose === lineText(c.end), JSON.stringify(s));
+    check(k + '：終了画面では直前の立ち絵・一枚絵を重ねない', !s.cg && s.ports === 0, JSON.stringify(s));
+    check(k + '：終了画面の本文枠は通常と同じ位置・大きさで、締め文が収まる', s.frame === frameLast && fits(await layout(page)), s.frame + ' / ' + frameLast);
+    check(k + '：終了画面では AUTO・既読SKIP を押せない表示にする', s.autoDisabled && s.skipDisabled && !s.auto && !s.skip);
+    await snap(page, 'ending-' + k + '-' + vpName(vp));
+    // 終了画面へ進んだ直後の連打では戻らない
+    await page.click('.kit-dialogue'); await page.click('.kit-dialogue');
+    check(k + '：終了画面を出した直後の連打（500ms 以内）ではタイトルへ戻らない', (await endState(page)).screen === 'play' && (await endState(page)).line === c.end);
+    await page.waitForTimeout(650);
+    await page.click('.kit-dialogue');
+    await page.waitForFunction(() => KIT.s.screen === 'title', null, { timeout: 5000 }).catch(() => {});
+    s = await endState(page);
+    check(k + '：改めて送るとタイトルへ戻り、終了画面の画像と状態を残さない', s.screen === 'title' && !s.ending && s.bg === '' && !s.autoDisabled, JSON.stringify(s));
+    check(k + '：確認用の入口のタイトルには、保存しないことの案内が出る（タイトルのメニューに項目は足さない）',
+      await page.evaluate(() => /確認用の入口/.test(document.querySelector('.kit-note').textContent) && !document.querySelector('.kit-note').hidden
+        && [...document.querySelectorAll('.kit-title .kit-btn')].map((b) => b.textContent).join(',') === 'はじめから,つづきから,セーブ・読込,CG鑑賞,設定'));
+  }
+  // 通常の入口で開き直すと、確認前の保存がそのまま残っている
+  await page.goto(BASE + 'index.html');
+  await page.waitForFunction(() => window.KIT && KIT.s);
+  check(vpName(vp) + '：確認用の入口を使ったあと、通常の入口で開き直すと、確認前の保存（自動セーブ・手動セーブ・既読・CG の解放・設定）がそのまま残る', (await realStorage(page)) === before);
+  check(vpName(vp) + '：通常の入口では確認用の入口の状態がない（タイトルの案内なし、つづきからは確認前の位置）',
+    await page.evaluate((at) => window.GAME_ENDING_CHECK.mode === 'normal' && !/確認用/.test(document.querySelector('.kit-note').textContent) && KIT.s.auto && KIT.s.auto.at === at, seededAt));
+  if (!full) { await ctx.close(); return; }
+
+  // 無効な確認先：通常の入口で開き、アドレスから指定を外し、通常の保存を読む（書き換えない）
+  for (const bad of ['e6', 'E1x', '', '../e1']) {
+    await page.goto(BASE + '?ending=' + encodeURIComponent(bad));
+    await page.waitForFunction(() => window.KIT && KIT.s);
+    const s = await endState(page);
+    check('無効な確認先（ending=' + bad + '）は通常の入口で開き、アドレスから指定を外す', s.mode === 'invalid' && s.screen === 'title' && s.search === '' && await page.evaluate((at) => !!KIT.s.auto && KIT.s.auto.at === at, seededAt), JSON.stringify(s));
+  }
+  check('無効な確認先で開いても、通常の保存は変わらない', (await realStorage(page)) === before);
+  check('大文字の指定（ending=E5）は e5 と同じ確認先', await (async () => { await page.goto(BASE + '?ending=E5'); await page.waitForFunction(() => window.KIT && KIT.s.screen === 'play'); return (await endState(page)).line === 'c36-019'; })());
+
+  // AUTO：本編の最後の文章で AUTO を入れると終了画面まで進み、そこで止まる（自動でタイトルへ戻らない）
+  await page.goto(BASE + '?ending=e2');
+  await page.waitForFunction(() => window.KIT && KIT.s.screen === 'play');
+  await page.evaluate(() => { KIT.s.speed = 0; });
+  while ((await endState(page)).line !== 'c31k-008') await advance(page);
+  await clickText(page, 'AUTO');
+  await page.waitForFunction(() => KIT.s.lineId === 'c31k-009', null, { timeout: 8000 }).catch(() => {});
+  await page.waitForTimeout(4000);
+  let s = await endState(page);
+  check('AUTO：終了画面に着くと AUTO を止め、待ってもタイトルへ戻らない', s.screen === 'play' && s.line === 'c31k-009' && !s.auto, JSON.stringify(s));
+  await page.evaluate(() => KIT.toggleAuto());
+  await page.waitForTimeout(2500);
+  s = await endState(page);
+  check('AUTO：終了画面で AUTO を入れ直そうとしても入らず、戻らない', s.screen === 'play' && !s.auto && s.autoDisabled, JSON.stringify(s));
+
+  // 既読SKIP：既読の終盤を既読SKIP で送ると、終了画面（既読）で止まる
+  await page.goto(BASE + '?ending=e1');
+  await page.waitForFunction(() => window.KIT && KIT.s.screen === 'play');
+  await markRead(page, 'c29k-001', 'c29k-005');
+  await page.evaluate(() => KIT.goLine('c29k-001', { jump: true, instant: true })); // 既読にした状態で表示し直す
+  await clickText(page, '既読SKIP');
+  await page.waitForFunction(() => KIT.s.lineId === 'c29k-005', null, { timeout: 8000 }).catch(() => {});
+  // 既読SKIP は終了画面で止まるので、締め文は通常の速さで表示する（全文が出てから、さらに待っても戻らない）
+  await waitFull(page, lineText('c29k-005')).catch(() => {});
+  await page.waitForTimeout(2000);
+  s = await endState(page);
+  check('既読SKIP：既読の終了画面に着くと既読SKIP を止め（締め文は通常の表示）、待ってもタイトルへ戻らない', s.screen === 'play' && s.line === 'c29k-005' && !s.skip && s.prose === lineText('c29k-005'), JSON.stringify(s));
+  await page.evaluate(() => KIT.toggleSkip());
+  await page.waitForTimeout(1000);
+  check('既読SKIP：終了画面で入れ直そうとしても入らない', (await endState(page)).screen === 'play' && !(await endState(page)).skip);
+
+  // 次の選択肢まで：既読の終盤で押すと、作品の最後の行（終了画面）で止まり、タイトルへ戻らない
+  await page.goto(BASE + '?ending=e1');
+  await page.waitForFunction(() => window.KIT && KIT.s.screen === 'play');
+  await markRead(page, 'c29k-001', 'c29k-005');
+  await page.evaluate(() => KIT.goLine('c29k-001', { jump: true, instant: true }));
+  await reveal(page, '次の選択肢まで（既読の文章だけを進めます）');
+  await page.click('.game-next-choice');
+  await page.waitForTimeout(1500);
+  s = await endState(page);
+  check('次の選択肢まで：既読の終盤から押すと終了画面で止まり、タイトルへ戻らない（終了画面では押せない）', s.screen === 'play' && s.line === 'c29k-005' && await page.evaluate(() => KIT.ui.nextChoiceBtn.disabled), JSON.stringify(s));
+
+  // キーボード：Enter で終了画面へ進み、押しっぱなしの繰り返しでは戻らない。改めて押すと戻る
+  await page.goto(BASE + '?ending=e3');
+  await page.waitForFunction(() => window.KIT && KIT.s.screen === 'play');
+  await page.evaluate(() => { KIT.s.speed = 0; });
+  while ((await endState(page)).line !== 'c32m-006') await advance(page);
+  await page.evaluate(() => document.activeElement && document.activeElement.blur && document.activeElement.blur());
+  await page.keyboard.down('Enter');
+  for (let i = 0; i < 8; i++) { await page.keyboard.down('Enter'); await page.waitForTimeout(80); } // 繰り返し（repeat）
+  await page.keyboard.up('Enter');
+  s = await endState(page);
+  check('キーボード：Enter で終了画面へ進み、押しっぱなしの繰り返しではタイトルへ戻らない', s.screen === 'play' && s.line === 'c32m-007', JSON.stringify(s));
+  await page.waitForTimeout(600);
+  await page.keyboard.press('Space');
+  await page.waitForFunction(() => KIT.s.screen === 'title', null, { timeout: 5000 }).catch(() => {});
+  check('キーボード：改めて Space を押すとタイトルへ戻る', (await endState(page)).screen === 'title');
+
+  // 文字の表示中：最初の送りで全文を出すだけ。続けて押してもすぐには戻らず、間を置いて押すと戻る
+  await page.goto(BASE + '?ending=e4');
+  await page.waitForFunction(() => window.KIT && KIT.s.screen === 'play');
+  await page.evaluate(() => { KIT.s.speed = 0; });
+  while ((await endState(page)).line !== 'c33l-009') await advance(page);
+  await page.evaluate(() => { KIT.s.speed = 38; });
+  await page.click('.kit-dialogue');
+  const typing = await page.evaluate(() => ({ line: KIT.s.lineId, typing: !!KIT.s.typing }));
+  await page.waitForTimeout(700); // 終了画面を出してからの 500ms は過ぎる（文字はまだ表示中）
+  await page.click('.kit-dialogue');
+  s = await endState(page);
+  check('文字の表示中：終了画面で送ると全文を出すだけで、次へは進まない', typing.line === 'c33l-010' && typing.typing && s.screen === 'play' && s.prose === lineText('c33l-010'), JSON.stringify([typing, s]));
+  await page.click('.kit-dialogue');
+  check('文字の表示中：全文を出した送りに続く連打では戻らない', (await endState(page)).screen === 'play');
+  await page.waitForTimeout(650);
+  await page.click('.kit-dialogue');
+  await page.waitForFunction(() => KIT.s.screen === 'title', null, { timeout: 5000 }).catch(() => {});
+  check('文字の表示中：間を置いて送るとタイトルへ戻る', (await endState(page)).screen === 'title');
+
+  // 通常の入口：保存（本編の最後の文章の位置）から再開すると、送りで終了画面・タイトルへ進む。旧い版の保存も同じ
+  for (const [label, version, at, flags, end] of [
+    ['現在の版の保存（E1 の最後の文章）', null, 'c29k-004', {}, 'c29k-005'],
+    ['旧い版 2026.12-4 の保存（E4 の最後の文章）', '2026.12-4', 'c33l-009', { ryuseiPrep: true, konanPrep: true, aotakePrep: true }, 'c33l-010'],
+    ['現在の版の保存（E5 の幕切れ）', null, 'c36-021', { ryuseiPrep: true, konanPrep: true, aotakePrep: true, teireiPrep: true, hiranoFieldWork: true }, 'c36-022'],
+  ]) {
+    await page.goto(BASE + 'index.html');
+    await page.waitForFunction(() => window.KIT && KIT.s);
+    await page.evaluate(([key, v, a, f]) => {
+      const raw = JSON.parse(localStorage.getItem(key));
+      const full = Object.assign({}, ...Object.keys(window.KIT_GAME.flags).map((n) => ({ [n]: false })), f);
+      raw.auto = { at: a, flags: full, dataVersion: v || raw.dataVersion };
+      if (v) raw.dataVersion = v;
+      localStorage.setItem(key, JSON.stringify(raw));
+    }, [SAVE_KEY, version, at, flags]);
+    await resumeHere(page);
+    s = await endState(page);
+    const ok1 = s.line === at && s.screen === 'play';
+    await advance(page);
+    s = await endState(page);
+    check('通常の入口：' + label + 'から再開し、送りで終了画面（' + end + '）へ進む', ok1 && s.line === end && s.ending && !s.cg && s.ports === 0, JSON.stringify(s));
+    await advance(page);
+    await page.waitForFunction(() => KIT.s.screen === 'title', null, { timeout: 5000 }).catch(() => {});
+    check('通常の入口：' + label + '：終了画面から送るとタイトルへ戻り、自動セーブの位置は消える（手動セーブ・既読は残る）',
+      (await endState(page)).screen === 'title' && await page.evaluate((k) => { const r = JSON.parse(localStorage.getItem(k)); return r.auto === null && !!r.slots[0] && r.seen.length > 0; }, SAVE_KEY));
+  }
+  await ctx.close();
+}
+
 const vpName = (vp) => vp.width + 'x' + vp.height;
 const perVp = (name, vps, run) => vps.map((vp) => [name + ' ' + vpName(vp), () => run(vp)]);
 // 経過時間の上限や速さを比べる項目は、ほかの項目と同時に動かすと CPU の取り合いで結果が変わりうるので、ほかの項目を止めて単独で実行する。
@@ -4997,6 +5209,7 @@ async function main() {
       ['practicePlaythrough', async () => { await practicePlaythrough(browser, 0); }],
       ['practicePlaythrough', async () => { await practicePlaythrough(browser, 1); }],
     ];
+    TASKS.push(...perVp('endingScreenFlow', [DESKTOP, SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE, ...LOW_VIEWPORTS], (vp) => endingScreenFlow(browser, vp, vp === DESKTOP || vp === LOW_VIEWPORTS[0])));
     TASKS.push(['assetLoadFlow', () => assetLoadFlow(browser)]);
     // 同じ名前の項目には番号を付けて区別する（PLAY_ONLY の指定と、所要時間の表示に使う）
     const seenNames = new Map();

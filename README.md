@@ -8,9 +8,9 @@
 
 ## 現在の状態
 
-- 本文：全118場面です。選択肢は16か所あり、2年目の4試合の結果は選択によって決まります。正本は `game.js` です。プレイヤーが読む順に並べた写しが [docs/scenario/](docs/scenario/README.md) にあります。
+- 本文：全118場面です。選択肢は16か所あり、2年目の4試合の結果は選択によって決まります。5つのエンドは、それぞれ終了画面（締めの文と画像）で終わります。URL に `?ending=e1`〜`e5` を付けると、終了画面を各エンドの直前から確かめられます（通常の保存には書きません。[docs/04-system.md](docs/04-system.md#212-終了画面の確認用の入口)）。正本は `game.js` です。プレイヤーが読む順に並べた写しが [docs/scenario/](docs/scenario/README.md) にあります。
 - 素材：
-  - 背景32枚、挿絵2枚、タイトル画像1枚
+  - 背景32枚、挿絵2枚、終了画面の画像2枚、タイトル画像1枚
   - 立ち絵51枚（一覧は `assets/portraits/portraits-list.csv`）
   - 一枚絵11枚
   - 使い方は [docs/03-assets-and-staging.md](docs/03-assets-and-staging.md) にあります。
@@ -24,7 +24,7 @@
 index.html                 入口（/adv02/ の下で動く。相対パスのみ）
 game.js                    作品データ（window.KIT_GAME）：本文・分岐・画像の指定・保存の移行
 game-*.js、game.css        作品側の画面の動き・見た目（固定キットは変えずに包む）
-assets/                    背景・挿絵・タイトル・立ち絵・一枚絵
+assets/                    背景・挿絵・終了画面・タイトル・立ち絵・一枚絵
 kit/releases/0.1.0/        作品が実行時に読む固定版のキット
 kit/engine/、kit/samples/  上流の複製と、キットの回帰試験用の作品
 tests/                     試験（kit/ はキットの回帰、game/ は作品）
