@@ -46,7 +46,7 @@
 | 挿絵 | `assets/inserts/` | 2枚 | 1920×1080 の不透明 WebP | 背景として `assets.backgrounds` に登録（2件） |
 | 終了画面の画像 | `assets/endings/` | 2枚 | 1920×1080 の不透明 WebP | 背景として `assets.backgrounds` に登録（2件。[3.4](#34-終了画面の画像cg鑑賞に登録しない)） |
 | タイトル画像 | `assets/title/` | 1枚 | 1920×1080 の WebP | `game.css` が直接読む（`assets` には登録しない） |
-| 立ち絵 | `assets/portraits/` | 51枚 | 透過 WebP（多くは 859×1280） | `assets.portraits`（51件。人物キー → 衣装と差分） |
+| 立ち絵 | `assets/portraits/` | 52枚 | 透過 WebP（多くは 859×1280） | `assets.portraits`（52件。人物キー → 衣装と差分） |
 | 一枚絵 | `assets/cg/` | 11枚 | 1920×1080 の不透明 WebP | `assets.cgs`（11件。すべて `cues` で使用） |
 | BGM・環境音・効果音 | — | 0 | — | `assets.bgm`・`assets.ambience`・`assets.se` は空（[9](#9-音素材)） |
 
@@ -167,6 +167,7 @@
 | 大山・悔しさ（背を向ける） `oyama-practice-frustrated` | [c11w-006〜c11w-007](scenario/01-first-spring.md#testimony-wait)（左） | 実際に視線をそらす行だけ。独り言の c11p-002 には使わない |
 | 佐々木・陶酔 `sasaki-game-uniform-daydream` | [c16-004a](scenario/02-first-summer.md#sasaki-home-run)（右）、c16-015（右）、[cnews-013a〜cnews-013b](scenario/02-first-summer.md#newspaper-and-scorebook)（左） | 通常の佐々木の輪郭・髪型・体格を保ち、顔の内側だけを美化した差分。花嫁の一枚絵（c16-004）の次の行、生還してベンチで監督の顔を探す行、翌朝の部室で大山と二言かわす間だけ。打席（c16-002 の心の声を含む）には出さない。差分は試合用の1種類だけなので、翌朝の部室でも試合用を使う |
 | 中田・泣く後ろ姿 `nakata-game-uniform-crying-back` | [c20-009〜c20-010](scenario/02-first-summer.md#tears-after-the-final)（右） | 下の 5.3.1 |
+| 剛・困り顔 `tsuyoshi-formal-suit-troubled` | [c24-005〜c24-007c](scenario/03-first-autumn-and-winter.md#tsuyoshi-sighting)（右） | 姉に「荷物があるんだって」と返す行から、平野が名乗る c24-007c まで。平野へ礼儀正しく挨拶する c24-007d で通常の顔に戻す（姉に向ける顔と他人に向ける顔の切り替え）。登場（c24-001〜c24-003）と分岐は通常の顔。大山の主観の一枚絵（c24-011）はそのまま、近くでは姉に困らされている弟、遠くでは大山が恐れる男という食い違いを残す。倍率・位置は通常の剛と同じで、専用の指定はない |
 
 #### 5.3.1 中田の泣く後ろ姿
 

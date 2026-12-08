@@ -4727,10 +4727,10 @@ async function misoraSecretFlow(browser, viewport, full) {
   await ctx.close();
 }
 
-// 第10便：決勝の敗戦後の中田の後ろ姿（c20-009〜c20-010）と、駅前の平野の心の声（c24-007b-p1）
+// 第10便：決勝の敗戦後の中田の後ろ姿（c20-009〜c20-010）と、駅前の平野の心の声（c24-007b-p1）。駅前の剛の困り顔（c24-005〜c24-007c）
 async function batch10Flow(browser, viewport, full) {
   const size = viewport.width + '×' + viewport.height;
-  section('第10便：中田の後ろ姿と駅前の心の声（' + size + '）');
+  section('第10便：中田の後ろ姿と駅前の心の声・剛の困り顔（' + size + '）');
   const ctx = await browser.newContext({ viewport });
   const page = await openGame(ctx, { speedZero: true });
   await clickText(page, 'はじめから');
@@ -4743,7 +4743,7 @@ async function batch10Flow(browser, viewport, full) {
   // 肩（約 330px）は、低い表示領域ではほかの人物の肩と同じく操作の行に重なる（倍率は変えていないので記録だけする）
   const st = () => settled(page).then(() => page.waitForFunction(() => [...document.querySelectorAll('.kit-portrait img')].every((i) => i.complete), null, { timeout: 8000 }).catch(() => {})).then(() => page.evaluate(() => {
     const lim = Math.min(document.querySelector('.kit-bar').getBoundingClientRect().top, KIT.ui.dialogue.getBoundingClientRect().top);
-    const imgs = [...document.querySelectorAll('.kit-portrait img')].map((i) => { const r = i.getBoundingClientRect(); return { file: i.getAttribute('src').split('/').pop().replace('.webp', ''), slot: i.closest('.kit-portrait-left') ? 'L' : 'R', head: r.top + 81 / 1280 * r.height, shoulder: r.top + 270 / 1280 * r.height, left: r.left + 117 / 859 * r.width, right: r.left + 719 / 859 * r.width, h: r.height, loaded: i.naturalWidth === 859 }; });
+    const imgs = [...document.querySelectorAll('.kit-portrait img')].map((i) => { const r = i.getBoundingClientRect(); return { file: i.getAttribute('src').split('/').pop().replace('.webp', ''), slot: i.closest('.kit-portrait-left') ? 'L' : 'R', head: r.top + 81 / 1280 * r.height, shoulder: r.top + 270 / 1280 * r.height, left: r.left + 117 / 859 * r.width, right: r.left + 719 / 859 * r.width, h: r.height, x: r.left, y: r.top, w: r.width, loaded: i.naturalWidth === 859 }; });
     const line = KIT.byId.get(KIT.s.lineId).line;
     return { line: KIT.s.lineId, ports: imgs.map((i) => i.slot + ':' + i.file).sort().join('+'), imgs, lim, vw: innerWidth, cg: KIT.ui.cg.hidden ? '' : KIT.ui.cg.getAttribute('src').split('/').pop(),
       speaker: KIT.ui.speaker.hidden ? '' : KIT.ui.speaker.textContent, prose: KIT.ui.prose.textContent === line.text, seen: KIT.s.seen.has(line.id + '#' + KitValidate.hashLine(line)) };
@@ -4771,12 +4771,73 @@ async function batch10Flow(browser, viewport, full) {
   const m = await st();
   await advance(page);
   const m2 = await st();
-  check(size + '：駅前で美空の紹介（c24-007b）の次に平野の心の声（c24-007b-p1）が出て、次に挨拶（c24-007c）へ進む。美空と剛の立ち絵は残る', m.line === 'c24-007b-p1' && m.speaker === '平野' && m.prose && /^（全然似てない/.test(await page.evaluate(() => KIT.byId.get('c24-007b-p1').line.text)) && m.ports === 'L:misora-outing-normal+R:tsuyoshi-formal-suit-normal' && m2.line === 'c24-007c', JSON.stringify([m.line, m.speaker, m.ports, m2.line]));
+  check(size + '：駅前で美空の紹介（c24-007b）の次に平野の心の声（c24-007b-p1）が出て、次に挨拶（c24-007c）へ進む。美空と剛の立ち絵は残る（剛は挨拶の c24-007d まで困り顔）', m.line === 'c24-007b-p1' && m.speaker === '平野' && m.prose && /^（全然似てない/.test(await page.evaluate(() => KIT.byId.get('c24-007b-p1').line.text)) && m.ports === 'L:misora-outing-normal+R:tsuyoshi-formal-suit-troubled' && m2.line === 'c24-007c', JSON.stringify([m.line, m.speaker, m.ports, m2.line]));
+  // 駅前の剛の困り顔：c24-005（姉に「荷物があるんだって」）〜c24-007c は困り顔、c24-007d（平野への挨拶）で通常の顔。
+  // 通常の顔と同じ表示位置・倍率で、体（画像の枠）は跳ねない。美空（左）も動かない。c24-006 の台詞は本文枠に収まる
+  const TS = (x) => (x.imgs.find((i) => i.slot === 'R') || {});
+  const MS = (x) => (x.imgs.find((i) => i.slot === 'L') || {});
+  const box = (i) => [i.x, i.y, i.w, i.h].map((v) => Math.round((v || 0) * 10) / 10).join(',');
+  const TWANT = { 'c24-003': 'normal', 'c24-005': 'troubled', 'c24-006': 'troubled', 'c24-007': 'troubled', 'c24-007a': 'troubled', 'c24-007b': 'troubled', 'c24-007b-p1': 'troubled', 'c24-007c': 'troubled', 'c24-007d': 'normal', 'c24-007e': 'normal' };
+  await goTo('c24-003');
+  const seq = [];
+  for (let i = 0; i < 12; i++) {
+    const x = await st();
+    seq.push({ line: x.line, t: (TS(x).file || '').replace('tsuyoshi-formal-suit-', ''), tb: box(TS(x)), mb: box(MS(x)), fit: x.line === 'c24-006' ? fits(await layout(page)) : true, prose: x.prose });
+    if (x.line === 'c24-005') await snap(page, 'tsuyoshi-troubled-' + viewport.width + 'x' + viewport.height);
+    if (x.line === 'c24-007d') await snap(page, 'tsuyoshi-normal-' + viewport.width + 'x' + viewport.height);
+    if (x.line === 'c24-007e') break;
+    await advance(page);
+  }
+  const tBad = seq.filter((q) => TWANT[q.line] !== undefined && q.t !== TWANT[q.line]).map((q) => q.line + ':' + q.t);
+  check(size + '：通常送りで、剛は c24-003 で通常、c24-005〜c24-007c で困り顔、c24-007d の挨拶で通常の顔に戻る', tBad.length === 0 && seq.at(-1).line === 'c24-007e' && Object.keys(TWANT).every((id) => seq.some((q) => q.line === id)), tBad.join(' ') + ' ' + seq.map((q) => q.line).join(','));
+  check(size + '：困り顔と通常の顔で、剛の立ち絵の位置・大きさが変わらず（体が跳ねない）、美空（左）も動かない', new Set(seq.map((q) => q.tb)).size === 1 && new Set(seq.map((q) => q.mb)).size === 1, [...new Set(seq.map((q) => q.tb))].join(' / ') + ' | ' + [...new Set(seq.map((q) => q.mb))].join(' / '));
+  check(size + '：美空の c24-006「ぐだぐだ言わないの。……」が本文枠に収まり、全文が出る', seq.some((q) => q.line === 'c24-006' && q.fit && q.prose));
   if (full) {
     // 保存からの再開
     const rb = [];
     for (const id of ['c20-009', 'c20-010', 'c20-011', 'c24-007b-p1']) { await goTo(id); const s = await st(); if (s.line !== id || (WANT[id] !== undefined && s.ports !== WANT[id])) rb.push(id + ' ' + s.ports); }
     check(size + '：c20-009・c20-010・c20-011・c24-007b-p1 の保存から再開すると、同じ立ち絵で始まる', rb.length === 0, rb.join(' / '));
+    // 剛の困り顔：保存からの再開・AUTO・既読SKIP・後の分岐
+    const tr = [];
+    for (const [id, want] of [['c24-005', 'troubled'], ['c24-006', 'troubled'], ['c24-007c', 'troubled'], ['c24-007d', 'normal'], ['c24a-007a', 'normal'], ['c24b-003', 'normal']]) {
+      await goTo(id); const x = await st(); const t = (TS(x).file || '').replace('tsuyoshi-formal-suit-', '');
+      if (x.line !== id || t !== want) tr.push(id + ':' + t);
+    }
+    check(size + '：c24-005・c24-006・c24-007c（困り顔）、c24-007d・分岐の c24a-007a・c24b-003（通常の顔）の保存から再開すると、同じ剛の顔で始まる', tr.length === 0, tr.join(' / '));
+    const recT = () => page.evaluate(() => { window.__rt = []; window.__rtOn = true; const tick = () => { if (KIT.s.screen === 'play' && !KIT_STAGE.pending) { const k = KIT.s.lineId + '|' + [...document.querySelectorAll('.kit-portrait img')].map((p) => p.getAttribute('src').split('/').pop()).join(','); if (window.__rt.at(-1) !== k) window.__rt.push(k); } if (window.__rtOn) requestAnimationFrame(tick); }; tick(); });
+    const ALLOWED = new Set(['c24-005', 'c24-006', 'c24-007', 'c24-007a', 'c24-007b', 'c24-007b-p1', 'c24-007c']);
+    const tLeak = async () => (await page.evaluate(() => { window.__rtOn = false; return window.__rt; })).filter((k) => { const [id, p] = k.split('|'); return p.includes('troubled') && !ALLOWED.has(id); });
+    // AUTO
+    await goTo('c24-003'); await page.evaluate(() => { KIT.s.speed = 30; });
+    await recT(); await clickText(page, 'AUTO');
+    await page.waitForFunction(() => KIT.s.lineId === 'c24-008', null, { timeout: 90000 }).catch(() => {});
+    await clickText(page, 'AUTO'); await page.evaluate(() => { KIT.s.speed = 0; });
+    const recTA = await page.evaluate(() => window.__rt); const ta = await tLeak();
+    check(size + '：AUTO で c24-003 から c24-008 まで進めると、困り顔は c24-005〜c24-007c だけに出て、c24-007d で通常の顔に戻る',
+      ta.length === 0 && recTA.some((k) => k.startsWith('c24-005|') && k.includes('troubled')) && recTA.some((k) => k.startsWith('c24-007d|') && k.includes('tsuyoshi-formal-suit-normal')), ta.join(' / '));
+    // 既読SKIP：c24-001〜両分岐を既読にし、困り顔の区間から分岐の後まで送り抜けても、困り顔が残らない
+    for (const [branch, end] of [['c24a-001', 'c24a-007b'], ['c24b-001', 'c24b-004']]) {
+      await page.evaluate(([b, e]) => { const ids = [...KIT.byId.keys()]; KIT.s.seen = new Set(); for (const id of [...ids.slice(ids.indexOf('c24-001'), ids.indexOf('c24-013-3') + 1), ...ids.slice(ids.indexOf(b), ids.indexOf(e) + 1)]) KIT.s.seen.add(id + '#' + KitValidate.hashLine(KIT.byId.get(id).line)); KIT.persist(); }, [branch, end]);
+      await goTo('c24-005'); await recT(); await clickText(page, '既読SKIP');
+      await page.waitForFunction(() => !KIT.s.skip_on || KIT.s.choices, null, { timeout: 60000 }).catch(() => {});
+      if (await page.evaluate(() => KIT.s.skip_on)) await clickText(page, '既読SKIP');
+      if (await page.evaluate(() => !!document.querySelector('.kit-choice'))) {
+        await page.locator('.kit-choice').nth(branch === 'c24a-001' ? 0 : 1).click(); await settled(page);
+        await clickText(page, '既読SKIP');
+        await page.waitForFunction(() => !KIT.s.skip_on, null, { timeout: 60000 }).catch(() => {});
+        if (await page.evaluate(() => KIT.s.skip_on)) await clickText(page, '既読SKIP');
+      }
+      const ls2 = await tLeak(); const end2 = await st();
+      check(size + '：既読SKIP で困り顔の区間から分岐（' + branch + '〜）の後まで送り抜けても、困り顔が後の行・分岐に残らない', ls2.length === 0 && end2.line !== 'c24-005' && !end2.ports.includes('troubled'), ls2.join(' / ') + ' ' + end2.line + ' ' + end2.ports);
+    }
+    // 変えた台詞 c24-006 は、旧い本文の既読では既読にならない（未読に戻るので既読SKIP は c24-006 で止まる）
+    await page.evaluate(() => { const ids = [...KIT.byId.keys()]; KIT.s.seen = new Set(); for (const id of ids.slice(ids.indexOf('c24-001'), ids.indexOf('c24-013-3') + 1)) { const l = KIT.byId.get(id).line; KIT.s.seen.add(id + '#' + KitValidate.hashLine(id === 'c24-006' ? { ...l, text: 'あの店だけ。あんたが帰ってるときくらいしかできないから。' } : l)); } KIT.persist(); });
+    await goTo('c24-003');
+    const oldSeenKept = await page.evaluate(() => { const l = KIT.byId.get('c24-006').line; return KIT.s.seen.has('c24-006#' + KitValidate.hashLine(l)); });
+    await clickText(page, '既読SKIP');
+    await page.waitForFunction(() => !KIT.s.skip_on, null, { timeout: 30000 }).catch(() => {});
+    const stop = await st();
+    check(size + '：本文を変えた c24-006 は旧い本文の既読では既読にならず、既読SKIP は c24-006 で止まる（困り顔で表示する）', !oldSeenKept && stop.line === 'c24-006' && (TS(stop).file || '').includes('troubled'), stop.line + ' ' + stop.ports);
     const record = () => page.evaluate(() => { window.__rec = []; window.__recOn = true; const tick = () => { if (KIT.s.screen === 'play' && !KIT_STAGE.pending) { const k = KIT.s.lineId + '|' + [...document.querySelectorAll('.kit-portrait img')].map((p) => p.getAttribute('src').split('/').pop()).join('+'); if (window.__rec.at(-1) !== k) window.__rec.push(k); } if (window.__recOn) requestAnimationFrame(tick); }; requestAnimationFrame(tick); });
     const leaks = async () => (await page.evaluate(() => { window.__recOn = false; return window.__rec; })).filter((k) => { const [id, p] = k.split('|'); return p.includes('crying-back') && !['c20-009', 'c20-010'].includes(id); });
     const markSeen = (a, b) => page.evaluate(([a, b]) => { const ids = [...KIT.byId.keys()]; KIT.s.seen = new Set(); for (const id of ids.slice(ids.indexOf(a), ids.indexOf(b))) KIT.s.seen.add(id + '#' + KitValidate.hashLine(KIT.byId.get(id).line)); KIT.persist(); }, [a, b]);
