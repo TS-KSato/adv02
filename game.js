@@ -121,6 +121,7 @@ window.KIT_GAME = {
       },
       tsuyoshi: {
         'formal-suit-normal': 'assets/portraits/tsuyoshi-formal-suit-normal.webp',
+        'formal-suit-troubled': 'assets/portraits/tsuyoshi-formal-suit-troubled.webp', // 姉に振り回される困り顔（c24-005〜c24-007c）
       },
       kawamoto: {
         'casual-shock': 'assets/portraits/kawamoto-casual-shock.webp',
@@ -1507,7 +1508,7 @@ window.KIT_GAME = {
         { id: 'c24-002', text: "男は黒いスーツで、大きな箱を抱えていた。上着の肩が張っていた。\n俺が通りかかったとき、2人の話がすぐそばで聞こえた。" },
         { id: 'c24-003', speaker: 'misora', text: "剛、もう1軒だけ付き合って。" },
         { id: 'c24-005', speaker: 'tsuyoshi', text: "姉ちゃん、俺、結婚式の帰りだから荷物があるんだって。" },
-        { id: 'c24-006', speaker: 'misora', text: "あの店だけ。あんたが帰ってるときくらいしかできないから。" },
+        { id: 'c24-006', speaker: 'misora', text: "ぐだぐだ言わないの。あの店だけ。あんたが帰ってるときくらいしかできないんだから。" },
         { id: 'c24-007', text: "俺が足を止めると、監督がこっちを向いた。" },
         { id: 'c24-007a', speaker: 'hirano', text: "あ、監督。こんにちは。" },
         { id: 'c24-007b', speaker: 'misora', text: "ああ、平野くん。これ、弟の剛。" },
@@ -3050,6 +3051,8 @@ window.KIT_GAME = {
     { at: 'c23-019', portrait: { slot: 'right', clear: true } }, // 美空が自分の部屋へ戻ったあと（厳だけ）
     { at: 'c24-001', portrait: { slot: 'left', char: 'misora', expr: 'outing-normal' } }, // 駅前の広場：外出着の美空
     { at: 'c24-001', portrait: { slot: 'right', char: 'tsuyoshi', expr: 'formal-suit-normal' } }, // 結婚式帰りのスーツの剛
+    { at: 'c24-005', portrait: { slot: 'right', char: 'tsuyoshi', expr: 'formal-suit-troubled' } }, // 姉に「荷物があるんだって」と返す困り顔。平野が声をかけ、挨拶の前まで続ける
+    { at: 'c24-007d', portrait: { slot: 'right', char: 'tsuyoshi', expr: 'formal-suit-normal' } }, // 平野への礼儀正しい挨拶で通常の顔に戻す
     { at: 'c24-008', portrait: { slot: 'left', clear: true } }, // 100m離れたバス停の大山へ視点が移る。並べないので消す（休日の大山の私服がないので大山も出さない）
     { at: 'c24-008', portrait: { slot: 'right', clear: true } }, // （同じ）
     { at: 'c24a-001', portrait: { slot: 'left', clear: true } }, // 分岐：剛に話す（大山と先輩は立ち絵なし）

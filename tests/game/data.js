@@ -874,14 +874,14 @@ const portraitCsv = read('assets/portraits/portraits-list.csv').replace(/^﻿/, 
 check('素材一覧の見出しは ファイル名・人物・衣装・差分・使用予定場面', portraitCsv[0] === 'ファイル名,人物,衣装,差分,使用予定場面', portraitCsv[0]);
 const listedPortraits = portraitCsv.slice(1).map((row) => row.split(',')[0]);
 const portraitFiles = fs.readdirSync(path.join(ROOT, 'assets', 'portraits')).filter((f) => f !== 'portraits-list.csv').sort();
-check('素材一覧は51件（通常37＋表情差分14。第10便の中田の泣く後ろ姿を含む）で、重複がない', listedPortraits.length === 51 && new Set(listedPortraits).size === 51, String(listedPortraits.length));
+check('素材一覧は52件（通常37＋表情差分15。中田の泣く後ろ姿・剛の困り顔を含む）で、重複がない', listedPortraits.length === 52 && new Set(listedPortraits).size === 52, String(listedPortraits.length));
 check('素材一覧に Magnific の管理IDを書かない', !/magnific/i.test(read('assets/portraits/portraits-list.csv')));
 check('素材一覧と assets/portraits の実ファイルが1対1で一致する（一覧以外のファイルがない）',
   JSON.stringify([...listedPortraits].sort()) === JSON.stringify(portraitFiles),
   portraitFiles.filter((f) => !listedPortraits.includes(f)).concat(listedPortraits.filter((f) => !portraitFiles.includes(f))).join(','));
 const registered = Object.entries(G.assets.portraits).flatMap(([char, exprs]) => Object.entries(exprs).map(([expr, file]) => ({ char, expr, file })));
-check('51枚すべてが assets.portraits に一度ずつ登録されている',
-  registered.length === 51 && JSON.stringify(registered.map((r) => r.file).sort()) === JSON.stringify(listedPortraits.map((f) => 'assets/portraits/' + f).sort()));
+check('52枚すべてが assets.portraits に一度ずつ登録されている',
+  registered.length === 52 && JSON.stringify(registered.map((r) => r.file).sort()) === JSON.stringify(listedPortraits.map((f) => 'assets/portraits/' + f).sort()));
 // ファイル名の人物の部分は、人物のキーと同じ。例外は改名した斎藤だけで、人物のキー（話者・保存に関わる内部 ID）は旧名由来の shinjo のまま、
 // ファイル名は現行の saito-（docs/02-characters-and-timeline.md「2. 斎藤の内部IDが shinjo であること」）
 const FILE_PERSON = { shinjo: 'saito' };
@@ -1055,7 +1055,7 @@ check('使う立ち絵（衣装・差分）は次のとおり。ベンチコー�
     'komiya/game-uniform-normal', 'komiya/practice-normal', 'misora/game-uniform-angry', 'misora/game-uniform-flustered-chibi', 'misora/game-uniform-hush', 'misora/game-uniform-normal', 'misora/game-uniform-pale', 'misora/loungewear-summer-normal', 'misora/loungewear-winter-normal',
     'misora/outing-normal', 'misora/pantsuit-first-day', 'misora/windbreaker-normal', 'muto/game-uniform-normal', 'nakata/game-uniform-crying-back', 'nakata/game-uniform-normal', 'nakata/practice-bashful', 'nakata/practice-confronting', 'nakata/practice-normal',
     'nakata/practice-rage', 'nakata/practice-shock', 'nohara/game-uniform-normal', 'oyama/game-uniform-normal', 'oyama/practice-angry', 'oyama/practice-frustrated', 'oyama/practice-normal', 'oyama/school-summer-injured',
-    'oyama/school-winter-normal', 'sasaki/game-uniform-daydream', 'sasaki/game-uniform-normal', 'sasaki/practice-normal', 'shinjo/game-uniform-normal', 'tahara/game-uniform-normal', 'tahara/practice-normal', 'tsuyoshi/formal-suit-normal'].sort().join(','), [...usedPortraits].sort().join(','));
+    'oyama/school-winter-normal', 'sasaki/game-uniform-daydream', 'sasaki/game-uniform-normal', 'sasaki/practice-normal', 'shinjo/game-uniform-normal', 'tahara/game-uniform-normal', 'tahara/practice-normal', 'tsuyoshi/formal-suit-normal', 'tsuyoshi/formal-suit-troubled'].sort().join(','), [...usedPortraits].sort().join(','));
 check('神条家の居間：厳（左）と、通常頭身の部屋着の美空（右）。夏 c17-007〜c17-024（厳は c17-024 で退出）、冬 c23-005〜c23-018、夏 c27-020〜c27-023b。デフォルメの部屋着は登録も使用もしない',
   ['c17-007', 'c17-020'].every((id) => shownAt(id) === 'gen/casual-normal,misora/loungewear-summer-normal') && shownAt('c17-024') === 'misora/loungewear-summer-normal' && shownAt('c18-pre-a') === '-' &&
   ['c23-005', 'c23-018'].every((id) => shownAt(id) === 'gen/casual-normal,misora/loungewear-winter-normal') && shownAt('c23-019') === 'gen/casual-normal' &&
@@ -1143,7 +1143,7 @@ const portraitSpans = [
   ['c19-025', 'nakata/game-uniform-normal,misora/game-uniform-normal'], ['c20-004', '-'], ['c20-005h', 'nohara/game-uniform-normal'], ['c20-008', 'oyama/school-summer-injured'], ['c20-009', 'nakata/game-uniform-crying-back'], ['c20-010', 'nakata/game-uniform-crying-back'], ['c20-011', '-'], ['c20-014', '-'],
   ['cblank-006', 'hiyori/school-summer-trackpants-normal'], ['cblank-012', '-'], ['c21-005', 'oyama/practice-normal'], ['c21-022a', 'oyama/practice-normal'],
   ['c22-009', 'nakata/practice-normal'], ['c22-016', 'hiyori/school-summer-normal'], ['c23-001', 'misora/windbreaker-normal'], ['c23-012', 'gen/casual-normal,misora/loungewear-winter-normal'],
-  ['c24-003', 'misora/outing-normal,tsuyoshi/formal-suit-normal'], ['c24a-002', '-'], ['c24a-007a', 'tsuyoshi/formal-suit-normal'], ['c24b-003', 'misora/outing-normal,tsuyoshi/formal-suit-normal'], ['c24b-006', '-'], ['c24e-001', '-'],
+  ['c24-003', 'misora/outing-normal,tsuyoshi/formal-suit-normal'], ['c24-005', 'misora/outing-normal,tsuyoshi/formal-suit-troubled'], ['c24-007c', 'misora/outing-normal,tsuyoshi/formal-suit-troubled'], ['c24-007d', 'misora/outing-normal,tsuyoshi/formal-suit-normal'], ['c24a-002', '-'], ['c24a-007a', 'tsuyoshi/formal-suit-normal'], ['c24b-003', 'misora/outing-normal,tsuyoshi/formal-suit-normal'], ['c24b-006', '-'], ['c24e-001', '-'],
   ['c25-014', 'misora/windbreaker-normal'], ['cwinter-010', 'hiyori/jersey-normal,oyama/practice-normal'], ['cwinter-030', '-'], ['csecond-003', 'hiyori/jersey-normal'], ['csecond-012', 'oyama/practice-normal'],
   ['c26-003', 'oyama/practice-normal,tahara/practice-normal'], ['c26-006', 'komiya/practice-normal'], ['c26-009', '-'],
   ['c26a-002', 'oyama/practice-normal,tahara/practice-normal'], ['c26a-008', 'misora/windbreaker-normal,tahara/practice-normal'], ['c26a-009b', 'oyama/practice-angry,tahara/practice-normal'], ['c26a-010', 'tahara/practice-normal'],
@@ -1670,6 +1670,33 @@ check('c11a-007 は大山「平野、お前モテねえだろ。」。直前の�
   check('駅前：美空の紹介（c24-007b）の直後、平野の挨拶（c24-007c）の前に、平野の心の声 c24-007b-p1「（全然似てない……遺伝子どうなってるんだ。）」を置く（分岐の前の共通部分）',
     h && h.speaker === 'hirano' && h.text === '（全然似てない……遺伝子どうなってるんだ。）' && order.indexOf('c24-007b-p1') === order.indexOf('c24-007b') + 1 && order.indexOf('c24-007c') === order.indexOf('c24-007b-p1') + 1
     && lineById.get('c24-007c').text === 'はじめまして。野球部の平野です。' && G.scenes['tsuyoshi-sighting'].lines.some((l) => l.id === 'c24-007b-p1') && (G.scenes['tsuyoshi-sighting'].choices || []).length > 0);
+}
+
+// 剛の困り顔と、弟への「ぐだぐだ言わないの」（5-24 tsuyoshi-sighting。docs/03-assets-and-staging.md「5.3」、docs/02-characters-and-timeline.md「3. 神条美空」）
+{
+  const crypto = require('crypto');
+  const order = allIds;
+  const troubled = allIds.filter((id) => shownAt(id).includes('tsuyoshi/formal-suit-troubled'));
+  const want = order.slice(order.indexOf('c24-005'), order.indexOf('c24-007d'));
+  check('剛の困り顔は納品ファイルのまま（SHA-256 一致）。立ち絵の差分として登録し、一枚絵・CG 鑑賞には登録しない',
+    crypto.createHash('sha256').update(fs.readFileSync(path.join(ROOT, 'assets', 'portraits', 'tsuyoshi-formal-suit-troubled.webp'))).digest('hex') === '800aaa8878c33c4dbcd700b7bad9275f4124adefffad27da085877d51509a352'
+    && G.assets.portraits.tsuyoshi['formal-suit-troubled'] === 'assets/portraits/tsuyoshi-formal-suit-troubled.webp' && G.assets.portraits.tsuyoshi['formal-suit-normal'] === 'assets/portraits/tsuyoshi-formal-suit-normal.webp'
+    && !/troubled/.test(JSON.stringify(G.assets.cgs)) && !fs.existsSync(path.join(ROOT, 'assets', 'cg', 'tsuyoshi-formal-suit-troubled.webp')));
+  check('剛の困り顔は c24-005（「荷物があるんだって」）〜c24-007c（平野の挨拶）の右だけ。登場（c24-001〜c24-003）と平野への挨拶 c24-007d 以降は通常の顔、ほかの行・分岐には出さない',
+    JSON.stringify(troubled) === JSON.stringify(want) && want.length === 7 && want.every((id) => shownAt(id) === 'misora/outing-normal,tsuyoshi/formal-suit-troubled')
+    && ['c24-001', 'c24-002', 'c24-003', 'c24-007d', 'c24-007e'].every((id) => shownAt(id) === 'misora/outing-normal,tsuyoshi/formal-suit-normal')
+    && shownAt('c24a-007a') === 'tsuyoshi/formal-suit-normal' && shownAt('c24b-003') === 'misora/outing-normal,tsuyoshi/formal-suit-normal', troubled.join(','));
+  check('困り顔に専用の倍率・位置の指定を足していない（通常の剛と同じ規則）', !/tsuyoshi/.test(read('game.css')) && !/troubled/.test(['game-reveal.js', 'game-layout.js', 'game-stage.js'].map(read).join('')));
+  check('大山の主観の一枚絵（c24-011 だけ）と、c24-013-3 の後の2つの分岐は変えない',
+    V.stateAt(G, 'c24-011').cg === 'c24-tsuyoshi-looming' && !V.stateAt(G, 'c24-010').cg && !V.stateAt(G, 'c24-012').cg
+    && JSON.stringify(G.scenes['tsuyoshi-sighting'].choices.map((c) => c.to)) === JSON.stringify(['tsuyoshi-tell', 'tsuyoshi-return-bag']));
+  const T = (id) => lineById.get(id);
+  check('駅前の会話：美空「剛、もう1軒だけ付き合って。」→ 剛「姉ちゃん、俺、結婚式の帰りだから荷物があるんだって。」→ 美空「ぐだぐだ言わないの。……」（弟には自分の口調で言う。野球部の c06e-006・厳の c17-018 は変えない）',
+    T('c24-003').speaker === 'misora' && T('c24-003').text === '剛、もう1軒だけ付き合って。'
+    && T('c24-005').speaker === 'tsuyoshi' && T('c24-005').text === '姉ちゃん、俺、結婚式の帰りだから荷物があるんだって。'
+    && T('c24-006').speaker === 'misora' && T('c24-006').text === 'ぐだぐだ言わないの。あの店だけ。あんたが帰ってるときくらいしかできないんだから。'
+    && order.indexOf('c24-005') === order.indexOf('c24-003') + 1 && order.indexOf('c24-006') === order.indexOf('c24-005') + 1
+    && T('c06e-006').text === '……ぐだぐだ言うな。余計なことを考えるな。' && T('c17-018').text === 'ぐだぐだ言うな。店なんだから客は来る。');
 }
 
 // 美空の確認と口止め→父への質問（5-8。docs/scenario/01-first-spring.md）。PR #52 の組み替えを、2026年12月の作者指示で簡潔にした（版 2026.12-3）

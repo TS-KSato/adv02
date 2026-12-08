@@ -11,7 +11,7 @@
 - 本文：全118場面です。選択肢は16か所あり、2年目の4試合の結果は選択によって決まります。5つのエンドは、それぞれ終了画面（締めの文と画像）で終わります（[docs/04-system.md](docs/04-system.md#211-終了画面)）。正本は `game.js` です。プレイヤーが読む順に並べた写しが [docs/scenario/](docs/scenario/README.md) にあります。
 - 素材：
   - 背景32枚、挿絵2枚、終了画面の画像2枚、タイトル画像1枚
-  - 立ち絵51枚（一覧は `assets/portraits/portraits-list.csv`）
+  - 立ち絵52枚（一覧は `assets/portraits/portraits-list.csv`）
   - 一枚絵11枚
   - 使い方は [docs/03-assets-and-staging.md](docs/03-assets-and-staging.md) にあります。
 - 音：BGM・環境音・効果音は登録していません。
