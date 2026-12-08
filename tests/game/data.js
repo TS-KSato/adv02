@@ -1842,8 +1842,8 @@ check('c11a-007 は大山「平野、お前モテねえだろ。」。直前の�
     t('c14-010') === '……監督は、今の打球、見てたか？' && /^2番手の左です。/.test(t('c33a-001-p3')) && /落としてません。$/.test(t('c33a-001-p3')));
 }
 
-// 終了画面と確認用の入口（docs/04-system.md「2.11 終了画面」「2.12 終了画面の確認用の入口」）
-section('終了画面と確認用の入口');
+// 終了画面（docs/04-system.md「2.11 終了画面」）
+section('終了画面');
 {
   const W1 = {};
   new Function('window', read('game-ending.js'))(W1);
@@ -1851,36 +1851,14 @@ section('終了画面と確認用の入口');
   const ENDING_SCENES = { E1: 'ryusei-summer', E2: 'konan-return-bus', E3: 'aotake-no-tomorrow', E4: 'teirei-champion-shinjo', E5: 'real-promise' };
   check('終了画面の操作（game-ending.js）の締めの行は、5つの結末の場面の最後の行と一致する',
     Object.keys(ENDS).length === 5 && Object.entries(ENDS).every(([id, e]) => ENDING_SCENES[e.ending] === e.scene && G.scenes[e.scene].lines.at(-1).id === id), JSON.stringify(ENDS));
-  const W2 = { location: { search: '', pathname: '/adv02/', hash: '' } };
-  new Function('window', 'document', read('game-ending-check.js'))(W2, {});
-  const C = (W2.GAME_ENDING_CHECK || {}).checks || {};
-  check('確認用の入口の確認先は e1〜e5 の5種類だけ', JSON.stringify(Object.keys(C)) === JSON.stringify(['e1', 'e2', 'e3', 'e4', 'e5']));
-  check('ending の指定がない通常の URL では、確認用の入口を使わない（保存の差し替えをしない）', W2.GAME_ENDING_CHECK.mode === 'normal' && !('localStorage' in W2));
-  const JUDGE = ['ryusei-late', 'konan-ninth', 'aotake-eighth', 'teirei-ninth'];
-  const bad = [];
-  Object.entries(C).forEach(([k, c], i) => {
-    const scene = ENDING_SCENES['E' + (i + 1)];
-    const lines = G.scenes[scene].lines.map((l) => l.id);
-    const at = lines.indexOf(c.at);
-    // 開始位置：その結末の場面の中で、終了画面（最後の行）の 2〜6 行手前
-    if (at < 0 || lines.length - 1 - at < 2 || lines.length - 1 - at > 6) bad.push(k + ':位置 ' + c.at);
-    // フラグ：通常プレイでその結末に着くフラグ（各試合の判定を、このフラグで通したときの勝敗）
-    const flags = Object.fromEntries(Object.entries(G.flags).map(([key, def]) => [key, key in c.flags ? c.flags[key] : def.default]));
-    JUDGE.forEach((j, n) => {
-      if (n > i) return;
-      const to = G.scenes[j].next(flags);
-      const want = n < i ? 'win' : 'loss';
-      if (!new RegExp(want + '$').test(to) && !(want === 'win' && /battery-brief/.test(to))) bad.push(k + ':' + j + '→' + to);
-    });
-    if (Object.values(c.flags).some((v) => typeof v !== 'boolean') || Object.keys(c.flags).some((f) => !(f in G.flags))) bad.push(k + ':フラグの形');
-  });
-  check('確認用の入口の開始位置は各結末の最後の数行の手前で、フラグは通常プレイでその結末に着くもの', bad.length === 0, bad.join(' '));
-  check('確認用の入口の E5 は、最後の一枚絵（c36-020〜c36-021）の前の行から始まり、一枚絵から終了画面へのつながりを確かめられる', C.e5 && C.e5.at === 'c36-019');
+  // 以前の確認用の入口（URL の ending の指定で終盤から始め、保存先を差し替える処理）は撤去した。通常の入口だけで起動する
   const html = read('index.html');
-  check('index.html は確認用の入口 game-ending-check.js を、game.js の後・キットの起動の前に読む（保存の差し替えを起動の前に済ませる）',
-    /<script src="\.\/game\.js"><\/script>\n<script src="\.\/game-ending-check\.js"><\/script>\n<script>window\.KIT = KitEngine\.start\(window\.KIT_GAME\);<\/script>/.test(html));
-  check('確認用の入口は、通常の保存を消す・書き換える処理を持たない（removeItem・clear を本物の保存に対して呼ばない）', !/window\.localStorage\.(removeItem|clear|setItem)|[^.\w]localStorage\.(removeItem|clear|setItem)/.test(read('game-ending-check.js')));
-  check('タイトルのメニューに確認用の項目を足さない（game-title.js・game-ending-check.js はタイトルのボタンを作らない）', !/ending/i.test(read('game-title.js')) && !/kit\.button\(|createElement\('button'\)/.test(read('game-ending-check.js')));
+  const pageScripts = [...html.matchAll(/<script src="\.\/(game[^"]*\.js)"><\/script>/g)].map((m) => m[1]);
+  check('撤去した確認用の入口（game-ending-check.js）のファイルと読み込みがなく、キットは game.js の直後に起動する',
+    !fs.existsSync(path.join(ROOT, 'game-ending-check.js')) && !/game-ending-check/.test(html)
+    && /<script src="\.\/game\.js"><\/script>\n<script>window\.KIT = KitEngine\.start\(window\.KIT_GAME\);<\/script>/.test(html));
+  check('作品側のスクリプトは URL の ending の指定を読まず、保存先（localStorage）を差し替えない',
+    pageScripts.every((f) => !/[?&]?ending=|GAME_ENDING_CHECK|defineProperty\(\s*window\s*,\s*['"]localStorage/.test(read(f))), pageScripts.join(','));
 }
 
 process.exitCode = summary() ? 1 : 0;
