@@ -231,7 +231,7 @@ async function practicePlaythrough(browser, choiceIndex) {
     await readScene('after-ten-more');
     await readScene('coaching-start');
     const coachingChoices = G.scenes['coaching-start'].choices;
-    check('指示を聞くか資料を見返すか選べる', await page.getByRole('button', { name: coachingChoices[0].text, exact: true }).isVisible() && await page.getByRole('button', { name: coachingChoices[1].text, exact: true }).isVisible());
+    check('指示を聞くか去年の守備の記録を見返すか選べる', await page.getByRole('button', { name: coachingChoices[0].text, exact: true }).isVisible() && await page.getByRole('button', { name: coachingChoices[1].text, exact: true }).isVisible());
     const coachingChoice = coachingChoices[choiceIndex];
     await clickText(page, coachingChoice.text);
     await readScene(coachingChoice.to);
@@ -4238,6 +4238,62 @@ async function proofreadFlow(browser, viewport, full) {
     const sk = await st();
     check(size + '：既読SKIP は c13-014 から送り、変更した c13-017（未読）で止まる', sk.line === 'c13-017', sk.line);
   }
+  // 採用した本文修正（5-5「先輩に聞く」の先輩の本気、5-6 守備のファイル、全編の物の呼び方：質問のメモ・書き写した記録・コピー・組分け表・練習メニューなど）
+  const PROPS = ['c05s-003', 'c05s-005', 'c05s-006', 'c05s-007', 'c05s-008a', 'c05s-008b', 'c05s-009', 'c05s-013a', 'c05s-013b', 'c06-002', 'c06-002a', 'c06-002b', 'c06-002c', 'c06-002d',
+    'c06a-007', 'c06b-001', 'c08-001', 'c08-001b', 'c08-010', 'c08-002', 'c08-019', 'c08-026', 'c08-027', 'c08-032', 'c08-033', 'c08-034', 'c08-037', 'c08b-001', 'c10-008', 'c10-010',
+    'c10-014', 'c10-016', 'c10-028', 'c11s-002', 'c12-017', 'csummer-002', 'csummer-005', 'csummer-015', 'csummer-016', 'csummer-019', 'c15-008', 'c15-020', 'c15-021', 'c16-019', 'c16-024',
+    'c22-013a', 'c23-022', 'cwinter-001', 'cwinter-002', 'cwinter-006', 'cwinter-019', 'cwinter-022', 'cwinter-033', 'c26e-002-p1', 'c26e-002-p3', 'c26e-002-p10', 'c29a-001-p2',
+    'c29a-001-p17', 'c29a-003', 'c29c-001', 'c29h-005', 'c30-001', 'c32a-004', 'c32k-005', 'c33a-004'];
+  const badP = [];
+  for (const id of PROPS) {
+    await page.evaluate((id) => KIT.goLine(id, { jump: true, instant: true }), id);
+    const s = await st();
+    if (s.line !== id || !s.prose || !s.fits || !s.faceOk) badP.push(id + ' ' + JSON.stringify(s));
+  }
+  check(size + '：先輩の本気・守備のファイル・物の呼び方の変更・追加行（' + PROPS.length + '行）が、本文枠に欠けずに収まり、立ち絵の顔が隠れない', badP.length === 0, badP.slice(0, 2).join(' / '));
+  const routesP = [['c05s-001', 'c05e-001', ['c05s-001', 'c05s-002', 'c05s-003', 'c05s-004', 'c05s-005', 'c05s-006', 'c05s-007', 'c05s-008', 'c05s-008a', 'c05s-008b', 'c05s-009', 'c05s-010', 'c05s-011', 'c05s-012', 'c05s-013', 'c05s-013a', 'c05s-013b', 'c05s-014', 'c05e-001'], ['c05s-008a', 'c05s-008b', 'c05s-013a', 'c05s-013b']],
+    ['c06-001', 'c06-003', ['c06-001', 'c06-002', 'c06-002a', 'c06-002b', 'c06-002c', 'c06-002d', 'c06-003'], ['c06-002a', 'c06-002b', 'c06-002c', 'c06-002d']]];
+  const seqP = [];
+  const portsP = {};
+  for (const [from, to, want, added] of routesP) {
+    const got = [];
+    await goTo(from);
+    for (let i = 0; i < 24; i++) { const s = await st(); got.push(s); if (s.line === to) break; await advance(page); }
+    got.forEach((x) => { portsP[x.line] = x.ports; });
+    const ids = got.map((x) => x.line);
+    if (JSON.stringify(ids) !== JSON.stringify(want)) seqP.push(from + ' ' + ids.join(','));
+    for (const id of added) { const i = ids.indexOf(id); if (i < 1 || got[i].ports !== got[i - 1].ports || !got[i].prose || !got[i].fits) seqP.push(id + ' ' + JSON.stringify(got[i])); }
+  }
+  const mergeP = portsP['c05e-001'];
+  check(size + '：通常送りで、「先輩に聞く」の追加行（c05s-008a・b、c05s-013a・b）と守備のファイル（c06-002a〜d）が既存の行の間に順に出て、立ち絵は直前の行と同じ。先輩の分岐から合流（c05e-001、大山の立ち絵）へ進む', seqP.length === 0 && mergeP === 'R:oyama-practice-normal', seqP.slice(0, 3).join(' / ') + ' ' + mergeP);
+  if (full) {
+    const resumeP = [];
+    for (const id of ['c05s-008b', 'c05s-013b', 'c06-002c', 'c08-002']) {
+      await goTo(id);
+      const s = await st();
+      if (s.line !== id || !s.prose || (portsP[id] !== undefined && s.ports !== portsP[id]) || (id === 'c08-002' && s.ports !== 'R:misora-game-uniform-normal')) resumeP.push(id + ' ' + JSON.stringify(s));
+    }
+    check(size + '：c05s-008b・c05s-013b・c06-002c・c08-002 の保存から再開すると、同じ行・同じ立ち絵で始まる', resumeP.length === 0, resumeP.join(' / '));
+    // 既読：変更前の本文で読んだ行は未読に戻り、追加行も未読。ほかの既読と保存位置は残る。既読SKIP は最初の変更行で止まる
+    await page.evaluate((key) => {
+      const raw = JSON.parse(localStorage.getItem(key));
+      const ids = [...KIT.byId.keys()];
+      const H = (id) => id + '#' + KitValidate.hashLine(KIT.byId.get(id).line);
+      const old = (id, text) => id + '#' + KitValidate.hashLine({ ...KIT.byId.get(id).line, text });
+      raw.seen = ['c05s-001', 'c05s-002', 'c05s-004', 'c05s-008', 'c05s-010', 'c05s-011', 'c05s-012', 'c05s-013', 'c05s-014', 'c06-001', 'c06-003'].map(H)
+        .concat([old('c05s-003', '入ってから。俺も最初は知らなかったよ。'), old('c05s-006', '野球のことで？'), old('c05s-007', '最初はな。'),
+          old('c06-002', '俺はベンチから、打球を拾った選手と送球先を書いていた。\n部室の棚にある守備練習のファイルを見ておくと、\n誰がどこへ動くのか追いやすい。')]);
+      raw.auto.at = 'c05s-001';
+      localStorage.setItem(key, JSON.stringify(raw));
+    }, SAVE_KEY);
+    await resumeHere(page);
+    const rp = await page.evaluate(() => { const has = (id) => KIT.s.seen.has(id + '#' + KitValidate.hashLine(KIT.byId.get(id).line)); return { changed: ['c05s-003', 'c05s-006', 'c05s-007', 'c06-002'].filter(has), added: ['c05s-008a', 'c05s-013b', 'c06-002a'].filter(has), keep: ['c05s-002', 'c05s-008', 'c05s-013', 'c06-001', 'c06-003'].every(has), line: KIT.s.lineId }; });
+    check(size + '：変更前の本文で読んだ c05s-003・c05s-006・c05s-007・c06-002 は未読、追加行も未読。ほかの既読と保存位置（c05s-001）は残る', rp.changed.length === 0 && rp.added.length === 0 && rp.keep && rp.line === 'c05s-001', JSON.stringify(rp));
+    await clickText(page, '既読SKIP');
+    await page.waitForFunction(() => !KIT.s.skip_on, null, { timeout: 30000 }).catch(() => {});
+    const skp = await st();
+    check(size + '：既読SKIP は c05s-001 から送り、変更した c05s-003（未読）で止まる', skp.line === 'c05s-003', skp.line);
+  }
   // 通常送り：c29h-011 → 一枚絵（c29h-012〜c29h-013）→ 大山の心の声（c29h-013a）→ 敗北の経路（c29j-001）
   const seq = async (flags, want) => {
     await goTo('c29h-011', flags);
@@ -4367,7 +4423,7 @@ async function mayScrimmageFlow(browser, viewport, full) {
   const s33 = await st();
   check(size + '：決勝前（c33a-001〜c33a-004）は削除した行を通らず、選択肢「去年の春と今大会の斎藤の打席を比べる」が見切れずに出る',
     JSON.stringify(fg) === JSON.stringify(['c33a-001', 'c33a-001-p1', 'c33a-001-p2', 'c33a-001-p3', 'c33a-001-p4', 'c33a-001-p10', 'c33a-001-p11', 'c33a-001-p12', 'c33a-002', 'c33a-003', 'c33a-004'])
-    && JSON.stringify(s33.texts) === JSON.stringify(['去年の春と今大会の斎藤の打席を比べる', '投手陣全体の資料を整理する']) && s33.choicesOk, fg.join(',') + ' ' + JSON.stringify(s33.texts));
+    && JSON.stringify(s33.texts) === JSON.stringify(['去年の春と今大会の斎藤の打席を比べる', '投手陣全体の記録を整理する']) && s33.choicesOk, fg.join(',') + ' ' + JSON.stringify(s33.texts));
   if (full) {
     // 保存と再開
     const rb = [];
@@ -4600,7 +4656,7 @@ async function misoraSecretFlow(browser, viewport, full) {
   check(size + '：通常送りで、呼び戻し（c07-030）から c08-001a「……なんでわかったの？」→ 平野の答え → 父の関与と前の監督の結びつき（c08-001d・c08-001e）→ 口止め（c08-015〜c08-018）→ 質問の紙（c08-002〜c08-005）→ c08-006 の順に進む', JSON.stringify(w) === JSON.stringify(wantW), JSON.stringify(w));
   if (full) {
     // バント守備の両経路から、同じ順序で合流する（していない質問を前提にしない文は data.js で確かめる）
-    for (const [choice, first] of [['指示の意味を聞く', 'c06a-001'], ['去年の資料を見返す', 'c06b-001']]) {
+    for (const [choice, first] of [['指示の意味を聞く', 'c06a-001'], ['去年の守備の記録を見返す', 'c06b-001']]) {
       await goTo('c06-010');
       await advance(page);
       await clickText(page, choice);
