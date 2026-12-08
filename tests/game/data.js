@@ -1013,9 +1013,9 @@ check('終了画面の画像は、5つの結末の最後の行（締めの行）
   allIds.filter((id) => bgAt(id) in ENDING_BGS).join(','));
 check('終了画面では、直前の立ち絵と一枚絵を重ねない（左右の立ち絵・一枚絵なし）', Object.keys(ENDING_SCREENS).every((id) => { const st = V.stateAt(G, id); return !st.portraits.left && !st.portraits.right && !st.cg; }));
 check('終了画面の締めの行は話者のない地の文で、平野の一人称（俺）を使わない', Object.keys(ENDING_SCREENS).every((id) => !lineById.get(id).speaker && !/俺/.test(lineById.get(id).text)));
-check('敗北系の締めは「美空の苦難は、まだ続く。」で終わり、父娘の約束を明かさない。優勝の締めは「彼女の願いは、ようやくかなった。」で終わる',
+check('敗北系の締めは「美空の苦難は、まだ続く。」で終わり、父娘の約束を明かさない。優勝の締め（c36-022）は作者の確定文のまま（絵の説明・約束の説明・落ちを足さない）',
   ['c29k-005', 'c31k-009', 'c32m-007', 'c33l-010'].every((id) => lineById.get(id).text.endsWith('美空の苦難は、まだ続く。') && !/約束|辞め|引き籠|ずっと家/.test(lineById.get(id).text))
-  && lineById.get('c36-022').text.endsWith('彼女の願いは、ようやくかなった。'));
+  && lineById.get('c36-022').text === '長い戦いの果てに、美空はようやくたどり着いた。\n幾多の苦難を越え、守り抜いた、かけがえのない居場所へ。');
 check('締めは各結末で異なる文章', new Set(Object.keys(ENDING_SCREENS).map((id) => lineById.get(id).text)).size === 5);
 check('挿絵は指定の2行だけに出る（c03-040-p1：投手の手元、c27-002：走り出すスパイク）', JSON.stringify(allIds.filter((id) => INSERTS.includes(bgAt(id)))) === JSON.stringify(['c03-040-p1', 'c27-002']));
 check('5-26の連休の練習試合（対北陵、c26e-001-p1〜c26e-010）は鳳翔のグラウンドで開催：ベンチ（hosho-field-bench）、平野の出場はグラウンド（hosho-field-afternoon）',
