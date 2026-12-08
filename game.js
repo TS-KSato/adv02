@@ -59,6 +59,9 @@ window.KIT_GAME = {
       'school-station-road-evening': 'assets/backgrounds/school-station-road-evening.webp',
       'hirano-room': 'assets/backgrounds/hirano-room.webp',
       'hospital-corridor': 'assets/backgrounds/hospital-corridor.webp',
+      // 終了画面（各結末の最後の締めの行）。CG鑑賞に登録しないため、挿絵と同じく背景として登録する（docs/03-assets-and-staging.md）
+      'ending-defeat-misora-register': 'assets/endings/ending-defeat-misora-register.webp', // 敗北系 E1〜E4 共通
+      'ending-victory-misora-lounging': 'assets/endings/ending-victory-misora-lounging.webp', // 優勝 E5
     },
     portraits: {
       hirano: {
@@ -1990,6 +1993,7 @@ window.KIT_GAME = {
         { id: 'c29k-002', speaker: 'misora', text: "全然終わらないよ……早く終わらせたい……。" },
         { id: 'c29k-003', speaker: 'oyama', text: "美空……。俺が、ふがいないばっかりに。" },
         { id: 'c29k-004', text: "翌日、部室を開けると、もうグラウンドでミットの音がしていた。\n日和は新しいスコアブックを机に置いた。\n俺が去年のと今年のを隣に並べている間に、ミットがまた鳴った。" },
+        { id: 'c29k-005', text: "早く終わらせたかったものは、まだ終わらない。\n求人の紙にあった店で、美空は今日もレジに立っている。\n「……い、いらっしゃいませ……。」\n美空の苦難は、まだ続く。" }, // 終了画面（締め・試験配置用の暫定文。game-ending.js）
       ],
     },
     'bus-to-koshien': {
@@ -2196,6 +2200,7 @@ window.KIT_GAME = {
         { id: 'c31k-006a', text: "俺が目を開けると、先輩は手を合わせていた。\n監督は窓に顔を向けたままで、こっちを見てもいなかった。" },
         { id: 'c31k-007', speaker: 'other_senpai', text: "明日、グラウンド使えますかね。" },
         { id: 'c31k-008', text: "俺は足元の鞄を引き寄せた。\n中には、今日の試合を書いたスコアブックが入っていた。" },
+        { id: 'c31k-009', text: "甲子園には行った。それでも、レジの話は終わらなかった。\n美空はスキャナーを握り、引きつった笑顔で牛乳を通した。\nバスの窓辺でゆるんだ口元は、すっかりこわばっていた。\n美空の苦難は、まだ続く。" }, // 終了画面（締め・試験配置用の暫定文。game-ending.js）
       ],
     },
     'aotake-round-three': {
@@ -2355,6 +2360,7 @@ window.KIT_GAME = {
         { id: 'c32m-004', text: "隣の列で、先輩が帽子を目深にかぶり直した。" },
         { id: 'c32m-005', speaker: 'senpai', text: "監督、俺らのこと、まだ悔しがってくれてるんだな。" },
         { id: 'c32m-006', text: "俺は監督の横顔を見た。\n何があと一つだったのか、聞けば答えてくれたかもしれない。\nグラウンドで最初の打者が構えたので、俺も前を向いた。" },
+        { id: 'c32m-007', text: "あと一つは、届かなかった。\nレジの前には、お客さんの列が続いている。\nあと一人、あと一人と数えながら、美空はバーコードを読み取った。\n美空の苦難は、まだ続く。" }, // 終了画面（締め・試験配置用の暫定文。game-ending.js）
       ],
     },
     'teirei-final': {
@@ -2524,6 +2530,7 @@ window.KIT_GAME = {
         { id: 'c33l-007', speaker: 'shinjo', text: "プロでも野球を続けるつもりです。\n大山くんにも、またやろうって伝えてください。" },
         { id: 'c33l-008', text: "大山に伝えるまでもなかった。\n少し先で待っていた大山は、俺が追いつくと\n「来年は俺が取る」とだけ言った。" },
         { id: 'c33l-009', text: "スコアブックは鞄に入れたはずだった。\nバスに乗ると、俺はまた出して、9回裏を開いた。" },
+        { id: 'c33l-010', text: "優勝旗は、帝嶺の選手たちが運んでいった。\n美空はレジに立ち、睨むような目つきになりかけて、\nあわてて口角を上げた。「いらっしゃいませ……。」\n美空の苦難は、まだ続く。" }, // 終了画面（締め・試験配置用の暫定文。game-ending.js）
       ],
     },
     'last-out': {
@@ -2611,6 +2618,7 @@ window.KIT_GAME = {
         { id: 'c36-019', text: "ベンチの出口で、日和が俺のほうを向いた。俺も日和を見た。\nインタビュアーが美空のマイクに手を伸ばし、途中で止めた。" },
         { id: 'c36-020', text: "監督はマイクを持ったまま、うれしそうに両腕を上げた。" },
         { id: 'c36-021', text: "ええええええーっ！？" },
+        { id: 'c36-022', text: "神条家の居間に、ゲームの箱と菓子の袋が散らばっている。\n厳は約束を守り、美空はもう働きに出なくていい。\n選手たちが夢見た幸せとは、まるで違う形で――\n彼女の願いは、ようやくかなった。" }, // 終了画面（締め・試験配置用の暫定文。game-ending.js）
       ],
     },
   },
@@ -2746,6 +2754,7 @@ window.KIT_GAME = {
     { at: 'c29j-004', bg: 'regional-stadium-dugout' }, // 敗戦の記録
     { at: 'c29k-001', bg: 'regional-stadium-dugout' }, // E1：整列後のベンチ
     { at: 'c29k-004', bg: 'hosho-clubroom' }, // E1：翌日の部室
+    { at: 'c29k-005', bg: 'ending-defeat-misora-register' }, // E1 終了画面：レジの美空（敗北系共通）
     { at: 'cbus-001', bg: 'hosho-gate-bus-morning' }, // 幕間：校門前で用具を積み、乗車する前。cbus-002（車内）でバスの中へ
     { at: 'cbus-002', bg: 'bus-interior' }, // バスの車内
     { at: 'c30-001', bg: 'koshien-dugout' }, // 5-30：甲子園のベンチ
@@ -2761,6 +2770,7 @@ window.KIT_GAME = {
     { at: 'c31i-001', bg: 'koshien-dugout' }, // 勝利
     { at: 'c31j-001', bg: 'koshien-dugout' }, // 敗戦
     { at: 'c31k-001', bg: 'bus-interior-sunset' }, // E2：帰りのバス（西日）
+    { at: 'c31k-009', bg: 'ending-defeat-misora-register' }, // E2 終了画面：レジの美空（敗北系共通）
     { at: 'c32a-001', bg: 'koshien-dugout' }, // 5-32：3回戦のベンチ
     { at: 'c32b-001', bg: 'koshien-dugout' }, // 準々決勝
     { at: 'c32b-007', bg: 'lodging-dining-hall-night' }, // その晩、宿の食堂で映像を見る
@@ -2776,6 +2786,7 @@ window.KIT_GAME = {
     { at: 'c32l-001', bg: 'koshien-dugout' }, // 敗戦
     { at: 'c32m-001', bg: 'koshien-concourse' }, // E3：スタンドの階段と売店
     { at: 'c32m-002', bg: 'koshien-field' }, // E3：観客席から決勝を見る
+    { at: 'c32m-007', bg: 'ending-defeat-misora-register' }, // E3 終了画面：レジの美空（敗北系共通）
     { at: 'c33a-001', bg: 'koshien-concourse' }, // 5-33：決勝の朝、スタンド下の通路の長机
     { at: 'c33b-001', bg: 'koshien-concourse' }, // 分岐：映像を見比べる
     { at: 'c33c-001', bg: 'koshien-concourse' }, // 分岐：投手の記録
@@ -2791,6 +2802,7 @@ window.KIT_GAME = {
     { at: 'c33k-001', bg: 'koshien-dugout' }, // 敗戦側：最後の打席
     { at: 'c33l-001', bg: 'koshien-concourse' }, // E4：表彰後、スタンド下の通路
     { at: 'c33l-009', bg: 'bus-interior' }, // E4：帰りのバス
+    { at: 'c33l-010', bg: 'ending-defeat-misora-register' }, // E4 終了画面：レジの美空（敗北系共通）
     { at: 'clastout-001', bg: 'koshien-dugout' }, // 幕間：ベンチで見る最後のアウト
     { at: 'c34-001', bg: 'koshien-dugout' }, // 5-34：優勝の瞬間
     { at: 'c34-005', bg: 'koshien-field' }, // 応援席の中田
@@ -2805,6 +2817,7 @@ window.KIT_GAME = {
     { at: 'c36-012', bg: 'koshien-dugout' }, // 大山
     { at: 'c36-013', bg: 'koshien-field' }, // 応援席の厳と掲示板
     { at: 'c36-019', bg: 'koshien-dugout' }, // ベンチの出口
+    { at: 'c36-022', bg: 'ending-victory-misora-lounging' }, // E5 終了画面：神条家の居間（優勝）
     // 立ち絵。平野は視点人物なので出さない。話者ではなく、平野が見ている人物とその居場所に合わせて出す。
     // キットは通ったルートではなく本文の並び順で立ち絵を戻すので、5-2〜5-13 の各場面の最初の行で左右の枠を明示する。
     // 名前のない先輩・1年生は出さない。通常顔と食い違う区間（激怒・大きな驚き・青ざめるなど）は出さない。
@@ -3124,6 +3137,8 @@ window.KIT_GAME = {
     { at: 'c29k-003', portrait: { slot: 'left', char: 'oyama', expr: 'game-uniform-normal' } }, // 「俺が、ふがいないばっかりに」の大山
     { at: 'c29k-004', portrait: { slot: 'left', clear: true } }, // 翌日の部室
     { at: 'c29k-004', portrait: { slot: 'right', clear: true } }, // （同じ）
+    { at: 'c29k-005', portrait: { slot: 'left', clear: true } }, // 終了画面：直前の立ち絵を重ねない（左右とも明示して消す）
+    { at: 'c29k-005', portrait: { slot: 'right', clear: true } },
     { at: 'cbus-001', portrait: { slot: 'left', char: 'hiyori', expr: 'school-summer-trackpants-cap-normal' } }, // 行きのバス：入口で名簿に印をつける日和（移動中の服装は制服）
     { at: 'cbus-001', portrait: { slot: 'right', clear: true } }, // 場面の始まり（敗戦の経路の人物を残さない）
     { at: 'cbus-002', portrait: { slot: 'left', clear: true } }, // 車内：大山・美空は移動中の服装の立ち絵がないので出さない
@@ -3153,6 +3168,8 @@ window.KIT_GAME = {
     { at: 'c31j-001', portrait: { slot: 'left', clear: true } }, // 敗戦の経路（勝利の経路の人物を残さない）
     { at: 'c31k-001', portrait: { slot: 'left', clear: true } }, // 帰りのバス：大山・美空は移動中の服装の立ち絵がないので出さない
     { at: 'c31k-001', portrait: { slot: 'right', clear: true } }, // （同じ）
+    { at: 'c31k-009', portrait: { slot: 'left', clear: true } }, // 終了画面：直前の立ち絵を重ねない（左右とも明示して消す）
+    { at: 'c31k-009', portrait: { slot: 'right', clear: true } },
     { at: 'c32a-001', portrait: { slot: 'left', clear: true } }, // 3回戦：場面の始まり（敗戦の経路の人物を残さない）
     { at: 'c32a-001', portrait: { slot: 'right', clear: true } }, // （同じ）
     { at: 'c32b-003', portrait: { slot: 'left', char: 'hiyori', expr: 'school-summer-trackpants-cap-normal' } }, // 先輩捕手に答える日和
@@ -3178,6 +3195,8 @@ window.KIT_GAME = {
     { at: 'c32k-001', portrait: { slot: 'left', clear: true } }, // 勝利の経路
     { at: 'c32l-001', portrait: { slot: 'left', clear: true } }, // 敗戦の経路
     { at: 'c32m-001', portrait: { slot: 'left', clear: true } }, // 決勝の日のスタンド（監督の服装は分からないので出さない）
+    { at: 'c32m-007', portrait: { slot: 'left', clear: true } }, // 終了画面：直前の立ち絵を重ねない（左右とも明示して消す）
+    { at: 'c32m-007', portrait: { slot: 'right', clear: true } },
     { at: 'c33a-001', portrait: { slot: 'left', char: 'hiyori', expr: 'school-summer-trackpants-normal' } }, // 決勝の朝：通路の長机でタブレットを開く日和
     { at: 'c33a-001', portrait: { slot: 'right', clear: true } }, // 場面の始まり（敗戦の経路の人物を残さない）
     { at: 'c33a-001-p10', portrait: { slot: 'right', char: 'oyama', expr: 'game-uniform-normal' } }, // 通りかかる大山
@@ -3209,6 +3228,8 @@ window.KIT_GAME = {
     { at: 'c33l-004', portrait: { slot: 'left', clear: true } }, // 美空が振り向いて去る
     { at: 'c33l-008', portrait: { slot: 'right', char: 'oyama', expr: 'game-uniform-normal' } }, // 少し先で待っていた大山
     { at: 'c33l-009', portrait: { slot: 'right', clear: true } }, // 帰りのバス
+    { at: 'c33l-010', portrait: { slot: 'left', clear: true } }, // 終了画面：直前の立ち絵を重ねない（左右とも明示して消す）
+    { at: 'c33l-010', portrait: { slot: 'right', clear: true } },
     { at: 'clastout-001', portrait: { slot: 'left', clear: true } }, // 最後のアウト：場面の始まり（敗戦の経路の人物を残さない）
     { at: 'clastout-001', portrait: { slot: 'right', clear: true } }, // （同じ）
     { at: 'clastout-005', portrait: { slot: 'left', char: 'hiyori', expr: 'school-summer-trackpants-cap-normal' } }, // 平野の袖をつかむ日和
@@ -3229,6 +3250,8 @@ window.KIT_GAME = {
     { at: 'c36-013', portrait: { slot: 'left', char: 'gen', expr: 'casual-normal' } }, // 応援席の厳（言葉に詰まる。厳の差分は通常のみ）
     { at: 'c36-019', portrait: { slot: 'left', char: 'hiyori', expr: 'school-summer-trackpants-cap-normal' } }, // ベンチの出口で平野のほうを向く日和
     { at: 'c36-020', portrait: { slot: 'left', clear: true } }, // 幕切れの一枚絵（c36-020〜c36-021）は立ち絵を重ねない
+    { at: 'c36-022', portrait: { slot: 'left', clear: true } }, // 終了画面：直前の立ち絵を重ねない（左右とも明示して消す）
+    { at: 'c36-022', portrait: { slot: 'right', clear: true } },
     // 章間「新聞と記録」：一枚絵は区間内だけ表示する。
     { at: 'cnews-010', cg: { id: 'cnews-oyama-tears-newspaper', until: 'cnews-011c' } },
     // 一枚絵第2便。人物の心理・主観の絵。区間の次の行で、その行の背景と立ち絵に戻る

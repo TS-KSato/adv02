@@ -854,8 +854,9 @@ check('全7936経路が5つの結末に着き、途中で止まらない',
   Object.keys(endingCounts).length === Object.keys(expectedEndings).length &&
   Object.entries(expectedEndings).every(([key, count]) => endingCounts[key] === count),
   JSON.stringify(endingCounts));
-check('優勝エンドは球場の驚きで幕を閉じる',
-  G.scenes['real-promise'].lines.at(-1).text === 'ええええええーっ！？');
+// 本編の最後の文章のあとに、終了画面の締めの行（game-ending.js の ENDINGS）が1行ずつある
+check('優勝エンドの本編は球場の驚きで幕を閉じ、そのあとに終了画面の締めの行（c36-022）が1行だけある',
+  G.scenes['real-promise'].lines.at(-2).text === 'ええええええーっ！？' && G.scenes['real-promise'].lines.at(-1).id === 'c36-022');
 
 section('話者');
 const speakerKeys = [...new Set(lines.map((l) => l.speaker).filter(Boolean))].sort();
@@ -903,8 +904,11 @@ section('背景（assets/backgrounds）');
 const bgs = G.assets.backgrounds;
 // 挿絵（assets/inserts）は、CG 鑑賞に登録しないため背景として登録して表示する（docs/03-assets-and-staging.md）
 const INSERTS = ['insert-pitch-grip', 'insert-cleats-dirt'];
-check('背景のパスはすべて作品基準の相対パスで、実ファイルがある（挿絵は assets/inserts）',
-  Object.entries(bgs).every(([k, f]) => f.startsWith(INSERTS.includes(k) ? 'assets/inserts/' : 'assets/backgrounds/') && fs.existsSync(path.join(ROOT, f))),
+// 終了画面の画像（assets/endings）も、CG 鑑賞に登録しないため背景として登録して表示する（docs/03-assets-and-staging.md）
+const ENDING_BGS = { 'ending-defeat-misora-register': '185c7e81c09d540820754d5f3cc09cf032aeed24d9bfaa570ef9aac353719847', 'ending-victory-misora-lounging': '124b73d69af85ee5466442b8c99a06810ae862ba0f4f2cd02f1546ac280e9e8e' };
+const bgDir = (k) => (INSERTS.includes(k) ? 'assets/inserts/' : k in ENDING_BGS ? 'assets/endings/' : 'assets/backgrounds/');
+check('背景のパスはすべて作品基準の相対パスで、実ファイルがある（挿絵は assets/inserts、終了画面は assets/endings）',
+  Object.entries(bgs).every(([k, f]) => f.startsWith(bgDir(k)) && fs.existsSync(path.join(ROOT, f))),
   Object.values(bgs).filter((f) => !fs.existsSync(path.join(ROOT, f))).join(','));
 const DELIVERED_BACKGROUNDS = ['hosho-field-fence-morning', 'hosho-field-afternoon', 'hosho-field-bench', 'hosho-clubroom',
   'regional-stadium-field', 'regional-stadium-dugout', 'regional-stadium-dugout-sunset', 'regional-stadium-concourse',
@@ -919,22 +923,32 @@ const DELIVERED_BACKGROUNDS = ['hosho-field-fence-morning', 'hosho-field-afterno
   // 第5便（5-2 の夕方の差分）
   'hosho-field-sunset'];
 check('納品の背景は32枚（第1便17枚＋第2便4枚＋第3便7枚＋第4便3枚＋第5便1枚）', DELIVERED_BACKGROUNDS.length === 32 && new Set(DELIVERED_BACKGROUNDS).size === 32);
-check('背景の登録は、納品の32枚と挿絵2枚だけ（無地の仮背景 unassigned は使い終えて削除。白球の挿絵は保留で登録しない）',
-  JSON.stringify(Object.keys(bgs).sort()) === JSON.stringify([...DELIVERED_BACKGROUNDS, ...INSERTS].sort()) && !/insert-ball-sky/.test(read('game.js')), Object.keys(bgs).join(','));
+check('背景の登録は、納品の32枚と挿絵2枚と終了画面の2枚だけ（無地の仮背景 unassigned は使い終えて削除。白球の挿絵は保留で登録しない）',
+  JSON.stringify(Object.keys(bgs).sort()) === JSON.stringify([...DELIVERED_BACKGROUNDS, ...INSERTS, ...Object.keys(ENDING_BGS)].sort()) && !/insert-ball-sky/.test(read('game.js')), Object.keys(bgs).join(','));
 check('挿絵は「assets/inserts/キー.webp」で、保留の白球の挿絵はリポジトリに置かない', INSERTS.every((k) => bgs[k] === 'assets/inserts/' + k + '.webp') && !fs.existsSync(path.join(ROOT, 'assets', 'inserts', 'insert-ball-sky.webp')) && JSON.stringify(fs.readdirSync(path.join(ROOT, 'assets', 'inserts')).sort()) === JSON.stringify(INSERTS.map((k) => k + '.webp').sort()));
 check('納品の背景は「キー.webp」', DELIVERED_BACKGROUNDS.every((k) => bgs[k] === 'assets/backgrounds/' + k + '.webp'));
 const bgFiles = fs.readdirSync(path.join(ROOT, 'assets', 'backgrounds')).sort();
 check('assets/backgrounds には登録した32ファイルだけがある（無地の unassigned.png・CSV・PNG原本を置かない）',
   JSON.stringify(bgFiles) === JSON.stringify(DELIVERED_BACKGROUNDS.map((k) => path.basename(bgs[k])).sort()), bgFiles.join(','));
 const badBg = [];
-for (const k of [...DELIVERED_BACKGROUNDS, ...INSERTS]) {
+{
+  const crypto = require('crypto');
+  check('終了画面の画像は「assets/endings/キー.webp」の2枚だけで、納品ファイルのまま（SHA-256 一致）。CG 鑑賞・一枚絵には登録しない',
+    Object.entries(ENDING_BGS).every(([k, h]) => bgs[k] === 'assets/endings/' + k + '.webp' && crypto.createHash('sha256').update(fs.readFileSync(path.join(ROOT, bgs[k]))).digest('hex') === h)
+    && JSON.stringify(fs.readdirSync(path.join(ROOT, 'assets', 'endings')).sort()) === JSON.stringify(Object.keys(ENDING_BGS).map((k) => k + '.webp').sort())
+    && !Object.keys(ENDING_BGS).some((k) => k in G.assets.cgs || Object.values(G.assets.cgs).some((c) => c.src.includes(k)))
+    && !fs.existsSync(path.join(ROOT, 'assets', 'cg', 'ending-defeat-misora-register.webp')) && !fs.existsSync(path.join(ROOT, 'assets', 'cg', 'ending-victory-misora-lounging.webp')));
+  const listed = fs.readdirSync(ROOT, { recursive: true }).map(String).filter((f) => !f.startsWith('node_modules') && !f.startsWith('.git'));
+  check('納品の一覧（batch12-list.csv）と ZIP をリポジトリに入れていない', !listed.some((f) => /batch12-list\.csv$|adv02-batch12\.zip$/.test(f)));
+}
+for (const k of [...DELIVERED_BACKGROUNDS, ...INSERTS, ...Object.keys(ENDING_BGS)]) {
   const b = fs.readFileSync(path.join(ROOT, bgs[k]));
   // 不透明な WebP（VP8）。フレームの開始コードの後ろに幅と高さがある
   const ok = b.toString('ascii', 0, 4) === 'RIFF' && b.toString('ascii', 8, 16) === 'WEBPVP8 ' &&
     b[23] === 0x9d && b[24] === 0x01 && b[25] === 0x2a && (b.readUInt16LE(26) & 0x3fff) === 1920 && (b.readUInt16LE(28) & 0x3fff) === 1080;
   if (!ok) badBg.push(k);
 }
-check('納品の背景はすべて不透明な WebP で、1920×1080px', badBg.length === 0, badBg.join(','));
+check('納品の背景・挿絵・終了画面の画像はすべて不透明な WebP で、1920×1080px', badBg.length === 0, badBg.join(','));
 check('作品データに Magnific の管理IDを書かない', !/magnific/i.test(read('game.js')));
 
 const bgCues = G.cues.filter((c) => c.bg !== undefined);
@@ -989,8 +1003,20 @@ const roomLines = allIds.filter((id) => bgAt(id) === 'hirano-room');
 check('平野の部屋（cblank-011〜cblank-013）では、机が隠れないよう左右とも立ち絵を出さない（メッセージの大山も出さない）',
   JSON.stringify(roomLines) === JSON.stringify(['cblank-011', 'cblank-012', 'cblank-013']) &&
   roomLines.every((id) => { const p = V.stateAt(G, id).portraits; return !p.left && !p.right; }), roomLines.join(','));
-check('背景の未割り当ては0：全1,410行に納品の背景があり、無地の仮背景を使う行がない',
-  allIds.every((id) => DELIVERED_BACKGROUNDS.includes(bgAt(id)) || ['c03-040-p1', 'c27-002'].includes(id)) && !/unassigned/.test(read('game.js')), allIds.filter((id) => !DELIVERED_BACKGROUNDS.includes(bgAt(id))).join(','));
+const ENDING_SCREENS = { 'c29k-005': 'ending-defeat-misora-register', 'c31k-009': 'ending-defeat-misora-register', 'c32m-007': 'ending-defeat-misora-register', 'c33l-010': 'ending-defeat-misora-register', 'c36-022': 'ending-victory-misora-lounging' };
+check('背景の未割り当ては0：挿絵の2行と終了画面の5行を除く全行に納品の背景があり、無地の仮背景を使う行がない',
+  allIds.every((id) => DELIVERED_BACKGROUNDS.includes(bgAt(id)) || ['c03-040-p1', 'c27-002'].includes(id) || id in ENDING_SCREENS) && !/unassigned/.test(read('game.js')), allIds.filter((id) => !DELIVERED_BACKGROUNDS.includes(bgAt(id)) && !['c03-040-p1', 'c27-002'].includes(id) && !(id in ENDING_SCREENS)).join(','));
+check('終了画面の画像は、5つの結末の最後の行（締めの行）だけに出る：敗北系 E1〜E4 は共通の1枚、優勝 E5 は専用の1枚',
+  JSON.stringify(allIds.filter((id) => bgAt(id) in ENDING_BGS)) === JSON.stringify(Object.keys(ENDING_SCREENS))
+  && Object.entries(ENDING_SCREENS).every(([id, bg]) => bgAt(id) === bg)
+  && ['ryusei-summer', 'konan-return-bus', 'aotake-no-tomorrow', 'teirei-champion-shinjo', 'real-promise'].every((k) => G.scenes[k].lines.at(-1).id in ENDING_SCREENS && !G.scenes[k].next && !G.scenes[k].choices),
+  allIds.filter((id) => bgAt(id) in ENDING_BGS).join(','));
+check('終了画面では、直前の立ち絵と一枚絵を重ねない（左右の立ち絵・一枚絵なし）', Object.keys(ENDING_SCREENS).every((id) => { const st = V.stateAt(G, id); return !st.portraits.left && !st.portraits.right && !st.cg; }));
+check('終了画面の締めの行は話者のない地の文で、平野の一人称（俺）を使わない', Object.keys(ENDING_SCREENS).every((id) => !lineById.get(id).speaker && !/俺/.test(lineById.get(id).text)));
+check('敗北系の締めは「美空の苦難は、まだ続く。」で終わり、父娘の約束を明かさない。優勝の締めは「彼女の願いは、ようやくかなった。」で終わる',
+  ['c29k-005', 'c31k-009', 'c32m-007', 'c33l-010'].every((id) => lineById.get(id).text.endsWith('美空の苦難は、まだ続く。') && !/約束|辞め|引き籠|ずっと家/.test(lineById.get(id).text))
+  && lineById.get('c36-022').text.endsWith('彼女の願いは、ようやくかなった。'));
+check('締めは各結末で異なる文章', new Set(Object.keys(ENDING_SCREENS).map((id) => lineById.get(id).text)).size === 5);
 check('挿絵は指定の2行だけに出る（c03-040-p1：投手の手元、c27-002：走り出すスパイク）', JSON.stringify(allIds.filter((id) => INSERTS.includes(bgAt(id)))) === JSON.stringify(['c03-040-p1', 'c27-002']));
 check('5-26の連休の練習試合（対北陵、c26e-001-p1〜c26e-010）は鳳翔のグラウンドで開催：ベンチ（hosho-field-bench）、平野の出場はグラウンド（hosho-field-afternoon）',
   ['rookies-teirei', 'rookies-teirei-after'].every((k) => G.scenes[k].lines.every((l) => bgAt(l.id) === 'hosho-field-bench'))
@@ -1214,7 +1240,7 @@ for (const [id, s] of Object.entries(CG_BATCH02)) {
     JSON.stringify(cgLines(id)) === JSON.stringify(s.lines) && !V.stateAt(G, s.release).cg && V.stateAt(G, s.release).bg === s.bg && s.lines.every((l) => V.stateAt(G, l).bg === s.bg),
     cgLines(id).join(','));
 }
-check('幕切れ（c36-ending-leap）は最後の2行（c36-020〜c36-021）だけで、本文の結末まで出す', JSON.stringify(cgLines('c36-ending-leap')) === JSON.stringify(['c36-020', 'c36-021']) && G.scenes['real-promise'].lines.at(-1).id === 'c36-021' && !G.scenes['real-promise'].next);
+check('幕切れ（c36-ending-leap）は本編の最後の2行（c36-020〜c36-021）だけで、本編の結末まで出す（次の c36-022 は終了画面で、一枚絵を重ねない）', JSON.stringify(cgLines('c36-ending-leap')) === JSON.stringify(['c36-020', 'c36-021']) && G.scenes['real-promise'].lines.at(-2).id === 'c36-021' && G.scenes['real-promise'].lines.at(-1).id === 'c36-022' && !V.stateAt(G, 'c36-022').cg && !G.scenes['real-promise'].next);
 check('影の笑みは分岐の前の大山の心の声（c29h-013a）で解除し、勝敗どちらの経路にも残らない（勝利 c29i-001・敗北 c29j-001）', !V.stateAt(G, 'c29h-013a').cg && V.stateAt(G, 'c29h-013a').bg === 'regional-stadium-dugout' && !V.stateAt(G, 'c29i-001').cg && !V.stateAt(G, 'c29j-001').cg && V.stateAt(G, 'c29i-001').bg === 'regional-stadium-dugout');
 check('満面の笑みは場面をまたいで同じ画像を続ける（キットの制約で c35-019〜c35-021 と c36-001〜c36-002 の2区間。同じ ID）', G.cues.filter((c) => c.cg && c.cg.id === 'c35-misora-full-smile').map((c) => c.at + '〜' + c.cg.until).join(',') === 'c35-019〜c35-021,c36-001〜c36-002');
 check('本文枠を最初に隠す演出は c04-005・c20-004・c29h-012・c35-019 の4行だけ（game-reveal.js）、index.html は画像切り替えの後に読む',
@@ -1377,7 +1403,9 @@ check('一枚絵の区間は通常の立ち絵を重ねない', allIds.filter(id
   const W = { KIT_GAME: G };
   new Function('window', read('game-scene-label.js'))(W);
   const SW = W.GAME_SCENE_SWITCHES || [];
-  check('場面の途中の切り替えは 29 か所（2年目5月の練習試合は1日の場面になり、c26e-001 の切り替えを外した）', SW.length === 29, String(SW.length));
+  check('場面の途中の切り替えは 34 か所（本編の29か所と、5つの終了画面。2年目5月の練習試合は1日の場面になり、c26e-001 の切り替えを外した）', SW.length === 34, String(SW.length));
+  const endSw = SW.filter((w) => ['c29k-005', 'c31k-009', 'c32m-007', 'c33l-010', 'c36-022'].includes(w.at));
+  check('終了画面の案内は「後日｜（場所）」で、結末の名前や結果を出さない（敗北系：スーパーのレジ、優勝：神条家の居間）', endSw.length === 5 && endSw.every((w) => w.label === (w.at === 'c36-022' ? '後日｜神条家の居間' : '後日｜スーパーのレジ') && !w.flashback), JSON.stringify(endSw));
   const allLines = Object.keys(G.scenes).flatMap((k) => G.scenes[k].lines.map((l) => l.id));
   const prevLabel = (id) => { const sc = G.scenes[sceneOfLine.get(id)]; const i = sc.lines.findIndex((l) => l.id === id); let lab = sc.title; for (const l of sc.lines.slice(0, i)) { const w = SW.find((s) => s.at === l.id); if (w) lab = w.label; } return i === 0 ? null : lab; };
   const badSw = SW.filter((s) => !allLines.includes(s.at) || !s.label || (prevLabel(s.at) !== null ? prevLabel(s.at) === s.label : !s.flashback));
@@ -1409,7 +1437,7 @@ check('一枚絵の区間は通常の立ち絵を重ねない', allIds.filter(id
   ].filter(([id, re, tx]) => !(re.test(labelAt[id]) && tx.test(lineById.get(id).text)));
   check('案内の回戦・月・前夜などは、その行の本文と一致する', agree.length === 0, agree.map((a) => a[0]).join(','));
   const placeBad = allLines.filter((id) => { const t = labelAt[id], b = bgOf(id) || '';
-    return (/神条家/.test(t) && !/kamijo/.test(b)) || (/病院/.test(t) && !/hospital/.test(b)) || (/宿の食堂/.test(t) && !/lodging-dining-hall/.test(b)) || (/バス/.test(t) && !/bus/.test(b)) || (/部室/.test(t) && !/clubroom/.test(b)) || (/大山の家/.test(t) && !/oyama-home/.test(b)) || (/平野の部屋/.test(t) && !/hirano-room/.test(b)); });
+    return (/神条家/.test(t) && !/kamijo|ending-victory-misora-lounging/.test(b)) || (/病院/.test(t) && !/hospital/.test(b)) || (/宿の食堂/.test(t) && !/lodging-dining-hall/.test(b)) || (/バス/.test(t) && !/bus/.test(b)) || (/部室/.test(t) && !/clubroom/.test(b)) || (/大山の家/.test(t) && !/oyama-home/.test(b)) || (/平野の部屋/.test(t) && !/hirano-room/.test(b)); });
   check('案内の場所（神条家・病院・宿の食堂・バス・部室・大山の家・平野の部屋）は、その行の背景と一致する', placeBad.length === 0, placeBad.slice(0, 5).map((id) => id + ':' + labelAt[id] + '/' + bgOf(id)).join(' '));
   const sameName = (keys) => new Set(keys.map((k) => G.scenes[k].title)).size === 1;
   check('同じ試合・同じ時点の場面は、経路（準備・立て直し・勝利・敗退）が違っても同じ案内', sameName(['regional-quarterfinal', 'sasaki-called', 'sasaki-home-run']) && sameName(Object.keys(G.scenes).filter((k) => /^ryusei-(rematch|prepared|unprepared|middle|recovery-choice|recovered|unrecovered|late|win|loss)$/.test(k)))
@@ -1420,7 +1448,7 @@ check('一枚絵の区間は通常の立ち絵を重ねない', allIds.filter(id
   const cgLeak = Object.entries(G.assets.cgs).filter(([, c]) => !c.title || SPOILER.test(c.title)).map(([id, c]) => id + ':' + c.title);
   check('CG 鑑賞の題名は、先の展開・結果を示さない', cgLeak.length === 0, cgLeak.join(' '));
   const idxRefs = [...read('index.html').matchAll(/src="([^"]+)"/g)].map((m) => m[1]);
-  check('index.html は場面案内 game-scene-label.js を game-ui.js の後に、「次の選択肢まで」game-nextchoice.js をその後に、表示領域に合わせた配置 game-layout.js を最後に読む（game-flashback.js は読まない）', idxRefs.indexOf('./game-scene-label.js') > idxRefs.indexOf('./game-ui.js') && idxRefs.indexOf('./game-ui.js') >= 0 && idxRefs.indexOf('./game-nextchoice.js') > idxRefs.indexOf('./game-scene-label.js') && idxRefs[idxRefs.length - 1] === './game-layout.js' && !idxRefs.includes('./game-flashback.js') && !fs.existsSync(path.join(ROOT, 'game-flashback.js')));
+  check('index.html は場面案内 game-scene-label.js を game-ui.js の後に、「次の選択肢まで」game-nextchoice.js をその後に、表示領域に合わせた配置 game-layout.js をその後に、終了画面 game-ending.js を最後に読む（game-flashback.js は読まない）', idxRefs.indexOf('./game-scene-label.js') > idxRefs.indexOf('./game-ui.js') && idxRefs.indexOf('./game-ui.js') >= 0 && idxRefs.indexOf('./game-nextchoice.js') > idxRefs.indexOf('./game-scene-label.js') && idxRefs[idxRefs.length - 2] === './game-layout.js' && idxRefs[idxRefs.length - 1] === './game-ending.js' && !idxRefs.includes('./game-flashback.js') && !fs.existsSync(path.join(ROOT, 'game-flashback.js')));
 }
 
 
@@ -1812,6 +1840,47 @@ check('c11a-007 は大山「平野、お前モテねえだろ。」。直前の�
   check('表記：「大山くん」（c01-015）。人名に「君」を付けない', /大山くん？/.test(t('c01-015')) && !all.some((l) => /[一-龥]君/.test(l.text)));
   check('中田の「見てたか」は日和への問い（c14-010「監督は、」）。日和は先輩の問いに丁寧語で答える（c33a-001-p3）',
     t('c14-010') === '……監督は、今の打球、見てたか？' && /^2番手の左です。/.test(t('c33a-001-p3')) && /落としてません。$/.test(t('c33a-001-p3')));
+}
+
+// 終了画面と確認用の入口（docs/04-system.md「2.11 終了画面」「2.12 終了画面の確認用の入口」）
+section('終了画面と確認用の入口');
+{
+  const W1 = {};
+  new Function('window', read('game-ending.js'))(W1);
+  const ENDS = W1.GAME_ENDING_LINES || {};
+  const ENDING_SCENES = { E1: 'ryusei-summer', E2: 'konan-return-bus', E3: 'aotake-no-tomorrow', E4: 'teirei-champion-shinjo', E5: 'real-promise' };
+  check('終了画面の操作（game-ending.js）の締めの行は、5つの結末の場面の最後の行と一致する',
+    Object.keys(ENDS).length === 5 && Object.entries(ENDS).every(([id, e]) => ENDING_SCENES[e.ending] === e.scene && G.scenes[e.scene].lines.at(-1).id === id), JSON.stringify(ENDS));
+  const W2 = { location: { search: '', pathname: '/adv02/', hash: '' } };
+  new Function('window', 'document', read('game-ending-check.js'))(W2, {});
+  const C = (W2.GAME_ENDING_CHECK || {}).checks || {};
+  check('確認用の入口の確認先は e1〜e5 の5種類だけ', JSON.stringify(Object.keys(C)) === JSON.stringify(['e1', 'e2', 'e3', 'e4', 'e5']));
+  check('ending の指定がない通常の URL では、確認用の入口を使わない（保存の差し替えをしない）', W2.GAME_ENDING_CHECK.mode === 'normal' && !('localStorage' in W2));
+  const JUDGE = ['ryusei-late', 'konan-ninth', 'aotake-eighth', 'teirei-ninth'];
+  const bad = [];
+  Object.entries(C).forEach(([k, c], i) => {
+    const scene = ENDING_SCENES['E' + (i + 1)];
+    const lines = G.scenes[scene].lines.map((l) => l.id);
+    const at = lines.indexOf(c.at);
+    // 開始位置：その結末の場面の中で、終了画面（最後の行）の 2〜6 行手前
+    if (at < 0 || lines.length - 1 - at < 2 || lines.length - 1 - at > 6) bad.push(k + ':位置 ' + c.at);
+    // フラグ：通常プレイでその結末に着くフラグ（各試合の判定を、このフラグで通したときの勝敗）
+    const flags = Object.fromEntries(Object.entries(G.flags).map(([key, def]) => [key, key in c.flags ? c.flags[key] : def.default]));
+    JUDGE.forEach((j, n) => {
+      if (n > i) return;
+      const to = G.scenes[j].next(flags);
+      const want = n < i ? 'win' : 'loss';
+      if (!new RegExp(want + '$').test(to) && !(want === 'win' && /battery-brief/.test(to))) bad.push(k + ':' + j + '→' + to);
+    });
+    if (Object.values(c.flags).some((v) => typeof v !== 'boolean') || Object.keys(c.flags).some((f) => !(f in G.flags))) bad.push(k + ':フラグの形');
+  });
+  check('確認用の入口の開始位置は各結末の最後の数行の手前で、フラグは通常プレイでその結末に着くもの', bad.length === 0, bad.join(' '));
+  check('確認用の入口の E5 は、最後の一枚絵（c36-020〜c36-021）の前の行から始まり、一枚絵から終了画面へのつながりを確かめられる', C.e5 && C.e5.at === 'c36-019');
+  const html = read('index.html');
+  check('index.html は確認用の入口 game-ending-check.js を、game.js の後・キットの起動の前に読む（保存の差し替えを起動の前に済ませる）',
+    /<script src="\.\/game\.js"><\/script>\n<script src="\.\/game-ending-check\.js"><\/script>\n<script>window\.KIT = KitEngine\.start\(window\.KIT_GAME\);<\/script>/.test(html));
+  check('確認用の入口は、通常の保存を消す・書き換える処理を持たない（removeItem・clear を本物の保存に対して呼ばない）', !/window\.localStorage\.(removeItem|clear|setItem)|[^.\w]localStorage\.(removeItem|clear|setItem)/.test(read('game-ending-check.js')));
+  check('タイトルのメニューに確認用の項目を足さない（game-title.js・game-ending-check.js はタイトルのボタンを作らない）', !/ending/i.test(read('game-title.js')) && !/kit\.button\(|createElement\('button'\)/.test(read('game-ending-check.js')));
 }
 
 process.exitCode = summary() ? 1 : 0;

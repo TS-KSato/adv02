@@ -13,6 +13,7 @@ game.js                    作品データ（window.KIT_GAME）。本文・分�
 game-*.js、game.css        作品側で足した動作と見た目（04-system.md の「正本と構成」）
 assets/backgrounds/        背景（不透明 WebP）
 assets/inserts/            挿絵（CG 鑑賞に登録しない）
+assets/endings/            終了画面の画像（CG 鑑賞に登録しない）
 assets/title/              タイトル画面の画像
 assets/portraits/          立ち絵（透過 WebP）と素材一覧 portraits-list.csv
 assets/cg/                 一枚絵
@@ -109,8 +110,22 @@ grep -n "c13-017" tests/game/play.js     # 行IDを含む確認を探し、そ�
 | 入力・タイマー（AUTO・既読SKIP・次の選択肢まで） | `clickAndKey`、`autoStartStop`、`skipUnreadAndRead`、`skipTimerFlow`、`nextChoiceFlow`・`nextChoiceRoutes`、`uiTouchFlow`、`doubleTapGuard` |
 | レイアウト（本文枠・操作の行・選択肢・メニュー） | `frameAndChoices`、`lowViewportFlow`、`smallLandscape`、`legibility`、`uiStateFlow`、`portraitGuide`（縦向き）、`revealUiFlow` |
 | 場面案内・回想 | `data.js`、`sceneGuideFlow`、`flashbackFlow` |
+| 終了画面・確認用の入口（`game-ending.js`・`game-ending-check.js`、各エンドの最後の行） | `data.js`、`endingScreenFlow`（画面の大きさ8つ。1280×720 と 874×293 では5エンドすべてと、AUTO・既読SKIP・次の選択肢まで・キー・旧い保存からの再開・不正な指定）、最後まで読む流れ（`practicePlaythrough`・`playthrough`・`revealFlow`） |
 
 影響が広いときは範囲を広げます（経路・旧い保存・AUTO・既読SKIP・各画面の大きさ）。
+
+### 5.2 終了画面を確認用の入口で見る
+
+終了画面は、URL に `?ending=e1`〜`e5` を付けると、各エンドの終わりの数行前から確かめられます（始まる行と分離の方法は [04-system.md の 2.12](04-system.md#212-終了画面の確認用の入口)）。
+
+```sh
+npm run serve            # 手元で開く場合
+# http://localhost:8080/adv02/?ending=e1   … E1（c29k-001 から）
+# http://localhost:8080/adv02/?ending=e5   … E5（c36-019 から。最後の一枚絵から終了画面へ）
+```
+
+- 確認用の入口の進行・既読・CG の解放はメモリ上にだけ残り、ブラウザの通常の保存には書きません。閉じると消えます。
+- 公開版では `https://ts-ksato.github.io/adv02/?ending=e1` のように付けます。
 
 ## 6. 本文を変えるとき（シナリオ資料との照合）
 
