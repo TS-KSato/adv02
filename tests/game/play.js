@@ -4873,7 +4873,11 @@ async function endingScreenFlow(browser, vp, full) {
     check(k + '：確認用の入口は、通常の保存を読まない（手動セーブがなく、既読は開始位置の1行だけ、自動セーブの位置は開始位置）', await page.evaluate((at) => KIT.s.seen.size === 1 && KIT.s.slots.every((x) => !x) && KIT.s.auto && KIT.s.auto.at === at, c.start));
     while ((await endState(page)).line !== c.last) await advance(page);
     const frameLast = (await endState(page)).frame;
+    const blocked0 = await page.evaluate(() => GAME_ENDING.blocked);
     await page.click('.kit-dialogue'); // 本編の最後の文章から送る
+    // 終了画面へ進んだ直後の連打では戻らない（ほかの確認や画面の保存を挟むと 500ms を過ぎるので、送った直後に続けて押す）
+    await page.click('.kit-dialogue'); await page.click('.kit-dialogue');
+    const blockedTaps = (await page.evaluate(() => GAME_ENDING.blocked)) - blocked0;
     s = await endState(page);
     check(k + '：本編の最後の文章（' + c.last + '）から1回の送りで終了画面（' + c.end + '）へ進み、終了用の画像（' + c.bg + '）と締め文を本文枠に出す',
       s.screen === 'play' && s.line === c.end && s.ending && s.bg.includes('assets/endings/' + c.bg + '.webp') && s.prose === lineText(c.end), JSON.stringify(s));
@@ -4881,9 +4885,7 @@ async function endingScreenFlow(browser, vp, full) {
     check(k + '：終了画面の本文枠は通常と同じ位置・大きさで、締め文が収まる', s.frame === frameLast && fits(await layout(page)), s.frame + ' / ' + frameLast);
     check(k + '：終了画面では AUTO・既読SKIP を押せない表示にする', s.autoDisabled && s.skipDisabled && !s.auto && !s.skip);
     await snap(page, 'ending-' + k + '-' + vpName(vp));
-    // 終了画面へ進んだ直後の連打では戻らない
-    await page.click('.kit-dialogue'); await page.click('.kit-dialogue');
-    check(k + '：終了画面を出した直後の連打（500ms 以内）ではタイトルへ戻らない', (await endState(page)).screen === 'play' && (await endState(page)).line === c.end);
+    check(k + '：終了画面を出した直後の連打（500ms 以内）ではタイトルへ戻らない（2回とも受け止めて止める）', s.screen === 'play' && s.line === c.end && blockedTaps === 2, 'blocked=' + blockedTaps + ' ' + JSON.stringify({ screen: s.screen, line: s.line }));
     await page.waitForTimeout(650);
     await page.click('.kit-dialogue');
     await page.waitForFunction(() => KIT.s.screen === 'title', null, { timeout: 5000 }).catch(() => {});
