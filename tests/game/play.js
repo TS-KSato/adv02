@@ -3595,7 +3595,7 @@ async function lowViewportFlow(browser, viewport, full) {
   const titleBtns = await page.evaluate(() => document.querySelectorAll('.kit-title .kit-btn').length);
   const titleOk = [];
   for (let i = 0; i < titleBtns; i++) titleOk.push(await hitOk(page, '.kit-title .kit-btn', i));
-  check(size + '：初回の読み込みで高さの小さい配置になり、タイトルのメニュー（' + titleBtns + '個）がすべて画面内で押せる', (await L()).compact && titleOk.every(Boolean) && titleBtns === 5, JSON.stringify(titleOk));
+  check(size + '：初回の読み込みで高さの小さい配置になり、タイトルのメニュー（' + titleBtns + '個）がすべて画面内で押せる', (await L()).compact && titleOk.every(Boolean) && titleBtns === 6, JSON.stringify(titleOk));
   await page.getByRole('button', { name: 'はじめから', exact: true }).tap();
   await settled(page);
   // 全行：本文が本文枠に収まり（切り捨てなし）、場面名・操作の行・本文枠が画面内で重ならない。本文枠の位置と高さは行によって変わらない
@@ -5240,7 +5240,7 @@ async function endingScreenFlow(browser, vp, full) {
     await page.waitForFunction(() => KIT.s.screen === 'title', null, { timeout: 5000 }).catch(() => {});
     s = await endState(page);
     check(k + '：改めて送るとタイトルへ戻り、終了画面の画像と状態を残さない（タイトルのメニューは通常のまま）', s.screen === 'title' && !s.ending && s.bg === '' && !s.autoDisabled
-      && await page.evaluate(() => [...document.querySelectorAll('.kit-title .kit-btn')].map((b) => b.textContent).join(',') === 'はじめから,つづきから,セーブ・読込,CG鑑賞,設定'), JSON.stringify(s));
+      && await page.evaluate(() => [...document.querySelectorAll('.kit-title .kit-btn')].map((b) => b.textContent).join(',') === 'はじめから,つづきから,章から始める,セーブ・読込,CG鑑賞,設定'), JSON.stringify(s));
   }
   if (!full) { await ctx.close(); return; }
 
