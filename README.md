@@ -12,7 +12,7 @@
 - 素材：
   - 背景32枚、挿絵2枚、終了画面の画像2枚、タイトル画像1枚
   - 立ち絵52枚（一覧は `assets/portraits/portraits-list.csv`）
-  - 一枚絵11枚
+  - 一枚絵13枚
   - 使い方は [docs/03-assets-and-staging.md](docs/03-assets-and-staging.md) にあります。
 - 音：BGM・環境音・効果音は登録していません。
 - 画面：横向き専用です。縦向きでは案内を出して進行を止めます。

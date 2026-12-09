@@ -645,9 +645,9 @@ section('時間経過・関係性・対戦相手の補強');
     return st.bg === (n >= 21 ? 'hosho-field-afternoon' : 'hosho-clubroom') && !st.cg && (n >= 21 ? !p.left && !p.right : p.left?.char === 'hiyori' && p.left.expr === 'jersey-normal' && (n >= 7 && n <= 18 ? p.right?.char === 'oyama' : !p.right)); }));
   check('冬の章間：大山は礼を言わず、平野の守る日を把握し、平野はグラブを持って練習へ戻る',
     !win.lines.some((l) => l.speaker === 'oyama' && /ありがと|悪いな|助かる/.test(l.text)) && win.lines.some((l) => l.speaker === 'oyama' && /セカンド/.test(l.text)) && /グラブ/.test(win.lines.find((l) => l.id === 'cwinter-019').text + win.lines.find((l) => l.id === 'cwinter-020').text));
-  // 追加行は一枚絵の区間に入れない
-  const added = order.filter((l) => /-p\d+$/.test(l.id) || /^cwinter-/.test(l.id));
-  check('追加した行（' + added.length + '行）は、一枚絵の区間に入っていない', added.every((l) => !V.stateAt(G, l.id).cg), added.filter((l) => V.stateAt(G, l.id).cg).map((l) => l.id).join(' '));
+  // 追加行は一枚絵の区間に入れない（一枚絵を見せるために足した c30-001-p8〔第14便の甲子園初戦の開始前〕だけは除く。その区間は第14便の項で確かめる）
+  const added = order.filter((l) => (/-p\d+$/.test(l.id) || /^cwinter-/.test(l.id)) && l.id !== 'c30-001-p8');
+  check('追加した行（' + added.length + '行。c30-001-p8 を除く）は、一枚絵の区間に入っていない', added.every((l) => !V.stateAt(G, l.id).cg), added.filter((l) => V.stateAt(G, l.id).cg).map((l) => l.id).join(' '));
   // 選択前の共通区間で、選択によって得る情報を先取りしない（今回追加した行）
   const addedIn = (keys) => added.filter((l) => keys.includes(sceneOf.get(l.id)));
   const leak = (lines, re) => lines.filter((l) => re.test(flat(l))).map((l) => l.id);
@@ -1223,11 +1223,13 @@ const CG_BATCH02 = {
   'hirano-field-visit-vision': { lines: ['c01-009', 'c01-010', 'c01-011'], release: 'c01-012', bg: 'hosho-field-fence-morning' },
   'cbus-oyama-daydream-bride': { lines: ['cbus-003a'], release: 'cbus-004', bg: 'bus-interior' },
   'c11m-misora-first-impression': { lines: ['c11m-001k'], release: 'c11m-002', bg: 'hosho-field-afternoon' },
+  'oyama-mound-set': { lines: ['c03-041'], release: 'c03-042', bg: 'hosho-field-bench' },
+  'c30-koshien-before-first-game': { lines: ['c30-001-p8'], release: 'c30-002', bg: 'koshien-dugout' },
 };
 const cgIds = Object.keys(G.assets.cgs);
-check('一枚絵は11枚（新聞・平野の朝練見学・佐々木の花嫁・大山の白無垢、第5便の涙・影の笑み・剛・満面の笑み・幕切れ、第7便の美空の登場、第8便の就任初日）', JSON.stringify([...cgIds].sort()) === JSON.stringify([cgKey, 'c36-ending-leap', ...Object.keys(CG_BATCH02)].sort()), cgIds.join(','));
+check('一枚絵は13枚（新聞・平野の朝練見学・佐々木の花嫁・大山の白無垢、第5便の涙・影の笑み・剛・満面の笑み・幕切れ、第7便の美空の登場、第8便の就任初日、第14便の大山のマウンド姿・甲子園初戦）', JSON.stringify([...cgIds].sort()) === JSON.stringify([cgKey, 'c36-ending-leap', ...Object.keys(CG_BATCH02)].sort()), cgIds.join(','));
 check('一枚絵の ID はファイル名と同じで、assets/cg/ に実ファイルがある', cgIds.every((id) => G.assets.cgs[id].src === 'assets/cg/' + id + '.webp' && fs.existsSync(path.join(ROOT, G.assets.cgs[id].src))));
-check('assets/cg には登録した11枚だけがある（削除した4枚・CSV・ZIP・PNG原本を置かない）', JSON.stringify(fs.readdirSync(path.join(ROOT, 'assets', 'cg')).sort()) === JSON.stringify(cgIds.map((id) => id + '.webp').sort()));
+check('assets/cg には登録した13枚だけがある（削除した4枚・CSV・ZIP・PNG原本を置かない）', JSON.stringify(fs.readdirSync(path.join(ROOT, 'assets', 'cg')).sort()) === JSON.stringify(cgIds.map((id) => id + '.webp').sort()));
 const badCg = cgIds.filter((id) => { const b = fs.readFileSync(path.join(ROOT, G.assets.cgs[id].src));
   return !(b.toString('ascii', 0, 4) === 'RIFF' && b.toString('ascii', 8, 16) === 'WEBPVP8 ' && (b.readUInt16LE(26) & 0x3fff) === 1920 && (b.readUInt16LE(28) & 0x3fff) === 1080); });
 check('一枚絵はすべて不透明な WebP で、1920×1080px', badCg.length === 0, badCg.join(','));
@@ -1590,6 +1592,27 @@ check('c12-009 は「……それだけ？」、c12-018 は「……あの人、
   check('素材一覧・ZIP・管理IDの一覧を assets/cg に置かない', !fs.readdirSync(path.join(ROOT, 'assets', 'cg')).some((n) => /\.(csv|zip|png)$/i.test(n)));
 }
 
+
+// 第14便：大山のマウンド姿（5-3 c03-041）と甲子園初戦の開始前（星浜戦 c30-001-p8）。どちらも1行だけ出す（docs/03-assets-and-staging.md）
+{
+  const crypto = require('crypto');
+  const HASH = { 'oyama-mound-set': 'b53653dd602f97810d10521bedb448df04781df8ad9ae70972e084f97bbfaf4d', 'c30-koshien-before-first-game': 'd4172f800418754b7a1db2ac0ef80f3466094f07689028326dddd5b24afba97f' };
+  check('第14便の一枚絵2枚は納品ファイルのまま（SHA-256 一致）', Object.entries(HASH).every(([id, h]) => crypto.createHash('sha256').update(fs.readFileSync(path.join(ROOT, 'assets', 'cg', id + '.webp'))).digest('hex') === h));
+  check('CG 鑑賞の題名は「マウンドの大山」「甲子園初戦」で、既存の一枚絵のあとに並ぶ', G.assets.cgs['oyama-mound-set'].title === 'マウンドの大山' && G.assets.cgs['c30-koshien-before-first-game'].title === '甲子園初戦'
+    && JSON.stringify(Object.keys(G.assets.cgs).slice(-2)) === JSON.stringify(['oyama-mound-set', 'c30-koshien-before-first-game']));
+  const sc = G.scenes['scorer-first'].lines.map((l) => l.id);
+  check('大山のマウンド姿：c03-041（投球前）の1行だけ。直前の c03-040-p1 は投げる前の手元の挿絵のまま、c03-042 でベンチの通常画面へ戻る。表示中は立ち絵を重ねない',
+    lineById.get('c03-041').text === '最初の打者がバットを構えた。\n大山は1塁側を一度見てから、足を上げた。' && V.stateAt(G, 'c03-040-p1').bg === 'insert-pitch-grip' && !V.stateAt(G, 'c03-040-p1').cg
+    && shownAt('c03-041') === '-' && shownAt('c03-042') === '-' && sc.indexOf('c03-042') === sc.indexOf('c03-041') + 1 && sc.indexOf('c03-042-p1') === sc.indexOf('c03-042') + 1);
+  const no = G.scenes['national-opponents'].lines.map((l) => l.id);
+  const p8 = lineById.get('c30-001-p8');
+  check('甲子園初戦：c30-001-p7 と c30-002 のあいだに話者なしの c30-001-p8 を1行だけ足す（確定本文）',
+    no.indexOf('c30-001-p8') === no.indexOf('c30-001-p7') + 1 && no.indexOf('c30-002') === no.indexOf('c30-001-p8') + 1 && !p8.speaker
+    && p8.text === 'スタンドの歓声が、すぐそこに聞こえる。\nここで負ければ、俺たちの夏は終わる。');
+  check('甲子園初戦：表示中は日和の立ち絵を重ねず、c30-002 から既存の指定（小宮、右）に戻る', shownAt('c30-001-p7').includes('hiyori/') && shownAt('c30-001-p8') === '-' && shownAt('c30-002') === 'komiya/game-uniform-normal');
+  check('第14便の2行は、本文枠を先に隠す行（game-reveal.js）に加えない', !/c03-041|c30-001-p8/.test(read('game-reveal.js')));
+  check('第14便の素材一覧・ZIP・管理IDを assets/cg に置かない', !fs.readdirSync(path.join(ROOT, 'assets', 'cg')).some((n) => /\.(csv|zip|png)$/i.test(n)));
+}
 
 // 河本の証言・平野が聞き返す分岐の末尾（c11a-007）：先輩の同調を、大山の一言に置き換えた（行IDは維持）
 check('c11a-007 は大山「平野、お前モテねえだろ。」。直前の河本の台詞と平野の地の文は維持し、先輩のうなずきは残さない',
