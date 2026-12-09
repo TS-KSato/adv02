@@ -191,6 +191,9 @@
 .kit-title .game-title-menu .kit-note { margin: 0 0 2px; font-size: 12px; line-height: 1.5; color: #f2efe8; }
 /* 高さの小さい表示領域（game-layout.js が .game-compact を付ける） */
   .kit-root.game-compact .kit-title .game-title-menu { gap: 6px; padding: 8px; bottom: 4%; }
+  /* 章から始める を足して6項目になったので、高さの小さい表示領域では2列に並べる（お知らせは2列にまたがる） */
+  .kit-root.game-compact .kit-title .game-title-menu { display: grid; grid-template-columns: 1fr 1fr; width: clamp(300px, 46vw, 400px); }
+  .kit-root.game-compact .kit-title .game-title-menu .kit-note { grid-column: 1 / -1; }
 
 
 /* 挿絵（docs/03-assets-and-staging.md「3」）。背景として画面全体に表示し、CG 鑑賞には登録しない。
@@ -339,3 +342,12 @@
 /* さらに高さの小さい表示領域のタイトル：メニューを2列にして、画面内に収める */
 .kit-root.game-short .kit-title .game-title-menu { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: clamp(300px, 46vw, 420px); }
 .kit-root.game-short .kit-title .game-title-menu .kit-note { grid-column: 1 / -1; }
+
+/* 章から始める（game-chapters.js、docs/04-system.md「2.12」）。章の一覧はモーダルの中で縦に並べ、長いときはモーダルの本文がスクロールする */
+.game-chapters { display: flex; flex-direction: column; gap: 10px; }
+.game-chapters .game-chapter-note { margin: 0; font-size: 13px; line-height: 1.6; color: var(--kit-muted, #b9b4a8); }
+.game-chapters .game-chapter-name { margin: 0; font-size: 17px; font-weight: 600; }
+.game-chapter-list { display: flex; flex-direction: column; gap: 8px; }
+.game-chapter-list .game-chapter { width: 100%; min-height: 44px; text-align: left; padding-left: 14px; }
+.game-chapter-list .game-chapter.locked { color: rgba(242, 239, 232, 0.4); border-style: dashed; cursor: default; }
+.game-chapters .kit-btn:focus-visible { outline: 2px solid var(--kit-accent); outline-offset: 2px; }
