@@ -191,9 +191,6 @@
 .kit-title .game-title-menu .kit-note { margin: 0 0 2px; font-size: 12px; line-height: 1.5; color: #f2efe8; }
 /* 高さの小さい表示領域（game-layout.js が .game-compact を付ける） */
   .kit-root.game-compact .kit-title .game-title-menu { gap: 6px; padding: 8px; bottom: 4%; }
-  /* 章から始める を足して6項目になったので、高さの小さい表示領域では2列に並べる（お知らせは2列にまたがる） */
-  .kit-root.game-compact .kit-title .game-title-menu { display: grid; grid-template-columns: 1fr 1fr; width: clamp(300px, 46vw, 400px); }
-  .kit-root.game-compact .kit-title .game-title-menu .kit-note { grid-column: 1 / -1; }
 
 
 /* 挿絵（docs/03-assets-and-staging.md「3」）。背景として画面全体に表示し、CG 鑑賞には登録しない。

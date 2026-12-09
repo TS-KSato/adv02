@@ -1262,8 +1262,9 @@ async function separation(browser) {
   check('新作は自分の保存（c01-003）だけを読む', (await show(page)).lineId === 'c01-003');
 
   const keys = await page.evaluate(() => Object.keys(localStorage).sort());
-  const expectKeys = ['kit:novelgame02-koshien:v1', 'kit:sample-a:v1', 'legacy-test-v1'].sort();
-  check('保存の鍵は、新作の鍵と、置いた二つの鍵だけ', JSON.stringify(keys) === JSON.stringify(expectKeys), keys.join(','));
+  // 新作の鍵は、本体と章の記録（docs/04-system.md「6.7」。はじめから で 1年目の春 を記録する）の二つ
+  const expectKeys = ['kit:novelgame02-koshien:v1', 'kit:novelgame02-koshien:v1:chapters', 'kit:sample-a:v1', 'legacy-test-v1'].sort();
+  check('保存の鍵は、新作の鍵（本体と章の記録）と、置いた二つの鍵だけ', JSON.stringify(keys) === JSON.stringify(expectKeys), keys.join(','));
   const valA = await page.evaluate(() => localStorage.getItem('kit:sample-a:v1'));
   const valL = await page.evaluate(() => localStorage.getItem('legacy-test-v1'));
   check('別の作品の保存（sample-a）は変わらない', valA === OTHER_A);
@@ -1988,7 +1989,7 @@ async function batch03InPlay(browser, viewport) {
   });
   check('題名は「きみのための」「甲子園」の2行で、正式題名のまま', tg.title === 'きみのための甲子園' && tg.lines.join('|') === 'きみのための|甲子園', JSON.stringify(tg.lines));
   check('題名は左上の青空（左から約7%、上から約12%）にあり、「甲子園」の文字は32〜64px', tg.h1.l > tg.vw * 0.05 && tg.h1.l < tg.vw * 0.09 && tg.h1.t > tg.vh * 0.08 && tg.h1.t < tg.vh * 0.16 && tg.main >= 32 && tg.main <= 64, JSON.stringify(tg.h1) + ' ' + tg.main);
-  check('メニュー5項目（はじめから・つづきから・セーブ・読込・CG鑑賞・設定）が右下に縦並びで、すべて画面内・高さ44px以上', tg.btns.map((b) => b.text).join('|') === 'はじめから|つづきから|セーブ・読込|CG鑑賞|設定' && tg.btns.every((b) => b.h >= 44 && b.l >= 0 && b.r <= tg.vw && b.t >= 0 && b.b <= tg.vh) && tg.menu.l > tg.vw / 2 && tg.menu.b > tg.vh * 0.85, JSON.stringify(tg.btns.map((b) => [b.text, Math.round(b.t), Math.round(b.b)])));
+  check('メニュー6項目（はじめから・つづきから・章から始める・セーブ・読込・CG鑑賞・設定）が右下に縦並びで、すべて画面内・高さ44px以上', tg.btns.map((b) => b.text).join('|') === 'はじめから|つづきから|章から始める|セーブ・読込|CG鑑賞|設定' && tg.btns.every((b, i) => i === 0 || b.t > tg.btns[i - 1].b) && tg.btns.every((b) => b.h >= 44 && b.l >= 0 && b.r <= tg.vw && b.t >= 0 && b.b <= tg.vh) && tg.menu.l > tg.vw / 2 && tg.menu.b > tg.vh * 0.85, JSON.stringify(tg.btns.map((b) => [b.text, Math.round(b.t), Math.round(b.b)])));
   check('メニューの幅は横向きスマホで170〜200px程度、PCで220〜260px程度', tg.vh <= 500 ? (tg.menu.w >= 168 && tg.menu.w <= 205) : (tg.menu.w >= 220 && tg.menu.w <= 260), String(tg.menu.w));
   check('題名とメニューは重ならない', tg.h1.r < tg.menu.l || tg.h1.b < tg.menu.t);
   check('保存がない最初は「つづきから」が無効', tg.btns[1].disabled);
