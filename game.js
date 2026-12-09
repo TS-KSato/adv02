@@ -9,6 +9,22 @@ window.KIT_GAME = {
 
   start: { scene: 'opening-ground', line: 'c01-001' },
 
+  // 章から始める（docs/04-system.md「2.12 章から始める」）。タイトルの「章から始める」で選べる区切り。キットは読まず、game-chapters.js が使う。
+  // ・line は場面の最初の行で、すべての経路が通る（その章の選択肢より前）。到達したときの位置とフラグを、通常の保存とは別のキーに記録する。
+  // ・fromSeen：この行より前に、フラグを決める選択肢がない章。開始状態が既定のフラグに決まるので、この機能より前の既読（行 ID）からも到達を引き継ぐ。
+  // ・id は記録のキー（画面には出さない）。並びと題名を変えても記録は残る。line を変えた章の古い記録は読み捨てる。
+  chapters: [
+    { id: 'y1-spring', title: '1年目の春', scene: 'opening-ground', line: 'c01-001', fromSeen: true },
+    { id: 'y1-summer', title: '1年目の夏', scene: 'summer-roster', line: 'csummer-001', fromSeen: true },
+    { id: 'y1-autumn', title: '1年目の秋〜冬', scene: 'nakata-handover', line: 'c22-001' },
+    { id: 'y2-spring', title: '2年目の春', scene: 'second-scorebook', line: 'csecond-001' },
+    { id: 'y2-regional', title: '2年目の夏の県大会', scene: 'finish-it-this-year', line: 'c27-001' },
+    { id: 'koshien-first', title: '甲子園初戦の前', scene: 'bus-to-koshien', line: 'cbus-001' },
+    { id: 'koshien-second', title: '甲子園2回戦の前', scene: 'konan-press', line: 'c31a-001' },
+    { id: 'koshien-semifinal', title: '甲子園3回戦〜準決勝', scene: 'aotake-round-three', line: 'c32a-001' },
+    { id: 'koshien-final', title: '甲子園決勝の前', scene: 'teirei-final', line: 'c33a-001' },
+  ],
+
   // 話者の表示名。キーは line.speaker に書く。話者のない行は地の文になる
   speakers: { hirano: '平野', oyama: '大山', senpai: '先輩', other_senpai: '別の先輩', firstyear: '1年生', misora: '美空', nakata: '中田', hiyori: '日和', sasaki: '佐々木', kawamoto: '河本', member: '部員', other_member: '別の部員', shinjo: '斎藤', hokuryo_coach: '北陵監督', hokuryo_player: '北陵選手', hokuryo_first_baseman: '北陵1塁手', reporter: '記者', gen: '厳', doctor: '医者', oyama_mother: '大山母', nohara: '野原', announcer: '場内アナウンス', spectator: '観客', hosho_mother: '鳳翔の母親', other_hosho_mother: '別の母親', tsuyoshi: '剛', tahara: '田原', komiya: '小宮', ryusei_player: '龍成選手', muto: '武藤', hoshihama_player: '星浜選手', other_hoshihama_player: '別の星浜選手', hoshihama_coach: '星浜監督', teirei_coach: '帝嶺監督', teirei_player: '帝嶺選手', interviewer: 'インタビュアー', miura: '三浦', okada: '岡田' },
 

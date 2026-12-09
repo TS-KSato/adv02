@@ -110,6 +110,7 @@ grep -n "c13-017" tests/game/play.js     # 行IDを含む確認を探し、そ�
 | 入力・タイマー（AUTO・既読SKIP・次の選択肢まで） | `clickAndKey`、`autoStartStop`、`skipUnreadAndRead`、`skipTimerFlow`、`nextChoiceFlow`・`nextChoiceRoutes`、`uiTouchFlow`、`doubleTapGuard` |
 | レイアウト（本文枠・操作の行・選択肢・メニュー） | `frameAndChoices`、`lowViewportFlow`、`smallLandscape`、`legibility`、`uiStateFlow`、`portraitGuide`（縦向き）、`revealUiFlow` |
 | 場面案内・回想 | `data.js`、`sceneGuideFlow`、`flashbackFlow` |
+| 章から始める（`game-chapters.js`、`game.js` の `chapters`） | `data.js`（章の定義と資料の一致・選択肢との位置）、`chapterSelectFlow`（1280×720 で解放・記録・復元・再到達・旧いデータの引き継ぎ・壊れた記録・キー操作、ほかの大きさでメニューと一覧の配置・タッチ）、タイトルのメニューに関わるので `lowViewportFlow`・`uiStateFlow` |
 | 終了画面（`game-ending.js`、各エンドの最後の行） | `data.js`、`endingScreenFlow`（画面の大きさ8つ。各エンドの終盤の保存から再開して確かめる。1280×720 と 874×293 では5エンドすべてと、AUTO・既読SKIP・次の選択肢まで・キー・旧い保存からの再開・`?ending=` 付きの URL が通常の入口で開くこと）、最後まで読む流れ（`practicePlaythrough`・`playthrough`・`revealFlow`） |
 
 影響が広いときは範囲を広げます（経路・旧い保存・AUTO・既読SKIP・各画面の大きさ）。

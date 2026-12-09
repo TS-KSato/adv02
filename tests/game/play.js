@@ -1262,8 +1262,9 @@ async function separation(browser) {
   check('新作は自分の保存（c01-003）だけを読む', (await show(page)).lineId === 'c01-003');
 
   const keys = await page.evaluate(() => Object.keys(localStorage).sort());
-  const expectKeys = ['kit:novelgame02-koshien:v1', 'kit:sample-a:v1', 'legacy-test-v1'].sort();
-  check('保存の鍵は、新作の鍵と、置いた二つの鍵だけ', JSON.stringify(keys) === JSON.stringify(expectKeys), keys.join(','));
+  // 新作の鍵は、本体と章の記録（docs/04-system.md「6.7」。はじめから で 1年目の春 を記録する）の二つ
+  const expectKeys = ['kit:novelgame02-koshien:v1', 'kit:novelgame02-koshien:v1:chapters', 'kit:sample-a:v1', 'legacy-test-v1'].sort();
+  check('保存の鍵は、新作の鍵（本体と章の記録）と、置いた二つの鍵だけ', JSON.stringify(keys) === JSON.stringify(expectKeys), keys.join(','));
   const valA = await page.evaluate(() => localStorage.getItem('kit:sample-a:v1'));
   const valL = await page.evaluate(() => localStorage.getItem('legacy-test-v1'));
   check('別の作品の保存（sample-a）は変わらない', valA === OTHER_A);
@@ -1988,7 +1989,7 @@ async function batch03InPlay(browser, viewport) {
   });
   check('題名は「きみのための」「甲子園」の2行で、正式題名のまま', tg.title === 'きみのための甲子園' && tg.lines.join('|') === 'きみのための|甲子園', JSON.stringify(tg.lines));
   check('題名は左上の青空（左から約7%、上から約12%）にあり、「甲子園」の文字は32〜64px', tg.h1.l > tg.vw * 0.05 && tg.h1.l < tg.vw * 0.09 && tg.h1.t > tg.vh * 0.08 && tg.h1.t < tg.vh * 0.16 && tg.main >= 32 && tg.main <= 64, JSON.stringify(tg.h1) + ' ' + tg.main);
-  check('メニュー5項目（はじめから・つづきから・セーブ・読込・CG鑑賞・設定）が右下に縦並びで、すべて画面内・高さ44px以上', tg.btns.map((b) => b.text).join('|') === 'はじめから|つづきから|セーブ・読込|CG鑑賞|設定' && tg.btns.every((b) => b.h >= 44 && b.l >= 0 && b.r <= tg.vw && b.t >= 0 && b.b <= tg.vh) && tg.menu.l > tg.vw / 2 && tg.menu.b > tg.vh * 0.85, JSON.stringify(tg.btns.map((b) => [b.text, Math.round(b.t), Math.round(b.b)])));
+  check('メニュー6項目（はじめから・つづきから・章から始める・セーブ・読込・CG鑑賞・設定）が右下に縦並びで、すべて画面内・高さ44px以上', tg.btns.map((b) => b.text).join('|') === 'はじめから|つづきから|章から始める|セーブ・読込|CG鑑賞|設定' && tg.btns.every((b, i) => i === 0 || b.t > tg.btns[i - 1].b) && tg.btns.every((b) => b.h >= 44 && b.l >= 0 && b.r <= tg.vw && b.t >= 0 && b.b <= tg.vh) && tg.menu.l > tg.vw / 2 && tg.menu.b > tg.vh * 0.85, JSON.stringify(tg.btns.map((b) => [b.text, Math.round(b.t), Math.round(b.b)])));
   check('メニューの幅は横向きスマホで170〜200px程度、PCで220〜260px程度', tg.vh <= 500 ? (tg.menu.w >= 168 && tg.menu.w <= 205) : (tg.menu.w >= 220 && tg.menu.w <= 260), String(tg.menu.w));
   check('題名とメニューは重ならない', tg.h1.r < tg.menu.l || tg.h1.b < tg.menu.t);
   check('保存がない最初は「つづきから」が無効', tg.btns[1].disabled);
@@ -3595,7 +3596,7 @@ async function lowViewportFlow(browser, viewport, full) {
   const titleBtns = await page.evaluate(() => document.querySelectorAll('.kit-title .kit-btn').length);
   const titleOk = [];
   for (let i = 0; i < titleBtns; i++) titleOk.push(await hitOk(page, '.kit-title .kit-btn', i));
-  check(size + '：初回の読み込みで高さの小さい配置になり、タイトルのメニュー（' + titleBtns + '個）がすべて画面内で押せる', (await L()).compact && titleOk.every(Boolean) && titleBtns === 5, JSON.stringify(titleOk));
+  check(size + '：初回の読み込みで高さの小さい配置になり、タイトルのメニュー（' + titleBtns + '個）がすべて画面内で押せる', (await L()).compact && titleOk.every(Boolean) && titleBtns === 6, JSON.stringify(titleOk));
   await page.getByRole('button', { name: 'はじめから', exact: true }).tap();
   await settled(page);
   // 全行：本文が本文枠に収まり（切り捨てなし）、場面名・操作の行・本文枠が画面内で重ならない。本文枠の位置と高さは行によって変わらない
@@ -5001,6 +5002,198 @@ async function seedNormalSave(page) {
   await page.evaluate(() => { KIT.saveSlot(0); KIT.s.gallery['hirano-field-visit-vision'] = true; KIT.persist(); });
   await page.evaluate(() => KIT.closeModal());
 }
+// 章から始める（game-chapters.js、docs/04-system.md「2.12」）：解放の条件、開始状態の記録と復元、通常の保存との分離、旧い保存の引き継ぎ、壊れた記録、画面と入力
+const CH_KEY = SAVE_KEY + ':chapters';
+async function chapterSelectFlow(browser, viewport, full) {
+  const size = viewport.width + '×' + viewport.height;
+  const touch = viewport.height < 300;
+  section('章から始める（' + size + (touch ? '、タッチ' : '') + '）');
+  const ctx = await browser.newContext(touch ? { viewport, isMobile: true, hasTouch: true } : { viewport });
+  const page = await openGame(ctx, { speedZero: true });
+  const press = async (name) => { const b = page.getByRole('button', { name, exact: true }); return touch ? b.tap() : b.click(); };
+  const store = () => page.evaluate((k) => localStorage.getItem(k), CH_KEY);
+  const main = () => page.evaluate((k) => localStorage.getItem(k), SAVE_KEY);
+  const rec = () => page.evaluate(() => JSON.parse(JSON.stringify(GAME_CHAPTERS.records)));
+  const listState = () => page.evaluate(() => [...document.querySelectorAll('.game-chapter-list .game-chapter')].map((b) => (b.disabled ? '-' : '+') + b.textContent));
+  const reload = async () => { await page.reload(); await page.waitForFunction(() => window.KIT && KIT.s); await page.evaluate(() => { KIT.s.speed = 0; }); };
+  const st = () => settled(page).then(() => page.evaluate(() => {
+    const s = KIT.s; const want = KitValidate.stateAt(KIT_GAME, s.lineId); const ap = KIT_STAGE.applied || {};
+    const pp = (p) => (p ? p.char + '/' + p.expr : '');
+    return { line: s.lineId, screen: s.screen, flags: JSON.stringify(s.flags), auto: s.auto_on, skip: s.skip_on, nc: !!(window.GAME_NEXT_CHOICE && GAME_NEXT_CHOICE.running),
+      shownOk: !KIT_STAGE.pending && (ap.bg || null) === (want.bg || null) && (ap.cg || null) === (want.cg || null) && pp(ap.portraits && ap.portraits.left) === pp(want.portraits.left) && pp(ap.portraits && ap.portraits.right) === pp(want.portraits.right),
+      gallery: Object.keys(s.gallery).sort().join(','), seen: s.seen.size, saved: JSON.parse(localStorage.getItem('kit:novelgame02-koshien:v1')).auto };
+  }));
+  const D = await page.evaluate(() => JSON.stringify(KitSave.cleanFlags(KIT_GAME, {})));
+  const withFlags = (f) => JSON.stringify({ ...JSON.parse(D), ...f });
+  // 画面：タイトルのメニューに「章から始める」があり、すべてのメニューが画面内で押せる
+  const titleBtns = await page.evaluate(() => [...document.querySelectorAll('.kit-title .kit-btn')].map((b) => b.textContent));
+  const titleOk = [];
+  for (let i = 0; i < titleBtns.length; i++) titleOk.push(await hitOk(page, '.kit-title .kit-btn', i));
+  check(size + '：タイトルの「つづきから」の次に「章から始める」があり、メニュー（' + titleBtns.length + '個）がすべて画面内で押せる', titleBtns.indexOf('章から始める') === titleBtns.indexOf('つづきから') + 1 && titleOk.every(Boolean), titleBtns.join(',') + ' ' + titleOk.join(','));
+  // 新しいデータ：選べる章はなく、未到達の章は名前を出さない。開いて閉じても保存は作らない
+  await press('章から始める');
+  let ls = await listState();
+  const emptyText = await page.textContent('.kit-modal-body');
+  check(size + '：新しいデータでは全' + ls.length + '章が「未到達」で押せず、選べる章がないことを示す（章の名前・場面ID・行IDを出さない）', ls.length === 9 && ls.every((x) => x === '-未到達') && /まだ選べる章はありません/.test(emptyText) && !/c\d|scene|flags|y1-/.test(emptyText), ls.join(','));
+  const bodyFits = await page.evaluate(() => { const b = document.querySelector('.kit-modal-body'); const last = [...b.querySelectorAll('button')].pop(); last.scrollIntoView(); const r = last.getBoundingClientRect(); return r.bottom <= innerHeight + 0.5 && r.top >= 0 && [...b.querySelectorAll('button')].every((x) => x.scrollWidth <= x.clientWidth + 1); });
+  check(size + '：章の一覧は画面内でスクロールでき、最後の「タイトルへ戻る」まで届き、ボタンの文字が切れない', bodyFits);
+  await press('タイトルへ戻る');
+  check(size + '：一覧を開いて閉じても、通常の保存も章の記録も作らない', (await main()) === null && (await store()) === null && !(await page.evaluate(() => document.querySelector('.kit-modal').open)));
+  // はじめから：1年目の春に到達して記録（既定のフラグ）
+  await press('はじめから');
+  await page.waitForFunction(() => KIT.s.screen === 'play');
+  let r = await rec();
+  check(size + '：はじめから で「1年目の春」（c01-001）に到達し、既定のフラグで記録する', JSON.stringify(Object.keys(r)) === '["y1-spring"]' && r['y1-spring'].at === 'c01-001' && JSON.stringify(r['y1-spring'].flags) === D);
+  if (full) {
+    // 通常の送りで章の最初の行へ：1年目の夏の選択（置きティー）→ 1年目の秋〜冬（c22-001）の開始状態にそのフラグが入る
+    const goTo = async (id, flags) => { await page.evaluate(([key, at, fl]) => { const raw = JSON.parse(localStorage.getItem(key)); raw.auto = { ...raw.auto, at, flags: { ...raw.auto.flags, ...fl } }; localStorage.setItem(key, JSON.stringify(raw)); }, [SAVE_KEY, id, flags || {}]); await resumeHere(page); };
+    const prevOf = (id) => page.evaluate((id) => { const ids = [...KIT.byId.keys()]; return ids[ids.indexOf(id) - 1]; }, id);
+    await goTo(await prevOf('csummer-001'));
+    await advance(page);
+    check(size + '：通常の送りで「1年目の夏」（csummer-001）に到達して記録する', (await st()).line === 'csummer-001' && (await rec())['y1-summer'] && JSON.stringify((await rec())['y1-summer'].flags) === D);
+    await goTo('cxp-001');
+    for (let i = 0; i < 40 && !(await page.evaluate(() => KIT.s.choicesVisible)); i++) await advance(page);
+    await page.waitForTimeout(80);
+    await page.locator('.kit-choice').nth(1).click();
+    check(size + '：1年目の夏の選択（置きティー）で hiranoBatWork が立つ', JSON.parse((await st()).flags).hiranoBatWork === true);
+    await goTo(await prevOf('c22-001'));
+    await advance(page);
+    r = await rec();
+    check(size + '：「1年目の秋〜冬」（c22-001）に到達し、その時点のフラグ（置きティー）で記録する', r['y1-autumn'] && r['y1-autumn'].at === 'c22-001' && JSON.stringify(r['y1-autumn'].flags) === withFlags({ hiranoBatWork: true }), JSON.stringify(r['y1-autumn']));
+    // 章の途中では記録を書かない。後半のフラグを持ったまま、記録は変わらない
+    const before = await store();
+    await page.evaluate(() => { KIT.s.flags.ryuseiPrep = true; KIT.s.flags.konanPrep = true; });
+    await advance(page); await advance(page);
+    check(size + '：章の途中（c22-002 以降）では記録を書き換えない', (await store()) === before);
+    // リロードしても記録は残る
+    await reload();
+    check(size + '：リロード後も章の記録が残る', JSON.stringify(await rec()) === JSON.stringify(r));
+    // 終了画面からタイトルへ（自動セーブが消える）でも記録は残る
+    await goTo('c29k-005');
+    await page.waitForTimeout(600);
+    await advance(page);
+    await page.waitForFunction(() => KIT.s.screen === 'title', null, { timeout: 5000 });
+    check(size + '：結末（E1）のあと自動セーブは消えるが、章の記録は残る', JSON.parse(await main()).auto === null && JSON.stringify(await rec()) === JSON.stringify(r));
+    // 章を選ぶ：つづきからがないので確認なしで始まる。記録のフラグで始まり、後半のフラグ（ryuseiPrep・konanPrep）を持ち込まない
+    const gBefore = await page.evaluate(() => Object.keys(KIT.s.gallery).sort().join(','));
+    const seenBefore = await page.evaluate(() => KIT.s.seen.size);
+    const storeBefore = await store();
+    await press('章から始める');
+    ls = await listState();
+    check(size + '：到達した3章だけが名前つきで押せ、ほかは「未到達」。最後に進んだときの選択を引き継ぐことを示す', JSON.stringify(ls) === JSON.stringify(['+1年目の春', '+1年目の夏', '+1年目の秋〜冬', '-未到達', '-未到達', '-未到達', '-未到達', '-未到達', '-未到達']) && /最後に進んだときの選択内容を引き継ぎます/.test(await page.textContent('.kit-modal-body')), ls.join(','));
+    await press('1年目の秋〜冬');
+    let s = await st();
+    check(size + '：「1年目の秋〜冬」を選ぶと c22-001 から、記録のフラグ（置きティー）で始まり、後半のフラグを持ち込まない', s.screen === 'play' && s.line === 'c22-001' && s.flags === withFlags({ hiranoBatWork: true }), JSON.stringify(s));
+    check(size + '：背景・立ち絵・一枚絵は c22-001 の指定どおりで、AUTO・既読SKIP・次の選択肢までは動いていない', s.shownOk && !s.auto && !s.skip && !s.nc);
+    check(size + '：章を選んだだけでは CG 鑑賞の解放は増えず、既読は表示した最初の行の分だけ', s.gallery === gBefore && s.seen <= seenBefore + 1);
+    check(size + '：章から始めたプレイは自動セーブに残り（c22-001）、章の記録は変わらない', s.saved && s.saved.at === 'c22-001' && (await store()) === storeBefore);
+    // 別の選択でやり直す：1年目の夏から、守備（ノック）を選ぶと、その先の展開と記録が変わる
+    await page.evaluate(() => KIT.showTitle());
+    await press('章から始める');
+    await press('1年目の夏');
+    check(size + '：つづきからの位置があるときは、置き換わることを示してから始める（取り消せる）', /置き換わります/.test(await page.textContent('.kit-modal-body')));
+    const mainBefore = await main();
+    await press('章の一覧へ戻る');
+    await press('閉じる');
+    check(size + '：確認で取り消し・一覧を閉じても、自動セーブと手動セーブは変わらない', (await main()) === mainBefore);
+    await press('章から始める');
+    await press('1年目の夏');
+    await press('この章から始める');
+    s = await st();
+    check(size + '：確認のあと「1年目の夏」（csummer-001）から既定のフラグで始まる', s.line === 'csummer-001' && s.flags === D, JSON.stringify(s));
+    for (let i = 0; i < 80 && !(await page.evaluate(() => KIT.s.choicesVisible)); i++) await advance(page);
+    await page.waitForTimeout(80);
+    await page.locator('.kit-choice').nth(0).click();
+    await goTo(await prevOf('c22-001'));
+    await advance(page);
+    r = await rec();
+    check(size + '：同じ章に別の選択（ノック）で再び到達すると、新しい開始状態で記録を置き換える', JSON.stringify(r['y1-autumn'].flags) === withFlags({ hiranoFieldWork: true }), JSON.stringify(r['y1-autumn']));
+    const nextScene = await page.evaluate(() => KIT_GAME.scenes['rookies-teirei'].next({ ...KIT.s.flags }));
+    check(size + '：その先の分岐も新しい選択に従う（5月の練習試合は守備の経路）', nextScene === 'teirei-scrimmage-fielding', nextScene);
+    const w0 = await page.evaluate(() => GAME_CHAPTERS.writes);
+    await page.evaluate(() => KIT.goLine('c22-001', { jump: true, instant: true }));
+    check(size + '：同じ位置・同じフラグで再び到達しても、記録を書き直さない', (await page.evaluate(() => GAME_CHAPTERS.writes)) === w0);
+    // 手動セーブ・読込は従来どおり
+    await page.evaluate(() => KIT.saveSlot(0));
+    await press('閉じる');
+    await advance(page); await advance(page);
+    await page.evaluate(() => KIT.loadSlot(0));
+    check(size + '：手動セーブ・読込は従来どおり（章の記録とは別）', (await st()).line === 'c22-001' && JSON.parse(await main()).slots[0].at === 'c22-001');
+    // AUTO 中にタイトルへ戻り、章から始めても AUTO は止まっている
+    await clickText(page, 'AUTO');
+    await page.evaluate(() => KIT.showTitle());
+    await press('章から始める');
+    await press('1年目の春');
+    await press('この章から始める');
+    s = await st();
+    check(size + '：AUTO を使っていても、章から始めると AUTO・既読SKIP は止まった状態で始まる', s.line === 'c01-001' && !s.auto && !s.skip && s.flags === D);
+    // キーボード：一覧を開くと最初の章にフォーカスがあり、Enter で確認へ、Enter で始まる（本文は送らない）
+    await page.evaluate(() => KIT.showTitle());
+    await page.getByRole('button', { name: '章から始める', exact: true }).focus();
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Enter');
+    s = await st();
+    check(size + '：キーボード（Enter）でも一覧→確認→開始ができ、開始した行を送らない', s.screen === 'play' && s.line === 'c01-001', JSON.stringify(s));
+
+    section('章から始める：旧い保存の引き継ぎと壊れた記録（' + size + '）');
+    // この機能より前の保存：自動セーブが c27-001（章の最初の行）、手動セーブ1が c22-001、2が c22-010（章の途中）。既読は c01-001・csummer-001・csecond-001
+    const legacy = (extra) => page.evaluate(([key, chKey, D, extra]) => {
+      localStorage.removeItem(chKey); localStorage.removeItem(chKey + ':broken');
+      const raw = JSON.parse(localStorage.getItem(key));
+      const f = JSON.parse(D);
+      const H = (id) => id + '#' + KitValidate.hashLine(KIT.byId.get(id).line);
+      raw.auto = { at: 'c27-001', flags: { ...f, hiranoFieldWork: true }, dataVersion: KIT_GAME.dataVersion };
+      raw.slots = [{ at: 'c22-001', flags: { ...f, hiranoBatWork: true }, dataVersion: KIT_GAME.dataVersion, savedAt: 1 }, { at: 'c22-010', flags: { ...f, hiranoFieldWork: true }, dataVersion: KIT_GAME.dataVersion, savedAt: 2 }, null];
+      raw.seen = ['c01-001#00000000', H('csummer-001'), H('csecond-001'), H('c31a-001')];
+      raw.gallery = { 'c04-misora-arrival': true };
+      Object.assign(raw, extra || {});
+      localStorage.setItem(key, JSON.stringify(raw));
+      return JSON.stringify({ auto: raw.auto, slots: raw.slots, gallery: raw.gallery });
+    }, [SAVE_KEY, CH_KEY, D, extra]);
+    const legacyMain = await legacy();
+    await reload();
+    r = await rec();
+    check(size + '：旧い保存から、既定のフラグに決まる章（1年目の春・夏）を既読から、保存位置がちょうど章の最初の行にある章（1年目の秋〜冬・2年目の夏の県大会）をその保存のフラグで引き継ぐ',
+      JSON.stringify(Object.keys(r).sort()) === JSON.stringify(['y1-autumn', 'y1-spring', 'y1-summer', 'y2-regional']) && JSON.stringify(r['y1-autumn'].flags) === withFlags({ hiranoBatWork: true }) && JSON.stringify(r['y2-regional'].flags) === withFlags({ hiranoFieldWork: true }) && JSON.stringify(r['y1-spring'].flags) === D, JSON.stringify(Object.keys(r)));
+    check(size + '：既読だけの章（2年目の春・甲子園2回戦の前）は、選択の結果を推測して作らない', !r['y2-spring'] && !r['koshien-second']);
+    const mainAfter = await page.evaluate((k) => { const raw = JSON.parse(localStorage.getItem(k)); return JSON.stringify({ auto: raw.auto, slots: raw.slots, gallery: raw.gallery }); }, SAVE_KEY);
+    check(size + '：引き継いでも、通常の保存（自動・手動セーブ・CG 解放）は変わらない', mainAfter === legacyMain);
+    await press('章から始める');
+    check(size + '：旧い保存のあるデータでは、開始状態はこの機能の追加後から記録されることを示す', /この機能を追加したあとのプレイから記録されます/.test(await page.textContent('.kit-modal-body')));
+    await press('閉じる');
+    const imported = await store();
+    await reload();
+    check(size + '：引き継ぎは一度だけ（リロードしても記録を作り直さない）', (await store()) === imported);
+    // 壊れた記録：読めない JSON。通常の保存は壊さず、記録は空として扱い、元の文字列は別のキーに残す
+    await page.evaluate((k) => localStorage.setItem(k, '{broken'), CH_KEY);
+    const mainBroken = await main();
+    await reload();
+    // 読めない記録は使わず、旧い保存と同じ規則（保存位置がちょうど章の最初の行・既定のフラグの章の既読）だけで作り直す
+    const rebuilt = await rec();
+    check(size + '：読めない章の記録は使わず、通常の保存から正確に分かる章（1年目の春・夏、手動セーブの1年目の秋〜冬、自動セーブの2年目の夏の県大会）だけで作り直す。通常の保存は変えず、元の文字列は別のキーに残す',
+      JSON.stringify(Object.keys(rebuilt).sort()) === JSON.stringify(['y1-autumn', 'y1-spring', 'y1-summer', 'y2-regional']) && (await main()) === mainBroken && (await page.evaluate((k) => localStorage.getItem(k + ':broken'), CH_KEY)) === '{broken', JSON.stringify(Object.keys(rebuilt)));
+    await page.evaluate(() => KIT.continueGame());
+    check(size + '：壊れた記録があっても、つづきからは従来どおり', (await st()).line === 'c27-001');
+    // 欠けた・不正な記録：フラグが欠けた章・位置が違う章は捨て、正しい章だけ使う
+    await page.evaluate(([k, D]) => {
+      const f = JSON.parse(D);
+      localStorage.setItem(k, JSON.stringify({ v: 1, game: 'novelgame02-koshien', dataVersion: KIT_GAME.dataVersion, flagSchema: KitSave.flagSchema(KIT_GAME), imported: true, legacy: false,
+        records: { 'y1-spring': { at: 'c01-001', flags: f }, 'y1-summer': { at: 'c01-001', flags: f }, 'y1-autumn': { at: 'c22-001', flags: { hiranoBatWork: 'yes' } }, 'y2-spring': { at: 'csecond-001' }, 'unknown': { at: 'c01-001', flags: f } } }));
+    }, [CH_KEY, D]);
+    await reload();
+    check(size + '：位置が違う・フラグが欠けた・不正な値の章の記録は捨て、正しい章（1年目の春）だけを使う', JSON.stringify(Object.keys(await rec())) === '["y1-spring"]');
+    // 旧い保存の途中（章の最初の行でない位置）から再開しても、その前の章を今のフラグで作らない。章の最初の行から再開したときは記録する
+    await page.evaluate((k) => localStorage.removeItem(k), CH_KEY);
+    await legacy({ auto: { at: 'c22-010', flags: { ...JSON.parse(D), hiranoBatWork: true }, dataVersion: await page.evaluate(() => KIT_GAME.dataVersion) }, slots: [null, null, null], seen: [] });
+    await reload();
+    await page.evaluate(() => KIT.continueGame());
+    check(size + '：旧い保存の章の途中（c22-010）から再開しても、「1年目の秋〜冬」の開始状態を作らない', !(await rec())['y1-autumn']);
+  }
+  await snap(page, 'chapter-select-' + viewport.width + 'x' + viewport.height);
+  await ctx.close();
+}
+
 async function endingScreenFlow(browser, vp, full) {
   section('終了画面（' + vpName(vp) + '）');
   const keys = full ? Object.keys(ENDING_CHECKS) : ['e1', 'e5'];
@@ -5048,7 +5241,7 @@ async function endingScreenFlow(browser, vp, full) {
     await page.waitForFunction(() => KIT.s.screen === 'title', null, { timeout: 5000 }).catch(() => {});
     s = await endState(page);
     check(k + '：改めて送るとタイトルへ戻り、終了画面の画像と状態を残さない（タイトルのメニューは通常のまま）', s.screen === 'title' && !s.ending && s.bg === '' && !s.autoDisabled
-      && await page.evaluate(() => [...document.querySelectorAll('.kit-title .kit-btn')].map((b) => b.textContent).join(',') === 'はじめから,つづきから,セーブ・読込,CG鑑賞,設定'), JSON.stringify(s));
+      && await page.evaluate(() => [...document.querySelectorAll('.kit-title .kit-btn')].map((b) => b.textContent).join(',') === 'はじめから,つづきから,章から始める,セーブ・読込,CG鑑賞,設定'), JSON.stringify(s));
   }
   if (!full) { await ctx.close(); return; }
 
@@ -5334,6 +5527,7 @@ async function main() {
       ['practicePlaythrough', async () => { await practicePlaythrough(browser, 1); }],
     ];
     TASKS.push(...perVp('endingScreenFlow', [DESKTOP, SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE, ...LOW_VIEWPORTS], (vp) => endingScreenFlow(browser, vp, vp === DESKTOP || vp === LOW_VIEWPORTS[0])));
+    TASKS.push(...perVp('chapterSelectFlow', [DESKTOP, SMALL_LANDSCAPE, LANDSCAPE, LOW_VIEWPORTS[0], LOW_VIEWPORTS[3]], (vp) => chapterSelectFlow(browser, vp, vp === DESKTOP)));
     TASKS.push(['assetLoadFlow', () => assetLoadFlow(browser)]);
     // 同じ名前の項目には番号を付けて区別する（PLAY_ONLY の指定と、所要時間の表示に使う）
     const seenNames = new Map();

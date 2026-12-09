@@ -1450,7 +1450,7 @@ check('一枚絵の区間は通常の立ち絵を重ねない', allIds.filter(id
   const cgLeak = Object.entries(G.assets.cgs).filter(([, c]) => !c.title || SPOILER.test(c.title)).map(([id, c]) => id + ':' + c.title);
   check('CG 鑑賞の題名は、先の展開・結果を示さない', cgLeak.length === 0, cgLeak.join(' '));
   const idxRefs = [...read('index.html').matchAll(/src="([^"]+)"/g)].map((m) => m[1]);
-  check('index.html は場面案内 game-scene-label.js を game-ui.js の後に、「次の選択肢まで」game-nextchoice.js をその後に、表示領域に合わせた配置 game-layout.js をその後に、終了画面 game-ending.js を最後に読む（game-flashback.js は読まない）', idxRefs.indexOf('./game-scene-label.js') > idxRefs.indexOf('./game-ui.js') && idxRefs.indexOf('./game-ui.js') >= 0 && idxRefs.indexOf('./game-nextchoice.js') > idxRefs.indexOf('./game-scene-label.js') && idxRefs[idxRefs.length - 2] === './game-layout.js' && idxRefs[idxRefs.length - 1] === './game-ending.js' && !idxRefs.includes('./game-flashback.js') && !fs.existsSync(path.join(ROOT, 'game-flashback.js')));
+  check('index.html は場面案内 game-scene-label.js を game-ui.js の後に、「次の選択肢まで」game-nextchoice.js をその後に、表示領域に合わせた配置 game-layout.js をその後に、終了画面 game-ending.js をその後に、章から始める game-chapters.js を最後に読む（game-flashback.js は読まない）', idxRefs.indexOf('./game-scene-label.js') > idxRefs.indexOf('./game-ui.js') && idxRefs.indexOf('./game-ui.js') >= 0 && idxRefs.indexOf('./game-nextchoice.js') > idxRefs.indexOf('./game-scene-label.js') && idxRefs[idxRefs.length - 3] === './game-layout.js' && idxRefs[idxRefs.length - 2] === './game-ending.js' && idxRefs[idxRefs.length - 1] === './game-chapters.js' && !idxRefs.includes('./game-flashback.js') && !fs.existsSync(path.join(ROOT, 'game-flashback.js')));
 }
 
 
@@ -1909,6 +1909,30 @@ section('終了画面');
     && /<script src="\.\/game\.js"><\/script>\n<script>window\.KIT = KitEngine\.start\(window\.KIT_GAME\);<\/script>/.test(html));
   check('作品側のスクリプトは URL の ending の指定を読まず、保存先（localStorage）を差し替えない',
     pageScripts.every((f) => !/[?&]?ending=|GAME_ENDING_CHECK|defineProperty\(\s*window\s*,\s*['"]localStorage/.test(read(f))), pageScripts.join(','));
+}
+
+// 章から始める（docs/04-system.md「2.12」・「6.7」）：章の定義（game.js の chapters）と資料の一致、選択をやり直せる位置、既読から引き継ぐ章の条件
+{
+  const CH = G.chapters;
+  const sceneKeys = Object.keys(G.scenes);
+  check('章は9つで、id・表示名・開始行が重ならない', Array.isArray(CH) && CH.length === 9 && new Set(CH.map((c) => c.id)).size === 9 && new Set(CH.map((c) => c.title)).size === 9 && new Set(CH.map((c) => c.line)).size === 9);
+  check('各章の開始行は、その場面の最初の行で、章は物語の順に並ぶ', CH.every((c) => G.scenes[c.scene] && G.scenes[c.scene].lines[0].id === c.line)
+    && CH.every((c, i) => i === 0 || sceneKeys.indexOf(c.scene) > sceneKeys.indexOf(CH[i - 1].scene)));
+  check('最初の章は作品の冒頭（c01-001）', CH[0].line === G.start.line);
+  const choiceTargets = new Set(sceneKeys.flatMap((k) => (G.scenes[k].choices || []).map((c) => c.to)));
+  const fnTargets = new Set();
+  for (const k of sceneKeys) { const src = typeof G.scenes[k].next === 'function' ? G.scenes[k].next.toString() : ''; for (const m of src.matchAll(/'([a-z0-9-]+)'/g)) fnTargets.add(m[1]); }
+  check('章の入口は、選択肢や勝敗で決まる分岐の片側の場面ではない（その区間の選択をやり直せる）', CH.every((c) => !choiceTargets.has(c.scene) && !fnTargets.has(c.scene)), CH.filter((c) => choiceTargets.has(c.scene) || fnTargets.has(c.scene)).map((c) => c.scene).join(','));
+  const setBefore = (scene) => sceneKeys.slice(0, sceneKeys.indexOf(scene)).some((k) => (G.scenes[k].choices || []).some((c) => c.set && Object.keys(c.set).length));
+  check('既読から引き継ぐ章（fromSeen）は、それより前にフラグを決める選択肢がない（開始状態が既定のフラグに決まる）', CH.filter((c) => c.fromSeen).every((c) => !setBefore(c.scene)) && CH.filter((c) => !c.fromSeen).every((c) => setBefore(c.scene)),
+    CH.map((c) => c.id + ':' + !!c.fromSeen + '/' + setBefore(c.scene)).join(' '));
+  const doc = read('docs/04-system.md');
+  const rows = [...doc.matchAll(/^\| ([^|]+) \| `([a-z0-9-]+)` \| `([a-z0-9-]+)` \| (する|しない) \|$/gm)].map((m) => [m[1], m[2], m[3], m[4]]);
+  check('docs/04-system.md「2.12」の章の表が game.js の chapters と一致する（表示名・開始場面ID・開始行ID・既読からの引き継ぎ、並び）',
+    JSON.stringify(rows) === JSON.stringify(CH.map((c) => [c.title, c.scene, c.line, c.fromSeen ? 'する' : 'しない'])), JSON.stringify(rows));
+  const js = read('game-chapters.js');
+  check('章の記録は通常の保存とは別のキー（kit:<作品ID>:v1:chapters）に置き、通常の保存のキー・形式は変えない', /MAIN_KEY \+ ':chapters'/.test(js) && /var MAIN_KEY = 'kit:' \+ game\.id \+ ':v1'/.test(js) && G.id === 'novelgame02-koshien');
+  check('章から始める画面に、場面ID・行ID・フラグ名を出さない（表示する文言に ID を含めない）', CH.every((c) => !/[a-z]/i.test(c.title)));
 }
 
 process.exitCode = summary() ? 1 : 0;

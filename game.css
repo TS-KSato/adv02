@@ -339,3 +339,12 @@
 /* さらに高さの小さい表示領域のタイトル：メニューを2列にして、画面内に収める */
 .kit-root.game-short .kit-title .game-title-menu { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: clamp(300px, 46vw, 420px); }
 .kit-root.game-short .kit-title .game-title-menu .kit-note { grid-column: 1 / -1; }
+
+/* 章から始める（game-chapters.js、docs/04-system.md「2.12」）。章の一覧はモーダルの中で縦に並べ、長いときはモーダルの本文がスクロールする */
+.game-chapters { display: flex; flex-direction: column; gap: 10px; }
+.game-chapters .game-chapter-note { margin: 0; font-size: 13px; line-height: 1.6; color: var(--kit-muted, #b9b4a8); }
+.game-chapters .game-chapter-name { margin: 0; font-size: 17px; font-weight: 600; }
+.game-chapter-list { display: flex; flex-direction: column; gap: 8px; }
+.game-chapter-list .game-chapter { width: 100%; min-height: 44px; text-align: left; padding-left: 14px; }
+.game-chapter-list .game-chapter.locked { color: rgba(242, 239, 232, 0.4); border-style: dashed; cursor: default; }
+.game-chapters .kit-btn:focus-visible { outline: 2px solid var(--kit-accent); outline-offset: 2px; }
