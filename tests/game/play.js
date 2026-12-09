@@ -1095,6 +1095,10 @@ async function cgBatch02InPlay(browser, viewport, label, pick) {
   const spans = [
     ['c01-008', 'c01-009', 'c01-010', 'c01-011', 'c01-012', 'hirano-field-visit-vision.webp', '', [[0.93, 0.8, 'グラブと球']], '平野の朝練見学'],
     ['cbus-003', 'cbus-003a', 'cbus-003a', 'cbus-003a', 'cbus-004', 'cbus-oyama-daydream-bride.webp', '', [[0.48, 0.33, '美空の顔'], [0.33, 0.2, '綿帽子']], '大山'],
+    // 第14便：投げる前の手元の挿絵（c03-040-p1）→ 大山のマウンド姿（c03-041）→ ベンチ（c03-042）。甲子園初戦は日和の立ち絵（c30-001-p7）→ 一枚絵 → 小宮（c30-002）
+    ['c03-040-p1', 'c03-041', 'c03-041', 'c03-041', 'c03-042', 'oyama-mound-set.webp', '', [[0.61, 0.2, '大山の目'], [0.62, 0.33, '大山の口元']], 'マウンドの大山'],
+    ['c30-001-p7', 'c30-001-p8', 'c30-001-p8', 'c30-001-p8', 'c30-002', 'c30-koshien-before-first-game.webp', 'right:komiya-game-uniform-normal.webp',
+      [[0.31, 0.28, '小宮の顔'], [0.63, 0.25, '美空の顔'], [0.855, 0.14, '大山の顔'], [0.54, 0.39, '田原の顔'], [0.69, 0.36, '日和の顔']], '甲子園初戦'],
   ];
   for (const [before, start, mid, end, release, file, after, points, name] of spans) {
     await resumeAt(before);
@@ -1136,7 +1140,7 @@ async function cgBatch02InPlay(browser, viewport, label, pick) {
   await clickText(page, 'CG鑑賞');
   const cards = await page.evaluate(() => [...document.querySelectorAll('.kit-cg-card')].map((b) => ({ open: !b.classList.contains('locked'), text: b.textContent })));
   const ids = await page.evaluate(() => Object.keys(KIT_GAME.assets.cgs));
-  check('CG 鑑賞の項目は11枚（第5便・第7便・第8便を含む）だけで、削除した4枚の項目は出ない', cards.length === 11 && JSON.stringify(ids.slice().sort()) === JSON.stringify(['c04-misora-arrival', 'c11m-misora-first-impression', 'c16-sasaki-daydream-bride', 'c20-misora-tears', 'c24-tsuyoshi-looming', 'c29h-misora-shadowed-smile', 'c35-misora-full-smile', 'c36-ending-leap', 'cbus-oyama-daydream-bride', 'cnews-oyama-tears-newspaper', 'hirano-field-visit-vision']), JSON.stringify(cards));
+  check('CG 鑑賞の項目は13枚（第5便・第7便・第8便・第14便を含む）だけで、削除した4枚の項目は出ない', cards.length === 13 && JSON.stringify(ids.slice().sort()) === JSON.stringify(['c04-misora-arrival', 'c11m-misora-first-impression', 'c16-sasaki-daydream-bride', 'c20-misora-tears', 'c24-tsuyoshi-looming', 'c29h-misora-shadowed-smile', 'c30-koshien-before-first-game', 'c35-misora-full-smile', 'c36-ending-leap', 'cbus-oyama-daydream-bride', 'cnews-oyama-tears-newspaper', 'hirano-field-visit-vision', 'oyama-mound-set']), JSON.stringify(cards));
   check('通った場面の一枚絵（平野の朝練見学・大山の白無垢）は解放されている', ALL.every((id) => cards[ids.indexOf(id)] && cards[ids.indexOf(id)].open), JSON.stringify(cards));
   await snap(page, 'cg-batch02-' + viewport.width + '-' + pick);
   // 新聞の一枚絵（表情第1便）も、縮小・余白なしで画面全体を覆う
@@ -1147,6 +1151,48 @@ async function cgBatch02InPlay(browser, viewport, label, pick) {
   const newsFrame = (await plainDialogue(page)).rect;
   await advanceToPicking(page, 'cnews-012', pick);
   check('新聞：cnews-012 で解除し、本文枠は一枚絵の表示中と同じ位置と大きさ', (await cgNow(page)) === null && (await plainDialogue(page)).rect === newsFrame);
+  if (pick === 0) {
+    // 第14便の2枚：AUTO・既読SKIP・次の選択肢まで で送っても、1行だけの一枚絵が次の行に残らない。追加行（c30-001-p8）は旧い既読では未読
+    const cgId = async () => { const c = await cgNow(page); return c ? c.file.replace('.webp', '') : ''; };
+    await resumeAt('c03-040-p1');
+    await clickText(page, 'AUTO');
+    await page.waitForFunction(() => KIT.s.lineId === 'c03-041', null, { timeout: 15000 });
+    const autoOn = await cgId();
+    await page.waitForFunction(() => KIT.s.lineId === 'c03-042', null, { timeout: 15000 });
+    const autoOff = await cgId();
+    await clickText(page, 'AUTO');
+    check('AUTO：c03-041 で大山のマウンド姿を出し、c03-042 で解除してベンチに戻る（立ち絵なし）', autoOn === 'oyama-mound-set' && autoOff === '' && (await portraitNow(page)).length === 0 && (await show(page)).bg.includes('hosho-field-bench'), autoOn + ' / ' + autoOff);
+    // 旧い既読：c30-001-p8 を足す前に national-opponents を読んだ保存。追加行だけが未読で、既読SKIP はそこで止まり一枚絵を出す
+    await page.evaluate((key) => {
+      const raw = JSON.parse(localStorage.getItem(key));
+      const ids = [...KIT.byId.keys()];
+      raw.seen = ids.filter((id) => id !== 'c30-001-p8').map((id) => id + '#' + KitValidate.hashLine(KIT.byId.get(id).line));
+      raw.auto = { ...raw.auto, at: 'c30-001' };
+      localStorage.setItem(key, JSON.stringify(raw));
+    }, SAVE_KEY);
+    await resumeHere(page);
+    const seenP8 = await page.evaluate(() => KIT.s.seen.has('c30-001-p8#' + KitValidate.hashLine(KIT.byId.get('c30-001-p8').line)));
+    await clickText(page, '既読SKIP');
+    await page.waitForFunction(() => !KIT.s.skip_on, null, { timeout: 30000 }).catch(() => {});
+    await waitCg();
+    check('旧い既読の保存：追加行 c30-001-p8 は未読で、既読SKIP は c30-001-p8 で止まり、甲子園初戦の一枚絵を出す（日和の立ち絵は重ねない）', !seenP8 && (await show(page)).lineId === 'c30-001-p8' && (await cgId()) === 'c30-koshien-before-first-game' && (await portraitNow(page)).length === 0, (await show(page)).lineId);
+    // すべて既読：既読SKIP と 次の選択肢まで で一枚絵の行を通り過ぎても、止まった行に一枚絵が残らない
+    await page.evaluate((key) => {
+      const raw = JSON.parse(localStorage.getItem(key));
+      raw.seen = [...KIT.byId.keys()].map((id) => id + '#' + KitValidate.hashLine(KIT.byId.get(id).line));
+      raw.auto = { ...raw.auto, at: 'c30-001-p6' };
+      localStorage.setItem(key, JSON.stringify(raw));
+    }, SAVE_KEY);
+    await resumeHere(page);
+    await clickText(page, '既読SKIP');
+    await page.waitForFunction(() => !KIT.s.skip_on, null, { timeout: 30000 }).catch(() => {});
+    const skipStop = (await show(page)).lineId;
+    check('すべて既読：既読SKIP で c30-001-p8 を通り過ぎ、止まった行（' + skipStop + '）に一枚絵が残らない', skipStop !== 'c30-001-p8' && (await cgId()) === '', skipStop);
+    await resumeAt('c03-040');
+    await ncPress(page);
+    const nc = await ncState(page);
+    check('すべて既読：次の選択肢まで で c03-041 を通り過ぎ、止まった行（' + nc.line + '）に一枚絵が残らず、表示はその行の指定どおり', !['c03-040', 'c03-041'].includes(nc.line) && (await cgId()) === '' && nc.shownOk, JSON.stringify({ line: nc.line, shownOk: nc.shownOk }));
+  }
   await ctx.close();
 }
 
@@ -1905,7 +1951,7 @@ async function removedCgFlow(browser, viewport) {
   await page.waitForFunction(() => KIT.s.screen === 'title');
   await clickText(page, 'CG鑑賞');
   const cards = await page.evaluate(() => [...document.querySelectorAll('.kit-cg-card')].map((b) => ({ open: !b.classList.contains('locked'), img: b.querySelector('img') ? b.querySelector('img').getAttribute('src') : '' })));
-  check('CG 鑑賞は11項目で、壊れた項目・削除した画像への参照がない', cards.length === 11 && !cards.some((c) => REMOVED.some((id) => c.img.includes(id))), JSON.stringify(cards));
+  check('CG 鑑賞は13項目で、壊れた項目・削除した画像への参照がない', cards.length === 13 && !cards.some((c) => REMOVED.some((id) => c.img.includes(id))), JSON.stringify(cards));
   await clickText(page, '閉じる');
 
   section('既読SKIP（' + size + '）');
@@ -2220,7 +2266,7 @@ async function sasakiDaydreamFlow(browser, viewport) {
   const cards = await page.evaluate(() => [...document.querySelectorAll('.kit-cg-card')].map((b) => ({ open: !b.classList.contains('locked'), text: b.getAttribute('aria-label') || '' })));
   const ids = await page.evaluate(() => Object.keys(KIT_GAME.assets.cgs));
   const i16 = ids.indexOf('c16-sasaki-daydream-bride');
-  check('CG 鑑賞は11項目で、佐々木の花嫁は「北陵戦・終盤」として解放済み。陶酔の差分は項目にない', cards.length === 11 && i16 >= 0 && cards[i16].open && /北陵戦・終盤/.test(cards[i16].text) && !ids.some((x) => /daydream$/.test(x) && /sasaki-game/.test(x)), JSON.stringify(cards));
+  check('CG 鑑賞は13項目で、佐々木の花嫁は「北陵戦・終盤」として解放済み。陶酔の差分は項目にない', cards.length === 13 && i16 >= 0 && cards[i16].open && /北陵戦・終盤/.test(cards[i16].text) && !ids.some((x) => /daydream$/.test(x) && /sasaki-game/.test(x)), JSON.stringify(cards));
   await clickText(page, '閉じる');
   await ctx.close();
 }
@@ -2371,10 +2417,10 @@ async function revealFlow(browser, viewport) {
   await page.waitForFunction(() => KIT.s.screen === 'title', null, { timeout: 8000 }).catch(() => {});
   k = await st();
   check('終了画面のあとタイトルへ移り、一枚絵と演出の状態を残さない', (await page.evaluate(() => KIT.s.screen)) === 'title' && k.cg === '' && k.phase === 'none', JSON.stringify(k));
-  // CG 鑑賞：11枚。ここで通った一枚絵は解放されている
+  // CG 鑑賞：13枚。ここで通った一枚絵は解放されている
   await clickText(page, 'CG鑑賞');
   const cards = await page.evaluate(() => [...document.querySelectorAll('.kit-cg-card')].map((b) => (b.classList.contains('locked') ? '-' : '+') + b.getAttribute('aria-label')));
-  check('CG 鑑賞は11項目で、通った第5便の一枚絵（涙・剛・影の笑み・満面の笑み・幕切れ）は解放されている', cards.length === 11 && ['決勝のあと', '休日の駅前', '龍成との再戦'].every((t) => cards.includes('+' + t)) && cards.filter((t) => t === '+優勝インタビュー').length === 2, cards.join(' '));
+  check('CG 鑑賞は13項目で、通った第5便の一枚絵（涙・剛・影の笑み・満面の笑み・幕切れ）は解放されている', cards.length === 13 && ['決勝のあと', '休日の駅前', '龍成との再戦'].every((t) => cards.includes('+' + t)) && cards.filter((t) => t === '+優勝インタビュー').length === 2, cards.join(' '));
   await clickText(page, '閉じる');
   await ctx.close();
 }
@@ -3795,14 +3841,14 @@ async function batch08Flow(browser, viewport) {
   await clickText(page, 'CG鑑賞');
   const cards = await page.evaluate(() => [...document.querySelectorAll('.kit-cg-card')].map((b) => (b.classList.contains('locked') ? '-' : '+') + b.getAttribute('aria-label')));
   await clickText(page, '閉じる');
-  check(size + '：CG 鑑賞は11項目で、到達後は「就任初日」が解放されている', cards.length === 11 && cards.includes('+就任初日'), cards.join(' '));
+  check(size + '：CG 鑑賞は13項目で、到達後は「就任初日」が解放されている', cards.length === 13 && cards.includes('+就任初日'), cards.join(' '));
   await ctx.close();
   // 未到達の新しい保存では未解放
   const ctx2 = await browser.newContext({ viewport });
   const p2 = await openGame(ctx2, { speedZero: true });
   await p2.getByRole('button', { name: 'CG鑑賞', exact: true }).click();
   const cards2 = await p2.evaluate(() => [...document.querySelectorAll('.kit-cg-card')].map((b) => (b.classList.contains('locked') ? '-' : '+') + b.getAttribute('aria-label')));
-  check(size + '：未到達では「就任初日」は未解放（題名を出さない）', cards2.length === 11 && !cards2.includes('+就任初日') && cards2.every((c) => c === '-未解放'), cards2.join(' '));
+  check(size + '：未到達では「就任初日」は未解放（題名を出さない）', cards2.length === 13 && !cards2.includes('+就任初日') && cards2.every((c) => c === '-未解放'), cards2.join(' '));
   await ctx2.close();
 }
 

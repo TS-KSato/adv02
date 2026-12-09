@@ -1,6 +1,6 @@
 // 『きみのための甲子園』の作品データ。冒頭から優勝エンド「本当の約束」までの全編。本文の写しは docs/scenario/（tests/game/scenario-docs.js で作る）。
 // 本文・分岐を変えたら node tests/game/scenario-docs.js --write でシナリオ資料を書き直す（一致は tests/game/data.js で確かめる）。
-// 背景32枚と挿絵2枚、立ち絵51枚、一枚絵11枚。音素材は未登録。素材の使い方は docs/03-assets-and-staging.md。
+// 背景32枚と挿絵2枚、立ち絵51枚、一枚絵13枚。音素材は未登録。素材の使い方は docs/03-assets-and-staging.md。
 window.KIT_GAME = {
   id: 'novelgame02-koshien',
   title: 'きみのための甲子園',
@@ -161,6 +161,9 @@ window.KIT_GAME = {
       'c36-ending-leap': { src: 'assets/cg/c36-ending-leap.webp', title: '優勝インタビュー' },
       // 第8便
       'c11m-misora-first-impression': { src: 'assets/cg/c11m-misora-first-impression.webp', title: '就任初日' },
+      // 第14便
+      'oyama-mound-set': { src: 'assets/cg/oyama-mound-set.webp', title: 'マウンドの大山' },
+      'c30-koshien-before-first-game': { src: 'assets/cg/c30-koshien-before-first-game.webp', title: '甲子園初戦' },
     },
     bgm: {},
     ambience: {},
@@ -2032,6 +2035,7 @@ window.KIT_GAME = {
         { id: 'c30-001-p5', speaker: 'okada', text: "前で捕られても、投げるまでに一拍あるってことか。" },
         { id: 'c30-001-p6', speaker: 'senpai', text: "なら決まりだ。打ったら走れ。\n2塁にいたら、ライト前で止まるなよ。" },
         { id: 'c30-001-p7', text: "返事がそろった。\n三浦はもう、外野へ走るつもりでスパイクのひもを締め直していた。" },
+        { id: 'c30-001-p8', text: "スタンドの歓声が、すぐそこに聞こえる。\nここで負ければ、俺たちの夏は終わる。" }, // 試合開始前の静けさ（第14便の一枚絵をこの1行だけ出す）
         { id: 'c30-002', text: "1回表の攻撃が終わり、俺はスコアブックを守備のページに返した。\nグラブを取りに戻った先輩が、隣の小宮に声をかけた。" },
         { id: 'c30-003', speaker: 'senpai', text: "さっき監督が「小宮」って呼んでたな。お前、何したんだよ。" },
         { id: 'c30-004', speaker: 'komiya', text: "タオルがたまたま僕の足元に落ちたんです。拾って渡しただけですよ。" },
@@ -3150,6 +3154,7 @@ window.KIT_GAME = {
     { at: 'c30-001', portrait: { slot: 'left', clear: true } }, // 甲子園のベンチ：場面の始まり
     { at: 'c30-001', portrait: { slot: 'right', clear: true } }, // （同じ）
     { at: 'c30-001-p1', portrait: { slot: 'left', char: 'hiyori', expr: 'school-summer-trackpants-cap-normal' } }, // 星浜の打順表を貼る日和
+    { at: 'c30-001-p8', portrait: { slot: 'left', clear: true } }, // 第14便の一枚絵（甲子園初戦の開始前）：日和の立ち絵を重ねない
     { at: 'c30-002', portrait: { slot: 'left', clear: true } }, // 1回表のあと
     { at: 'c30-002', portrait: { slot: 'right', char: 'komiya', expr: 'game-uniform-normal' } }, // 先輩に聞かれる小宮
     { at: 'c30-006', portrait: { slot: 'right', clear: true } }, // 試合の経過
@@ -3262,6 +3267,8 @@ window.KIT_GAME = {
     // 一枚絵第2便。人物の心理・主観の絵。区間の次の行で、その行の背景と立ち絵に戻る
     { at: 'c01-009', cg: { id: 'hirano-field-visit-vision', until: 'c01-011' } }, // 5-1：朝練を見る平野の主観（c01-012 で解除）
     { at: 'c04-005', cg: { id: 'c04-misora-arrival', until: 'c04-007' } }, // 5-4：美空の登場（平野が一瞬で受け取った美しさ・光・髪の動き）。c04-008 で通常画面へ。c04-005 は最初に本文枠を隠す（game-reveal.js）
+    { at: 'c03-041', cg: { id: 'oyama-mound-set' } }, // 第14便：投球前の大山（この1行だけ。c03-042 でベンチの通常画面へ）
+    { at: 'c30-001-p8', cg: { id: 'c30-koshien-before-first-game' } }, // 第14便：甲子園初戦の開始前（この1行だけ。c30-002 で甲子園のベンチへ）
     { at: 'c11m-001k', cg: { id: 'c11m-misora-first-impression' } }, // 第8便：河本の記憶に焼き付いた初対面の美空（この1行だけ。台詞と同時に出す。c11m-002 で回想の通常画面へ）
     { at: 'c16-004', cg: { id: 'c16-sasaki-daydream-bride' } }, // 5-16：佐々木の妄想（この1行だけ。c16-004a で打席の通常画面へ）
     { at: 'c20-004', cg: { id: 'c20-misora-tears', until: 'c20-005a' } }, // 5-20：美空の涙（c20-005b で夕日のベンチへ）。c20-004 は最初に本文枠を隠して絵を見せる（game-reveal.js）
