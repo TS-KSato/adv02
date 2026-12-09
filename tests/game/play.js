@@ -4176,7 +4176,9 @@ async function proofreadFlow(browser, viewport, full) {
   check(size + '：変更・追加した本文（c06-009b ほか9行）が、本文枠に欠けずに収まる', bad.length === 0, bad.slice(0, 2).join(' / '));
   // 採用した本文修正（5-3 大山の初球、5-6 美空の口調、5-13 帝嶺学院の紹介と斎藤・大山の会話、5-26 田原・小宮と平野の評価）
   const ADOPTED = ['c03-042-p1', 'c03-042-p1a', 'c03-042-p1b', 'c03-042-p1c', 'c03-042-p2', 'c06e-006', 'c13-001', 'c13-001a', 'c13-001b', 'c13-001c', 'c13-001d', 'c13-002',
-    'c13-017', 'c13-018', 'c13-019', 'c26a-003', 'c26a-006a', 'c26a-008', 'c26b-005a', 'c26b-007'];
+    'c13-017', 'c13-018', 'c13-019', 'c26a-003', 'c26a-006a', 'c26a-008', 'c26b-005a', 'c26b-007',
+    // 本文の微調整（地の文の心の声・河本の8勝と15勝への平野の反応）
+    'c05-012', 'c06a-004', 'c09e-006', 'c10-012-p1', 'c10-030', 'c10-033-p1', 'c12-016', 'c21-009', 'c24a-005'];
   const badA = [];
   for (const id of ADOPTED) {
     await page.evaluate((id) => KIT.goLine(id, { jump: true, instant: true }), id);
@@ -4199,7 +4201,9 @@ async function proofreadFlow(browser, viewport, full) {
   const routesA = [['c03-042', 'c03-042-p3', ['c03-042', 'c03-042-p1', 'c03-042-p1a', 'c03-042-p1b', 'c03-042-p1c', 'c03-042-p2', 'c03-042-p3'], ['c03-042-p1a', 'c03-042-p1b', 'c03-042-p1c']],
     ['c13-001', 'c13-003', ['c13-001', 'c13-001a', 'c13-001b', 'c13-001c', 'c13-001d', 'c13-002', 'c13-003'], ['c13-001a', 'c13-001b', 'c13-001c', 'c13-001d']],
     ['c26a-005', 'c26a-007', ['c26a-005', 'c26a-006', 'c26a-006a', 'c26a-007'], ['c26a-006a']],
-    ['c26b-005', 'c26b-006', ['c26b-005', 'c26b-005a', 'c26b-006'], ['c26b-005a']]];
+    ['c26b-005', 'c26b-006', ['c26b-005', 'c26b-005a', 'c26b-006'], ['c26b-005a']],
+    ['c10-012', 'c10-013', ['c10-012', 'c10-012-p1', 'c10-013'], ['c10-012-p1']],
+    ['c10-033', 'c10-033-p1', ['c10-033', 'c10-033-p1'], ['c10-033-p1']]];
   const seqBad = [];
   const portsAt = {};
   for (const [from, to, want, added] of routesA) {
@@ -4209,21 +4213,25 @@ async function proofreadFlow(browser, viewport, full) {
     if (JSON.stringify(ids) !== JSON.stringify(want)) seqBad.push(from + ' ' + ids.join(','));
     for (const id of added) { const i = ids.indexOf(id); if (i < 1 || got[i].ports !== got[i - 1].ports || !got[i].prose || !got[i].fits) seqBad.push(id + ' ' + JSON.stringify(got[i])); }
   }
-  check(size + '：通常送りで、追加行（c03-042-p1a〜p1c・c13-001a〜d・c26a-006a・c26b-005a）が既存の行の間に順に出て、立ち絵は直前の行と同じ', seqBad.length === 0, seqBad.slice(0, 3).join(' / '));
+  check(size + '：通常送りで、追加行（c03-042-p1a〜p1c・c13-001a〜d・c26a-006a・c26b-005a・c10-012-p1・c10-033-p1）が既存の行の間に順に出て、立ち絵は直前の行と同じ', seqBad.length === 0, seqBad.slice(0, 3).join(' / '));
   await goTo('c26a-006a');
   const evalTahara = await st();
   await goTo('c26b-005a');
   const evalKomiya = await st();
   check(size + '：平野の評価（c26a-006a・c26b-005a）は平野の台詞として出る', evalTahara.speaker === '平野' && evalKomiya.speaker === '平野', evalTahara.speaker + ' / ' + evalKomiya.speaker);
+  // 地の文の心の声（c05-012・c06a-004・c10-030・c24a-005）と、追加の地の文（c10-012-p1）は話者なし。8勝・15勝への反応（c10-033-p1・c12-016）は平野の心の声
+  const spk = {};
+  for (const id of ['c05-012', 'c06a-004', 'c10-012-p1', 'c10-030', 'c24a-005', 'c21-009', 'c10-033-p1', 'c12-016']) { await goTo(id); spk[id] = (await st()).speaker; }
+  check(size + '：c05-012・c06a-004・c10-012-p1・c10-030・c24a-005・c21-009 は地の文（話者なし）、c10-033-p1・c12-016 は平野', ['c05-012', 'c06a-004', 'c10-012-p1', 'c10-030', 'c24a-005', 'c21-009'].every((id) => spk[id] === '') && spk['c10-033-p1'] === '平野' && spk['c12-016'] === '平野', JSON.stringify(spk));
   if (full) {
     // 保存からの再開：追加行の保存から、同じ行・同じ立ち絵で始まる
     const resumeBad = [];
-    for (const id of ['c03-042-p1b', 'c13-001b', 'c26a-006a', 'c26b-005a']) {
+    for (const id of ['c03-042-p1b', 'c13-001b', 'c26a-006a', 'c26b-005a', 'c10-012-p1', 'c10-033-p1']) {
       await goTo(id);
       const s = await st();
       if (s.line !== id || !s.prose || s.ports !== portsAt[id]) resumeBad.push(id + ' ' + JSON.stringify(s));
     }
-    check(size + '：追加行（c03-042-p1b・c13-001b・c26a-006a・c26b-005a）の保存から再開すると、同じ行・同じ立ち絵で始まる', resumeBad.length === 0, resumeBad.join(' / '));
+    check(size + '：追加行（c03-042-p1b・c13-001b・c26a-006a・c26b-005a・c10-012-p1・c10-033-p1）の保存から再開すると、同じ行・同じ立ち絵で始まる', resumeBad.length === 0, resumeBad.join(' / '));
     // 既読：変更前の本文で読んだ行は未読に戻り、追加行も未読。ほかの既読と保存位置は残る。既読SKIP は最初の変更行で止まる
     await page.evaluate((key) => {
       const raw = JSON.parse(localStorage.getItem(key));
@@ -4243,6 +4251,25 @@ async function proofreadFlow(browser, viewport, full) {
     await page.waitForFunction(() => !KIT.s.skip_on, null, { timeout: 30000 }).catch(() => {});
     const sk = await st();
     check(size + '：既読SKIP は c13-014 から送り、変更した c13-017（未読）で止まる', sk.line === 'c13-017', sk.line);
+    // 本文の微調整：変更前の本文（c12-016 は話者なしの地の文）で読んだ行は未読、追加行も未読。ほかの既読と保存位置は残り、既読SKIP は追加行で止まる
+    await page.evaluate((key) => {
+      const raw = JSON.parse(localStorage.getItem(key));
+      const ids = [...KIT.byId.keys()];
+      const H = (id) => id + '#' + KitValidate.hashLine(KIT.byId.get(id).line);
+      const old = (id, line) => id + '#' + KitValidate.hashLine(line);
+      raw.seen = ids.slice(ids.indexOf('c10-001'), ids.indexOf('c12-020')).filter((id) => !['c10-012-p1', 'c10-030', 'c10-033-p1', 'c12-016'].includes(id)).map(H)
+        .concat([old('c10-030', { id: 'c10-030', text: '河本さんが大山の正面に回った。\nカゴを持ったままの先輩が、場所を空けるように足をずらした。\n止めに入るつもりはなさそうだった。' }),
+          old('c12-016', { id: 'c12-016', text: '新聞に載っていた数字は8勝だった。\nあの記事が出るだけでもすごいのに、そこからあと7つ。\nあんな小さな声で言ったのに、\n河本さんがいなくなっても、俺の耳には15という数字が残っていた。' })]);
+      raw.auto.at = 'c10-008';
+      localStorage.setItem(key, JSON.stringify(raw));
+    }, SAVE_KEY);
+    await resumeHere(page);
+    const rt = await page.evaluate(() => { const has = (id) => KIT.s.seen.has(id + '#' + KitValidate.hashLine(KIT.byId.get(id).line)); return { unread: ['c10-012-p1', 'c10-030', 'c10-033-p1', 'c12-016'].filter(has), keep: ['c10-012', 'c10-013', 'c10-033', 'c12-015', 'c12-017'].every(has), line: KIT.s.lineId }; });
+    check(size + '：変更前の本文で読んだ c10-030・c12-016 と追加行 c10-012-p1・c10-033-p1 は未読。ほかの既読と保存位置（c10-008）は残る', rt.unread.length === 0 && rt.keep && rt.line === 'c10-008', JSON.stringify(rt));
+    await clickText(page, '既読SKIP');
+    await page.waitForFunction(() => !KIT.s.skip_on, null, { timeout: 30000 }).catch(() => {});
+    const sk2 = await st();
+    check(size + '：既読SKIP は c10-008 から送り、追加した c10-012-p1（未読）で止まる', sk2.line === 'c10-012-p1', sk2.line);
   }
   // 採用した本文修正（5-5「先輩に聞く」の先輩の本気、5-6 守備のファイル、全編の物の呼び方：質問のメモ・書き写した記録・コピー・組分け表・練習メニューなど）
   const PROPS = ['c05s-003', 'c05s-005', 'c05s-006', 'c05s-007', 'c05s-008a', 'c05s-008b', 'c05s-009', 'c05s-013a', 'c05s-013b', 'c06-002', 'c06-002a', 'c06-002b', 'c06-002c', 'c06-002d',
