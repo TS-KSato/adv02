@@ -6,6 +6,7 @@
 // ・後から始まった切り替えがあれば、前の切り替えは捨てる（高速送り・既読SKIP で古い画像が後から出ない）。
 // ・読み込みに失敗した画像は、その部分だけ現在の画像を残し、window.KIT_STAGE.errors と console.warn に記録する。本文の進行は止めない。
 // ・タイトルへ戻るとき（状態なし）は、キットのまま消す。
+// ・作品画面に入った直後で背景がまだ出ていないときだけ、その行の背景が読み込めた時点で背景を先に出す（残す背景がないので、黒のまま待たない）。
 (function () {
   'use strict';
   var kit = window.KIT, game = window.KIT_GAME;
@@ -74,6 +75,20 @@
     if (urls.every(function (u) { return ready[u]; })) return apply([]);
     stage.pending = my;
     kit.s.cg = st.cg;
+    // 背景がまだ出ていない（つづきから・読込・章から始める直後で、最初の画像を読み込み中）ときは、残す背景がない。
+    // 送るたびに前の切り替えは捨てられるので、全部がそろうのを待つと、読み込みの遅い間は何行送っても背景が出ない（下地の黒のまま）。
+    // このときだけ、その行の背景が読み込めた時点で背景を先に出す（立ち絵・一枚絵は従来どおり、そろってから下で切り替える）。
+    var firstBg = bgUrl(st);
+    if (firstBg && !st.cg && !(stage.applied && stage.applied.bg)) {
+      preload(firstBg).then(function (ok) {
+        if (!ok || my !== stage.seq || stage.pending !== my || (stage.applied && stage.applied.bg)) return;
+        var cur = stage.applied || { portraits: { left: null, right: null }, cg: null };
+        var partial = Object.assign({}, st, { portraits: Object.assign({}, cur.portraits), cg: cur.cg || null });
+        stage.applied = partial;
+        originalUpdate.call(kit, partial);
+        kit.s.cg = st.cg;
+      });
+    }
     Promise.all(urls.map(function (u) { return preload(u).then(function (ok) { return ok ? null : u; }); })).then(function (res) {
       var failed = res.filter(Boolean);
       failed.forEach(function (u) {

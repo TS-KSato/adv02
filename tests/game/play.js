@@ -1662,6 +1662,35 @@ async function stageSwitching(browser, viewport) {
   await runOrder('既読SKIP');
   await ctx.close();
 
+  // 最初の画像を読み込み中に送る（つづきからの直後で、まだ画面に背景がない）：その行の背景が読み込めた時点で背景を先に出す。
+  // 送るたびに前の切り替えが捨てられ、背景の読み込みが済んでいても立ち絵を待って何行も黒（下地）のままになる不具合の再発防止（1年目・春 c07-028〜c07-031）。
+  // キャッシュのない新しい文脈で、背景は 300ms、立ち絵は 2500ms で返す（立ち絵がそろう前に、背景が出ることを確かめる）
+  section('画像の切り替え（' + size + '）：つづきからの直後、最初の画像の読み込み中に送る');
+  const ctx3 = await browser.newContext({ viewport });
+  await ctx3.route(/\/assets\/(backgrounds|portraits|cg)\//, async (route) => { await new Promise((r) => setTimeout(r, /\/backgrounds\//.test(route.request().url()) ? 300 : 2500)); await continueRoute(route); });
+  const page3 = await openGame(ctx3, { speedZero: true });
+  await clickText(page3, 'はじめから');
+  await page3.evaluate((key) => { const raw = JSON.parse(localStorage.getItem(key)); raw.auto.at = 'c07-028'; localStorage.setItem(key, JSON.stringify(raw)); }, SAVE_KEY);
+  const ctx4 = await browser.newContext({ viewport, storageState: await ctx3.storageState() }); // 保存だけを引き継ぎ、画像のキャッシュのない文脈で開き直す
+  await ctx3.close();
+  await ctx4.route(/\/assets\/(backgrounds|portraits|cg)\//, async (route) => { await new Promise((r) => setTimeout(r, /\/backgrounds\//.test(route.request().url()) ? 300 : 2500)); await continueRoute(route); });
+  const page4 = await openGame(ctx4, { speedZero: true });
+  await installRecorder(page4);
+  await clickText(page4, 'つづきから');
+  await page4.waitForFunction(() => KIT.s.screen === 'play');
+  for (let i = 0; i < 3; i++) await page4.click('.kit-dialogue'); // 読み込みを待たずに c07-031 まで送る
+  await page4.waitForTimeout(1000);
+  const early = await page4.evaluate(() => ({ line: KIT.s.lineId, pending: !!KIT_STAGE.pending, bg: document.querySelector('.kit-bg').style.backgroundImage, ports: document.querySelectorAll('.kit-portrait img').length }));
+  await settled(page4);
+  await page4.waitForTimeout(150);
+  const rec4 = await page4.evaluate(() => window.__rec);
+  const wantResume = await expectedShown(page4, 'c07-031');
+  check('つづきからの直後、最初の画像の読み込み中に送っても、その行の背景が読み込めた時点で背景を出す（立ち絵を待って黒のままにしない）',
+    early.line === 'c07-031' && early.pending && early.bg.includes('hosho-field-afternoon') && early.ports === 0, JSON.stringify(early));
+  check('背景を先に出したあとも、立ち絵がそろった時点でその行の画面へ切り替わり、別の行の背景・人物は出さない',
+    rec4.applied.at(-1) === wantResume && rec4.applied.every((s) => s === '||' || s === 'hosho-field-afternoon.webp||' || s === wantResume), JSON.stringify(rec4.applied));
+  await ctx4.close();
+
   section('画像の切り替え（' + size + '）：読み込みに失敗した画像');
   const ctx2 = await browser.newContext({ viewport });
   const failing = 'hosho-classroom';
@@ -2934,7 +2963,9 @@ async function oyamaScaleCheck(browser, viewport) {
     const q = ls.find((l) => l.file.startsWith(({ shinjo: 'saito' }[partner] || partner) + '-')); // 斎藤の立ち絵のファイル名は saito-（人物キーは shinjo のまま）
     const ratio = o && q ? o.height / q.height : 0;
     const headO = o && o.top + TOP.oyama / 1280 * o.height, headQ = q && q.top + TOP[partner] / 1280 * q.height;
-    check(id + '：大山（' + (o && o.file) + '）は相手（' + partner + '）の約104%の大きさ', ratio > 1.03 && ratio < 1.06, ratio.toFixed(3));
+    // 田原は練習着・試合用とも通常の92%（docs/03-assets-and-staging.md「5.5」）なので、大山（104%）は田原の約113%（81 / 71.8・172 / 152）
+    const want = partner === 'tahara' ? [1.11, 1.15, '約113%'] : [1.03, 1.06, '約104%'];
+    check(id + '：大山（' + (o && o.file) + '）は相手（' + partner + '）の' + want[2] + 'の大きさ', ratio > want[0] && ratio < want[1], ratio.toFixed(3));
     check(id + '：大山の帽子は画面内で、顎（元画像の上から約240px）は本文枠の上、頭の高さは相手と大きく違わない（画面の高さの6%以内）', o && headO >= 0 && o.top + 240 / 1280 * o.height <= o.dialogueTop && Math.abs(headO - headQ) <= o.vh * 0.06, JSON.stringify({ headO, headQ, chin: o && o.top + 240 / 1280 * o.height, frame: o && o.dialogueTop }));
     // 画像の枠は透明な余白を含むので、高さの小さい画面では枠同士は重なる。顔の範囲（元画像の横 330〜530px）が重ならないことを確かめる
     const face = (l) => [l.left + 330 / 859 * l.width, l.left + 530 / 859 * l.width];
@@ -3895,7 +3926,7 @@ async function oyamaRetortFlow(browser, viewport) {
   await ctx.close();
 }
 
-// 第9便：田原と武藤の立ち絵（docs/03-assets-and-staging.md）。従来の倍率・位置のまま、顔が読め、操作の行・本文枠に顎が隠れず、隣の顔に重ならない
+// 第9便：田原と武藤の立ち絵（docs/03-assets-and-staging.md「5.5」）。田原は2枚共通で通常の92%、武藤は既定のまま。顔が読め、操作の行・本文枠に顎が隠れず、隣の顔に重ならない
 async function batch09Flow(browser, viewport, full) {
   const size = viewport.width + '×' + viewport.height;
   section('第9便：田原と武藤（' + size + '）');
@@ -4317,6 +4348,72 @@ async function proofreadFlow(browser, viewport, full) {
     await page.waitForFunction(() => !KIT.s.skip_on, null, { timeout: 30000 }).catch(() => {});
     const sk2 = await st();
     check(size + '：既読SKIP は c10-008 から送り、追加した c10-012-p1（未読）で止まる', sk2.line === 'c10-012-p1', sk2.line);
+  }
+  // 採用した台詞の修正（7件：c02e-003-p15・c08b-006・cwinter-028・cwinter-032・c26e-002-p3・c26e-002-p5・c30-025-p6）と、
+  // 日和の「練習の記録」と監督の「選手交代の表」を呼び分けるための前後の地の文（c26e-002-p1・c26e-002-p10）
+  const LINES7 = { 'c02e-003-p15': '平野', 'c08b-006': '日和', 'cwinter-028': '平野', 'cwinter-032': '大山', 'c26e-002-p1': '', 'c26e-002-p3': '日和', 'c26e-002-p5': '日和', 'c26e-002-p10': '', 'c30-025-p6': '三浦' };
+  const bad7 = [];
+  for (const [id, who] of Object.entries(LINES7)) {
+    await page.evaluate((id) => KIT.goLine(id, { jump: true, instant: true }), id);
+    const s = await st();
+    if (s.line !== id || !s.prose || !s.fits || !s.faceOk || s.speaker !== who) bad7.push(id + ' ' + JSON.stringify(s));
+  }
+  check(size + '：修正した台詞7件と前後の地の文2行（' + Object.keys(LINES7).length + '行）が、元の話者のまま本文枠に欠けずに収まり、立ち絵の顔が隠れない', bad7.length === 0, bad7.slice(0, 2).join(' / '));
+  // 通常送り：前後の行の順序は変わらず、修正した行は前の行と同じ立ち絵のまま（画像の指定を変えていない）
+  const routes7 = [['c02e-003-p14', 'c02e-003-p16', 'c02e-003-p15'], ['c08b-005', 'c08b-007', 'c08b-006'], ['cwinter-027', 'cwinter-029', 'cwinter-028'], ['cwinter-031', 'cwinter-033', 'cwinter-032'],
+    ['c26e-002', 'c26e-002-p2', 'c26e-002-p1'], ['c26e-002-p2', 'c26e-002-p6', 'c26e-002-p3'], ['c26e-002-p9', 'c26e-002-p11', 'c26e-002-p10'], ['c30-025-p5', 'c30-025-p7', 'c30-025-p6']];
+  const seq7 = [];
+  for (const [from, to, mid] of routes7) {
+    const got = await walkA(from, to);
+    const ids = got.map((x) => x.line);
+    const i = ids.indexOf(mid);
+    const order = Object.values(G.scenes).flatMap((sc) => sc.lines.map((l) => l.id));
+    const want = order.slice(order.indexOf(from), order.indexOf(to) + 1);
+    if (JSON.stringify(ids) !== JSON.stringify(want) || i < 1 || !got[i].prose || !got[i].fits) seq7.push(from + ' ' + ids.join(','));
+    else {
+      // 立ち絵は、その行の演出の指定から求めたものと同じ（画像の指定は変えていない）
+      const wantPorts = (await expectedShown(page, mid)).split('|')[2].split('+').filter(Boolean).sort().join('+');
+      const gotPorts = got[i].ports.split('+').filter(Boolean).map((x) => x.slice(2) + '.webp').sort().join('+');
+      if (wantPorts !== gotPorts) seq7.push(mid + ' 立ち絵 ' + gotPorts + ' / 指定 ' + wantPorts);
+    }
+  }
+  check(size + '：通常送りで、修正した行は前後の行のあいだに元の順で出て、本文枠に収まり、立ち絵はその行の演出の指定どおり', seq7.length === 0, seq7.slice(0, 3).join(' / '));
+  if (full) {
+    // 保存からの再開：修正した行の保存から、同じ行・同じ本文で始まる
+    const resume7 = [];
+    for (const id of ['c08b-006', 'cwinter-032', 'c26e-002-p3', 'c30-025-p6']) { await goTo(id); const s = await st(); if (s.line !== id || !s.prose || s.speaker !== LINES7[id]) resume7.push(id + ' ' + JSON.stringify(s)); }
+    check(size + '：修正した行（c08b-006・cwinter-032・c26e-002-p3・c30-025-p6）の保存から再開すると、同じ行・修正後の本文・同じ話者で始まる', resume7.length === 0, resume7.join(' / '));
+    // 既読：変更前の本文で読んだ行は未読に戻り、ほかの既読と保存位置は残る。既読SKIP は最初の変更行で止まる
+    await page.evaluate((key) => {
+      const raw = JSON.parse(localStorage.getItem(key));
+      const ids = [...KIT.byId.keys()];
+      const H = (id) => id + '#' + KitValidate.hashLine(KIT.byId.get(id).line);
+      const old = (id, text) => id + '#' + KitValidate.hashLine({ ...KIT.byId.get(id).line, text });
+      const OLD = {
+        'c02e-003-p15': 'きた。捕る形は同じなのに、\n止まってからの重さが残る。',
+        'c08b-006': '平野くんが、机を拭いてから書いてた日から。',
+        'cwinter-028': '中学で、ベースの手前で捕って、踏むのが遅れたことがある。\nそれから毎日、入る足だけやってた。',
+        'cwinter-032': 'こいつは入る場所がずれねえ。投げやすい。\n捕りにくいとこに入るやつと組むと、俺の練習が減る。',
+        'c26e-002-p1': '7回の守りが終わると、監督が膝の上の組分け表を開いた。\n練習試合の後半は、控えの2年と1年を順に出すと、\n前から決まっていた。',
+        'c26e-002-p3': '練習の組分け表、監督に渡してあるの。\n誰がいつ、どこで何をしてたか、全部書いてあるよ。',
+        'c26e-002-p5': '代わるね。打球の方向は、私の字で書くから。',
+        'c26e-002-p10': '監督は手元の組分け表と俺の顔を、一度ずつ見た。\n自分で読み上げたばかりの表だった。',
+        'c30-025-p6': '外野フライで1点、っていうのも数に入れとかないとな。\n1本でつなぐのを待ってたら、9回が来る。',
+      };
+      raw.seen = ids.slice(ids.indexOf('c08b-001'), ids.indexOf('c08b-007') + 1).filter((id) => !OLD[id]).map(H)
+        .concat(['c02e-003-p14', 'c02e-003-p16', 'cwinter-027', 'cwinter-029', 'cwinter-031', 'cwinter-033', 'c26e-002-p2', 'c26e-002-p4', 'c26e-002-p6', 'c26e-002-p9', 'c26e-002-p11', 'c30-025-p5', 'c30-025-p7'].map(H))
+        .concat(Object.entries(OLD).map(([id, text]) => old(id, text)));
+      raw.auto.at = 'c08b-001';
+      localStorage.setItem(key, JSON.stringify(raw));
+    }, SAVE_KEY);
+    await resumeHere(page);
+    const r7 = await page.evaluate((ids) => { const has = (id) => KIT.s.seen.has(id + '#' + KitValidate.hashLine(KIT.byId.get(id).line));
+      return { changed: ids.filter(has), keep: ['c08b-005', 'c08b-007', 'c02e-003-p14', 'cwinter-033', 'c26e-002-p4', 'c30-025-p7'].every(has), line: KIT.s.lineId }; }, Object.keys(LINES7));
+    check(size + '：変更前の本文で読んだ9行は未読に戻り、ほかの既読と保存位置（c08b-001）は残る', r7.changed.length === 0 && r7.keep && r7.line === 'c08b-001', JSON.stringify(r7));
+    await clickText(page, '既読SKIP');
+    await page.waitForFunction(() => !KIT.s.skip_on, null, { timeout: 30000 }).catch(() => {});
+    const sk7 = await st();
+    check(size + '：既読SKIP は c08b-001 から送り、変更した c08b-006（未読）で止まる', sk7.line === 'c08b-006' && sk7.prose, sk7.line);
   }
   // 採用した本文修正（5-5「先輩に聞く」の先輩の本気、5-6 守備のファイル、全編の物の呼び方：質問のメモ・書き写した記録・コピー・組分け表・練習メニューなど）
   const PROPS = ['c05s-003', 'c05s-005', 'c05s-006', 'c05s-007', 'c05s-008a', 'c05s-008b', 'c05s-009', 'c05s-013a', 'c05s-013b', 'c06-002', 'c06-002a', 'c06-002b', 'c06-002c', 'c06-002d',
