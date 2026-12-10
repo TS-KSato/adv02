@@ -1405,7 +1405,7 @@ check('一枚絵の区間は通常の立ち絵を重ねない', allIds.filter(id
   const W = { KIT_GAME: G };
   new Function('window', read('game-scene-label.js'))(W);
   const SW = W.GAME_SCENE_SWITCHES || [];
-  check('場面の途中の切り替えは 34 か所（本編の29か所と、5つの終了画面。2年目5月の練習試合は1日の場面になり、c26e-001 の切り替えを外した）', SW.length === 34, String(SW.length));
+  check('場面の途中の切り替えは 35 か所（本編の30か所と、5つの終了画面。2年目5月の練習試合は1日の場面になり、c26e-001 の切り替えを外した。名簿の日の晩の神条家 csummer-020 を足した）', SW.length === 35, String(SW.length));
   const endSw = SW.filter((w) => ['c29k-005', 'c31k-009', 'c32m-007', 'c33l-010', 'c36-022'].includes(w.at));
   check('終了画面の案内は「後日｜（場所）」で、結末の名前や結果を出さない（敗北系：スーパーのレジ、優勝：神条家の居間）', endSw.length === 5 && endSw.every((w) => w.label === (w.at === 'c36-022' ? '後日｜神条家の居間' : '後日｜スーパーのレジ') && !w.flashback), JSON.stringify(endSw));
   const allLines = Object.keys(G.scenes).flatMap((k) => G.scenes[k].lines.map((l) => l.id));
@@ -1508,9 +1508,24 @@ check('一枚絵の区間は通常の立ち絵を重ねない', allIds.filter(id
 // 平野の選手としての練習と出場（docs/scenario/02-first-summer.md、docs/scenario/04-second-spring.md）
 {
   const xp = G.scenes['summer-extra-practice'];
-  check('1年目の夏の自主練：名簿の場面（csummer-019 で監督を追う）のあとに別の日として入り、北陵戦の前で合流する',
-    G.scenes['summer-roster'].lines.at(-1).id === 'csummer-019' && /名簿を出してから何日か/.test(xp.lines[0].text)
+  const rosterIds = G.scenes['summer-roster'].lines.map((l) => l.id);
+  check('1年目の夏の自主練：名簿の場面（csummer-019 で監督を追い、その晩の神条家 csummer-020〜csummer-025 で終わる）のあとに別の日として入り、北陵戦の前で合流する',
+    JSON.stringify(rosterIds.slice(rosterIds.indexOf('csummer-019'))) === JSON.stringify(['csummer-019', 'csummer-020', 'csummer-021', 'csummer-022', 'csummer-023', 'csummer-024', 'csummer-025'])
+    && /^その晩、神条家。/.test(lineById.get('csummer-020').text) && /名簿を出してから何日か/.test(xp.lines[0].text)
     && ['summer-practice-fielding', 'summer-practice-batting'].every((k) => G.scenes[k].next === 'regional-quarterfinal'));
+  {
+    // 1年目の夏の大山の起用（docs/01-story-guide.md「1年目の夏の大山の起用」）
+    const order = ['summer-roster', 'summer-extra-practice', 'regional-quarterfinal', 'sasaki-called', 'sasaki-home-run', 'newspaper-and-scorebook', 'what-her-face-means', 'oyama-injury'].flatMap((k) => G.scenes[k].lines.map((l) => l.id));
+    const night = ['csummer-020', 'csummer-021', 'csummer-022', 'csummer-023', 'csummer-024', 'csummer-025'].map((id) => lineById.get(id));
+    const policy = ['csummer-023', 'c14-001b', 'c14-001e', 'cnews-018'].map((id) => lineById.get(id));
+    check('1年目の夏の起用：厳の心の声（csummer-023）→ 美空が伝える（c14-001b）→ 先輩の受け取り（c14-001e）→ 平野の理解（cnews-018）の順で、負傷（c18-007）より前',
+      ['csummer-023', 'c14-001b', 'c14-001e', 'cnews-018', 'c18-007'].every((id, i, a) => i === 0 || order.indexOf(a[i - 1]) < order.indexOf(id))
+      && policy[0].speaker === 'gen' && /^（.*）$/s.test(policy[0].text) && policy[1].speaker === 'misora' && policy[1].text === '大山は、ライト。'
+      && policy[2].speaker === 'senpai' && /^（.*）$/s.test(policy[2].text) && policy[3].speaker === 'hirano' && /すごいな、神条監督。）$/.test(policy[3].text));
+    check('1年目の夏の起用：厳の場面に美空・平野の台詞はなく、起用の理由に怪我・学年・弱点を持ち出さない',
+      night.every((l) => !['misora', 'hirano'].includes(l.speaker)) && /部屋へ上がったあと/.test(night[0].text)
+      && !policy.concat(night).some((l) => /怪我|けが|1年だから|制球|体力/.test(l.text)));
+  }
   check('自主練の選択肢は2つ（守備・打撃）。どちらも選手として前へ進む選択で、フラグは hiranoFieldWork・hiranoBatWork だけを立てる',
     JSON.stringify(xp.choices.map((c) => [c.text, c.to, c.set])) === JSON.stringify([['先輩のノックで、セカンドに入る', 'summer-practice-fielding', { hiranoFieldWork: true }], ['岡田と交代で、置きティーを打つ', 'summer-practice-batting', { hiranoBatWork: true }]]));
   check('選択前に、両方の行動（先輩のノック・岡田の置きティー）と、記録の仕事が済んでいることを示す', /ノック/.test(lineById.get('cxp-003').text) && /置きティー/.test(lineById.get('cxp-005').text) && /記録の仕事は、もう終わっている/.test(lineById.get('cxp-009').text));

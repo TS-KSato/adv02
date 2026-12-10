@@ -1043,6 +1043,12 @@ window.KIT_GAME = {
         { id: 'csummer-017', text: "控えの欄まで来て、指が止まった。\n練習のノートには書く。\n試合のページでは、代打の欄にもまだ書いた覚えがない。" },
         { id: 'csummer-018', text: "「佐々木」。" },
         { id: 'csummer-019', text: "廊下で監督の足音が遠ざかっていく。\n俺は名簿と表を持って、戸口まで出た。" },
+        { id: 'csummer-020', text: "その晩、神条家。\n美空が自分の部屋へ上がったあと、\n厳は居間のテーブルに、春からの練習試合の記録を広げた。" }, // 1年目の夏の起用方針：厳の内心（平野・美空はいない。プレイヤーだけが見る）
+        { id: 'csummer-021', text: "上級生の投手が投げた回を、1人ずつ指でたどった。\n県内の相手には、どの投手も大きく崩れていなかった。" },
+        { id: 'csummer-022', text: "大山の名前のところでは、投げた回より先に、打席の結果で指が止まった。" },
+        { id: 'csummer-023', speaker: 'gen', text: "（今の投手で勝てるうちは、それでいい。\n大山がいなけりゃ勝てんチームにはしない。\nだが、あの打力は外せん。投げない日はライトだ。）" },
+        { id: 'csummer-024', text: "厳は新しい紙を取り、先に上級生の投手の名前を並べた。\nその下に大山の名前を書き、横に「ライト」と添えた。" },
+        { id: 'csummer-025', text: "書き終えた紙は畳んで、\n美空が明日持っていく練習メニューの間に挟んだ。" },
       ],
       next: 'summer-extra-practice',
     },
@@ -1103,6 +1109,11 @@ window.KIT_GAME = {
       title: '1年目・夏の県大会準々決勝｜北陵戦',
       lines: [
         { id: 'c14-001', text: "準々決勝の朝、日和がベンチに冷えたボトルを並べた。\n試合が始まるころには、\nボトルの下にできた水の輪が、ひとつずつつながっていた。" },
+        { id: 'c14-001a', text: "ボトルを並べ終えた日和を、監督が呼んだ。\n鞄から畳んだ紙を出して開き、先発の名前を読み上げた。\nここまでの試合と同じ、3年の先輩だった。" }, // 厳の起用の指示（csummer-024）を美空が実行する。平野は紙の中身を知らない
+        { id: 'c14-001b', speaker: 'misora', text: "大山は、ライト。" },
+        { id: 'c14-001c', text: "日和はうなずいて、打順表のライトの欄に大山の名前を書いた。" },
+        { id: 'c14-001d', text: "名前を呼ばれた先輩は、ボールを握ったまま、監督の横顔を見ていた。" },
+        { id: 'c14-001e', speaker: 'senpai', text: "（大山ばっかりじゃない。\n俺たちのことも、ちゃんと見てくれてるんだな……。）" }, // 先発の3年の先輩の心の声（平野は知らない）
         { id: 'c14-002', text: "相手は北陵高校。\n組み合わせが決まった日に中田先輩が、\n「毎年、この辺まで来るとあいつらがいる」と言った学校だ。" },
         { id: 'c14-002-p1', text: "試合前、日和が、新聞から写した北陵の試合結果をベンチの端に広げた。\n中田先輩がのぞき込んで、「何点取られてる」と聞いた。" },
         { id: 'c14-002-p2', speaker: 'hiyori', text: "北陵はここまで3試合で、失点が2。\n四球は全部で1つだけ。長打は1本も打たれてない。\n前の試合の1点も、内野安打から送りバントで進められて、\n次の単打で返された点。" },
@@ -1127,6 +1138,7 @@ window.KIT_GAME = {
         { id: 'c14-011', text: "日和が答える前に、守備へ出ろと声がかかった。\n先輩はグラブをつかみ、さっき打球を捕られた場所へ走っていった。" },
         { id: 'c14-011-p1', text: "守備位置に着くと、中田先輩はグラブでマウンドの先輩を指した。" },
         { id: 'c14-011-p2', speaker: 'nakata', text: "打たせていいぞ！　こっちに来たら俺が取る！" },
+        { id: 'c14-011-p2a', text: "4回表、マウンドの先輩は北陵の打者を3人で片づけた。\nそのうち2つは、中田先輩の前に転がったゴロだった。" },
         { id: 'c14-011-p3', text: "5回裏、2アウト2塁。\n打順は、去年の秋に北陵のエースと当たった先輩に回ってきた。" },
         { id: 'c14-011-p4', text: "打席へ向かう前に、先輩はバットを握り直した。\n一度ほどいた指を、また同じ順に巻きつけている。\n肩が、守備から戻ってきたときより上がっていた。" },
         { id: 'c14-011-p5', text: "監督が打順表を持ったまま、俺のほうへ体を寄せてきた。" },
@@ -1251,6 +1263,8 @@ window.KIT_GAME = {
         { id: 'cnews-014', text: "大山は新聞の切れ端に目もくれず、部室を出た。\n廊下の向こうで、再生を少し戻してくれという声が聞こえた。" },
         { id: 'cnews-015', text: "俺は昨日のスコアブックを開いた。\n1塁に大山がいなければ、佐々木先輩が柵越えを打っても同点だった。\n大山のマスから佐々木先輩のマスまで、鉛筆の線を目でたどった。" },
         { id: 'cnews-016', text: "新聞の切れ端を重ねて机の端に寄せ、\nもう一度、昨日のスコアに目を落とした。" },
+        { id: 'cnews-017', text: "北陵の攻撃のページには、3年の先輩から始まった継投が書いてある。\n9回までで、北陵の得点は2点だけ。\n大山は、1球も投げていない。" }, // 上級生投手の記録と大山の打撃（cnews-015）から、平野が起用の理由に気づく
+        { id: 'cnews-018', speaker: 'hirano', text: "（そうか……大山に投げさせなくても勝てる。\n打線には大山がいる。\nあいつ1人で勝つチームにはしないってことか。\n……すごいな、神条監督。）" },
       ],
       next: 'what-her-face-means',
     },
@@ -2696,6 +2710,7 @@ window.KIT_GAME = {
     { at: 'csummer-001', bg: 'hosho-clubroom' }, // 幕間：部室
     { at: 'csummer-010', bg: 'hosho-field-afternoon' }, // 練習：打撃ケージ
     { at: 'csummer-014', bg: 'hosho-clubroom' }, // 帰り支度の部室
+    { at: 'csummer-020', bg: 'kamijo-living-room-night' }, // その晩、神条家の居間（厳が起用を書く）
     { at: 'cxp-001', bg: 'hosho-field-sunset' }, // 1年目の夏：大会前の練習のあと（自主練の選択と両分岐）
     { at: 'cxf-001', bg: 'hosho-field-sunset' }, // 分岐：先輩のノックでセカンドに入る
     { at: 'cxb-001', bg: 'hosho-field-sunset' }, // 分岐：岡田と交代で置きティー
@@ -2983,10 +2998,16 @@ window.KIT_GAME = {
     { at: 'csummer-010', portrait: { slot: 'right', char: 'sasaki', expr: 'practice-normal' } }, // 打撃ケージの後ろで球を拾う佐々木
     { at: 'csummer-014', portrait: { slot: 'right', char: 'misora', expr: 'game-uniform-normal' } }, // 部室の戸を少し開けて名簿を差し入れる監督（佐々木は残さない）
     { at: 'csummer-016', portrait: { slot: 'right', clear: true } }, // 名簿を読む平野。名簿の「佐々木」は本人を出さない
+    { at: 'csummer-020', portrait: { slot: 'left', char: 'gen', expr: 'casual-normal' } }, // その晩の神条家の居間：記録を広げる厳（美空は部屋へ上がったあとなので出さない）
+    { at: 'csummer-020', portrait: { slot: 'right', clear: true } }, // （同じ）
     { at: 'cxp-001', portrait: { slot: 'left', clear: true } }, // 自主練の場面：先輩・岡田は立ち絵なし（平野の視点）
     { at: 'cxp-001', portrait: { slot: 'right', clear: true } }, // （同じ）
     { at: 'c14-001', portrait: { slot: 'left', clear: true } }, // 5-14 北陵戦の朝：場面の始まり
     { at: 'c14-001', portrait: { slot: 'right', clear: true } }, // （同じ）
+    { at: 'c14-001a', portrait: { slot: 'left', char: 'hiyori', expr: 'school-summer-trackpants-cap-normal' } }, // 監督に呼ばれる日和
+    { at: 'c14-001a', portrait: { slot: 'right', char: 'misora', expr: 'game-uniform-normal' } }, // 畳んだ紙を開いて先発を読み上げる監督
+    { at: 'c14-001d', portrait: { slot: 'left', clear: true } }, // 先発の先輩へ焦点が移る（名前のない先輩は出さない）
+    { at: 'c14-001d', portrait: { slot: 'right', clear: true } }, // （同じ）
     { at: 'c14-002-p1', portrait: { slot: 'left', char: 'hiyori', expr: 'school-summer-trackpants-cap-normal' } }, // 試合前：北陵の結果を広げる日和
     { at: 'c14-002-p1', portrait: { slot: 'right', char: 'nakata', expr: 'game-uniform-normal' } }, // のぞき込む中田（試合用ユニフォーム）
     { at: 'c14-002-p11', portrait: { slot: 'left', clear: true } }, // 中田が素振りの場所へ離れる

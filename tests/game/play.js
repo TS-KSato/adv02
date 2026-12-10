@@ -2161,9 +2161,9 @@ async function placementFlowInPlay(browser, viewport) {
     return { seen, wrong, bad: rec.bad };
   };
   const ranges = [
-    ['c13-013', 'csummer-016', 0, '5-13 斎藤との接触 → 夏の名簿'],
-    ['c14-011-p4', 'c15-029', 0, '北陵戦のベンチ → 佐々木の指名（廊下の回想・北陵ベンチ・鳳翔ベンチ）'],
-    ['c16-013', 'cnews-016', 0, '本塁打のあとのベンチ・通路 → 新聞の章間（一枚絵の前後）'],
+    ['c13-013', 'cxp-001', 0, '5-13 斎藤との接触 → 夏の名簿 → その晩の神条家 → 自主練'],
+    ['c14-001', 'c15-029', 0, '北陵戦の朝（起用を伝える監督）→ ベンチ → 佐々木の指名（廊下の回想・北陵ベンチ・鳳翔ベンチ）'],
+    ['c16-013', 'c17-001', 0, '本塁打のあとのベンチ・通路 → 新聞の章間（一枚絵の前後・平野の気づき）'],
     ['c17-001', 'c17-024', 0, '北陵戦の回想 → 神条家の居間'],
     ['c18-pre-a', 'c19-016', 0, '大山の負傷（練習・家・試合・病院）→ 龍成戦の朝'],
     ['c20-005e', 'c20-010', 0, '敗戦後：鳳翔ベンチ・龍成ベンチ・松葉杖の大山'],
@@ -2183,12 +2183,12 @@ async function placementFlowInPlay(browser, viewport) {
     check(name + '：送りの全フレームで、背景が空（黒）にならず、未読込の画像を出さない', w.bad.length === 0, w.bad.slice(0, 3).join(' / '));
   }
   section('全編の立ち絵配置：途中からの再開（' + size + '）');
-  for (const id of ['c13-024', 'csummer-012', 'c15-010', 'c15-014', 'c18-021', 'c20-008', 'c24-005', 'c26a-008', 'c26b-008', 'c26e-002-p8', 'c29d-005', 'c33d-001k', 'c33l-003', 'c36-013']) {
+  for (const id of ['c13-024', 'csummer-012', 'csummer-023', 'c14-001b', 'c14-001e', 'cnews-018', 'c15-010', 'c15-014', 'c18-021', 'c20-008', 'c24-005', 'c26a-008', 'c26b-008', 'c26e-002-p8', 'c29d-005', 'c33d-001k', 'c33l-003', 'c36-013']) {
     await goTo(id); await settled(page); await waitPortraitLoaded(page);
     check(id + ' の保存から「つづきから」で、同じ人物・衣装・配置になる', (await shownState()) === (await expectedShown(page, id)), await shownState());
   }
   section('全編の立ち絵配置：既読SKIP（' + size + '）');
-  for (const [from, until] of [['c13-013', 'csummer-016'], ['c14-011-p4', 'c15-029']]) {
+  for (const [from, until] of [['c13-013', 'csummer-025'], ['c14-001', 'c15-029']]) {
     await goTo(from);
     await clickText(page, '既読SKIP');
     await page.waitForFunction(() => !KIT.s.skip_on, null, { timeout: 60000 }).catch(() => {});
@@ -3502,11 +3502,11 @@ async function hiranoPlayerFlow(browser, viewport, full) {
       portraits: document.querySelectorAll('.kit-portrait img').length, texts: cs.map((c) => c.textContent),
       choicesOk: cs.every((c) => { const a = R(c); return c.scrollWidth <= c.clientWidth + 1 && a.left >= 0 && a.right <= innerWidth && a.top >= 0 && !hit(a, d) && !hit(a, sc) && !hit(a, bar); }) };
   }));
-  // 名簿の場面の最後（csummer-019）から、通常の送りで別の日の練習へ。選択肢は2つで、画面に収まる
-  await goTo('csummer-019');
+  // 名簿の場面の最後（その晩の神条家 csummer-025）から、通常の送りで別の日の練習へ。選択肢は2つで、画面に収まる
+  await goTo('csummer-025');
   await advance(page);
   let s = await st();
-  check(size + '：名簿の場面（監督を追う csummer-019）のあと、別の日の自主練（cxp-001）へ進む', s.line === 'cxp-001' && s.label === '1年目・夏の県大会前｜鳳翔グラウンド' && s.portraits === 0, JSON.stringify(s));
+  check(size + '：名簿の場面（その晩の神条家 csummer-025 まで）のあと、別の日の自主練（cxp-001）へ進み、厳の立ち絵を残さない', s.line === 'cxp-001' && s.label === '1年目・夏の県大会前｜鳳翔グラウンド' && s.portraits === 0, JSON.stringify(s));
   for (let i = 0; i < 20 && !(await page.evaluate(() => KIT.s.choicesVisible)); i++) await advance(page);
   s = await st();
   check(size + '：自主練の選択肢（守備・打撃）が出て、見切れず、本文枠・場面名・操作ボタンに重ならない', s.choices && JSON.stringify(s.texts) === JSON.stringify(['先輩のノックで、セカンドに入る', '岡田と交代で、置きティーを打つ']) && s.choicesOk, JSON.stringify(s));
