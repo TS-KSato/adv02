@@ -359,3 +359,60 @@
 .game-chapter-list .game-chapter { width: 100%; min-height: 44px; text-align: left; padding-left: 14px; }
 .game-chapter-list .game-chapter.locked { color: rgba(242, 239, 232, 0.4); border-style: dashed; cursor: default; }
 .game-chapters .kit-btn:focus-visible { outline: 2px solid var(--kit-accent); outline-offset: 2px; }
+
+/* タイトルのメニュー：「登場人物紹介」を足して7項目になったので、高さ500px以下の表示領域でも2列にして画面内に収める（高さ360px以下は上の .game-short と同じ） */
+.kit-root.game-compact .kit-title .game-title-menu { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: clamp(300px, 46vw, 420px); }
+.kit-root.game-compact .kit-title .game-title-menu .kit-note { grid-column: 1 / -1; }
+
+/* 登場人物紹介（game-profiles.js、docs/04-system.md「2.13」）。画面全体の作品側の dialog。上に題名と「タイトルへ戻る」、左に立ち絵、右に名前と紹介文、下に前後の移動。
+   紹介文だけが枠の中でスクロールし、操作のボタンは常に画面内に残す。立ち絵は本編の指定（.kit-portrait-img）を使わず、描かれた範囲を枠に合わせる。 */
+.game-profiles {
+  position: fixed; inset: 0; width: auto; height: auto; max-width: none; max-height: none; margin: 0; border: 0;
+  box-sizing: border-box; color: var(--kit-ink, #f2efe8); background: #15151d;
+  padding: max(10px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) max(10px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
+}
+.game-profiles::backdrop { background: rgba(0, 0, 0, 0.6); }
+.game-profiles[open] {
+  display: grid; gap: 10px 20px;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-areas: "top top" "por card" "nav nav";
+}
+.game-profiles-top { grid-area: top; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 8px; border-bottom: 1px solid var(--kit-line, rgba(255, 255, 255, 0.18)); }
+.game-profiles-heading { margin: 0; font-size: 18px; }
+.game-profiles-portrait { grid-area: por; position: relative; overflow: hidden; container-type: size; min-height: 0; }
+.game-profiles-img {
+  /* 描かれた範囲（--dw×--dh、中心 --cx・--cy、元画像の px）が枠に収まる最大の尺度 --s（1px あたりの長さ） */
+  --s: min(100cqh / var(--dh), 100cqw / var(--dw));
+  position: absolute; max-width: none; width: auto; height: calc(var(--s) * 1280);
+  left: calc(50cqw - var(--s) * var(--cx)); top: calc(50cqh - var(--s) * var(--cy));
+}
+.game-profiles-card { grid-area: card; display: flex; flex-direction: column; min-height: 0; max-width: 40em; align-self: center; max-height: 100%; }
+.game-profiles-name { margin: 0 0 10px; font-size: 24px; color: var(--kit-accent, #e8c77a); }
+.game-profiles-text {
+  min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 12px 14px;
+  background: var(--kit-panel, rgba(12, 12, 18, 0.82)); border: 1px solid var(--kit-line, rgba(255, 255, 255, 0.18)); border-radius: 8px;
+}
+.game-profiles-text p { margin: 0; font-size: 17px; line-height: 1.8; }
+.game-profiles-nav { grid-area: nav; display: flex; align-items: center; justify-content: center; gap: 16px; }
+.game-profiles-pos { min-width: 4.5em; text-align: center; font-variant-numeric: tabular-nums; color: var(--kit-muted, #b8b2a6); }
+.game-profiles .kit-btn { min-height: 44px; min-width: 96px; }
+.game-profiles .kit-btn:focus-visible, .game-profiles-text:focus-visible { outline: 2px solid var(--kit-accent, #e8c77a); outline-offset: 2px; }
+/* 高さ500px以下：余白と文字を少し詰める */
+.kit-root.game-compact .game-profiles[open] { gap: 6px 14px; }
+.kit-root.game-compact .game-profiles-top { padding-bottom: 4px; }
+.kit-root.game-compact .game-profiles-heading { font-size: 16px; }
+.kit-root.game-compact .game-profiles-name { font-size: 18px; margin-bottom: 6px; }
+.kit-root.game-compact .game-profiles-text { padding: 8px 10px; }
+.kit-root.game-compact .game-profiles-text p { font-size: 15px; line-height: 1.65; }
+.kit-root.game-compact .game-profiles .kit-btn { min-height: 40px; }
+/* 高さ360px以下：前後の移動を上の行へまとめ、紹介文に高さを残す（題名は読み上げ用に残して隠す） */
+.kit-root.game-short .game-profiles[open] { grid-template-rows: auto minmax(0, 1fr); grid-template-areas: "nav top" "por card"; }
+.kit-root.game-short .game-profiles-nav { justify-content: flex-start; gap: 8px; }
+.kit-root.game-short .game-profiles-top { justify-content: flex-end; border-bottom: 0; padding-bottom: 0; }
+.kit-root.game-short .game-profiles-heading { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.kit-root.game-short .game-profiles .kit-btn { min-width: 72px; }
+/* 縦向き：立ち絵・名前と紹介文を縦に並べる */
+@media (orientation: portrait) {
+  .game-profiles[open] { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 2fr) minmax(0, 3fr) auto; grid-template-areas: "top" "por" "card" "nav"; }
+  .game-profiles-card { align-self: stretch; max-width: none; }
+}

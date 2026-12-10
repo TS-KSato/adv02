@@ -10,7 +10,7 @@
 | 2 | [02-characters-and-timeline.md](02-characters-and-timeline.md) | 人物表（話者キー・学年・役割）、人物ごとの設定、守備位置と背番号、呼称と口調、人物が知っていること、時系列、学校、対戦歴 |
 | 3 | [scenario/README.md](scenario/README.md) | 全編の本文。プレイヤーが読む順に7つの資料に分け、分岐の条件・行き先・合流を示す（`01-first-spring.md` 〜 `07-endings.md`） |
 | 4 | [03-assets-and-staging.md](03-assets-and-staging.md) | 素材の一覧、背景・立ち絵・一枚絵の使い方と表示区間、配置と倍率、誇張と事実の対応、CG鑑賞 |
-| 5 | [04-system.md](04-system.md) | 操作、選択肢とフラグ、勝敗の判定、場面案内、画面の大きさごとの配置、保存と旧い保存の移行、既読 |
+| 5 | [04-system.md](04-system.md) | 操作、章から始める・登場人物紹介、選択肢とフラグ、勝敗の判定、場面案内、画面の大きさごとの配置、保存と旧い保存の移行、既読 |
 | 6 | [05-development-and-testing.md](05-development-and-testing.md) | 開発環境と起動、試験の構成、部分試験と全体試験、CI、マージ前の確認、公開、固定キット |
 
 - 番号は、新しく参加した人が読む順序です。シナリオ資料の中の番号（01〜07）は、プレイヤーが読む順序です。

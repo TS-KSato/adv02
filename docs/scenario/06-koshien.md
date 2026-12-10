@@ -254,6 +254,8 @@
 
 `c30-025-p12`　日和｜港南の映像、明日の朝までにまとめておくね。
 
+`c30-025-p13`　岡田｜助かる。朝のうちに見とく。
+
 次へ：[`konan-press`](#konan-press)
 
 <!-- /scene: national-opponents -->
