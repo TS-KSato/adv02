@@ -242,6 +242,17 @@
 
   .kit-root.game-compact .kit-portrait-img[src$="oyama-game-uniform-normal.webp"] { height: calc(172 * var(--ph)); max-width: none; margin-top: calc(-4 * var(--ph)); }
 
+/* 田原の練習着・試合用ユニフォーム（docs/03-assets-and-staging.md「5. 立ち絵」）。2枚は描かれた範囲が同じ（上端 24px〜下端 1269px、横 144〜712px）で、
+   既定の倍率では頭・肩・胴が隣の大山より一回り大きく見えた。縦横同じ比率で通常の 92% にする（高さのある画面：78% → 71.8%、下端そろえはキットの既定のまま）。
+   92% で帽子の幅は大山とほぼ同じ、肩幅と胴の厚みは大山より広く、がっしりした体格は残る。2枚は共通の倍率で、衣装で尺度が変わらない。
+   高さの小さい画面（165% → 152%、上端そろえ）は、縮めた分だけ頭が上に残るので 4 だけ下げ、頭頂を大山とほぼ同じ高さにする。
+   顎（元画像の上から約240px）は 152% で 4 下げても、既定の人物の顎（約272px、165%）より上にあり、低い画面の縮小の基準（game-layout.js）を超えない。 */
+.kit-portrait-img[src$="tahara-practice-normal.webp"],
+.kit-portrait-img[src$="tahara-game-uniform-normal.webp"] { height: 71.8%; }
+/* 高さの小さい表示領域（game-layout.js が .game-compact を付ける） */
+  .kit-root.game-compact .kit-portrait-img[src$="tahara-practice-normal.webp"],
+  .kit-root.game-compact .kit-portrait-img[src$="tahara-game-uniform-normal.webp"] { height: calc(152 * var(--ph)); max-width: none; margin-top: calc(4 * var(--ph)); }
+
 
 /* 美空の部屋着（通常頭身。docs/03-assets-and-staging.md「5. 立ち絵」）。この2枚は人物が画像の中で大きく描かれている（上端の結び目から足元まで 12〜1264px、
    頭も大きめ）ので、通常の美空と同じ倍率では頭と肩が大きく見える。通常の美空の頭と肩の見かけの大きさを基準に、通常の 94% にする

@@ -721,9 +721,9 @@ section('選手としての平野と、先輩の一歩');
   const ids = (a, b, pre) => Array.from({ length: b - a + 1 }, (_, i) => pre + String(a + i).padStart(3, '0'));
   check('追加A：冬の章間の翌日、投内連係で平野が2塁に入り、大山の送球を受けて1塁へ回す（cwinter-021〜034）',
     ids(21, 34, 'cwinter-').every((id) => sceneOf.get(id) === 'winter-records') && /投内連係/.test(t('cwinter-021')) && /2塁へは俺が入る/.test(t('cwinter-023')) && /球が来た/.test(t('cwinter-024')) && /1塁へ投げた/.test(t('cwinter-025')));
-  check('追加A：平野の短い言葉で、中学の失敗と反復が今の動きにつながる', ln.get('cwinter-028').speaker === 'hirano' && /中学/.test(t('cwinter-028')) && /毎日/.test(t('cwinter-028')));
+  check('追加A：平野の短い言葉で、中学の失敗と反復が今の動きにつながる（捕ることばかり考えてベースを踏むのが遅れ、それから足の運びを練習してきた）', ln.get('cwinter-028').speaker === 'hirano' && /中学のとき/.test(t('cwinter-028')) && /ベースを踏むのが遅れた/.test(t('cwinter-028')) && /足の運びはずっと練習してた/.test(t('cwinter-028')) && !/入る足だけ/.test(t('cwinter-028')));
   check('追加A：大山は自分の都合で平野を指名し、その中に技術の評価がある（礼や励ましではない）',
-    ln.get('cwinter-030').speaker === 'oyama' && /平野にしとけ/.test(t('cwinter-030')) && /入る場所がずれねえ。投げやすい/.test(t('cwinter-032')) && /俺の練習/.test(t('cwinter-032')) && !/頑張|すごい|ありがと/.test(t('cwinter-030') + t('cwinter-032')));
+    ln.get('cwinter-030').speaker === 'oyama' && /平野にしとけ/.test(t('cwinter-030')) && /投げたいとこにちゃんといる/.test(t('cwinter-032')) && /いちいち投げ直しになる/.test(t('cwinter-032')) && !/頑張|すごい|ありがと/.test(t('cwinter-030') + t('cwinter-032')));
   check('追加A：翌日の投内連係はグラウンド、その後は翌春の部室（二冊目）へ進む', V.stateAt(G, 'cwinter-021').bg === 'hosho-field-afternoon' && V.stateAt(G, 'csecond-001').bg === 'hosho-clubroom' && G.scenes['winter-records'].next === 'second-scorebook');
   check('追加B：北陵戦5回裏、前年の秋に北陵のエースに打ち取られた先輩の打席（c14-011-p3〜c14-012-p1）',
     sceneOf.get('c14-011-p3') === 'regional-quarterfinal' && /5回裏、2アウト2塁/.test(t('c14-011-p3')) && /去年の秋/.test(t('c14-011-p3')) && /握り直した/.test(t('c14-011-p4')) && /肩/.test(t('c14-011-p4')));
@@ -1178,7 +1178,7 @@ check('c08-021〜c08-023 は作者決定の確定文（形状の説明はせず�
 check('激怒の区間の本文に、硬球の形状や表情を説明し直す文がない', ['c08-021', 'c08-022', 'c08-023'].every((id) => !/ひしゃげ|縫い目|鬼の形相/.test(lineText(id))));
 check('c08-009 の給水のボトルの音は変えない', lineText('c08-009').startsWith('給水台のほうから、空のボトルをカゴに入れる音がした。'));
 check('game.css の表情差分の専用表示は、表情差分の画像名だけを対象にする（ほかの立ち絵の大きさを一括で変えない）',
-  (read('game.css').match(/\[src\$="([^"]+)"\]/g) || []).every((s) => /(?:nakata-practice-(?:rage|bashful|shock|confronting)|misora-game-uniform-(?:flustered-chibi|hush)|oyama-practice-angry|kawamoto-casual-shock|hirano-field-visit-vision|oyama-(?:practice-normal|game-uniform-normal)|misora-loungewear-(?:summer|winter)-normal|hiyori-(?:jersey-normal|jersey-cap-normal|school-summer-normal|school-summer-trackpants-cap-normal|school-summer-trackpants-normal))\.webp/.test(s)));
+  (read('game.css').match(/\[src\$="([^"]+)"\]/g) || []).every((s) => /(?:nakata-practice-(?:rage|bashful|shock|confronting)|misora-game-uniform-(?:flustered-chibi|hush)|oyama-practice-angry|kawamoto-casual-shock|hirano-field-visit-vision|oyama-(?:practice-normal|game-uniform-normal)|tahara-(?:practice-normal|game-uniform-normal)|misora-loungewear-(?:summer|winter)-normal|hiyori-(?:jersey-normal|jersey-cap-normal|school-summer-normal|school-summer-trackpants-cap-normal|school-summer-trackpants-normal))\.webp/.test(s)));
 check('game.css の一枚絵の調整は、平野の朝練見学だけを対象にする（新聞・白無垢の一枚絵には適用しない）', !/cnews-oyama-tears-newspaper|cbus-oyama-daydream-bride/.test(read('game.css')));
 
 section('相対パス（公開先 /adv02/ の下で動く）');
@@ -1518,9 +1518,9 @@ check('一枚絵の区間は通常の立ち絵を重ねない', allIds.filter(id
   const prepUsesNew = Object.values(G.scenes).some((sc) => (sc.choices || []).some((c) => c.when && /hiranoF|hiranoB/.test(String(c.when))));
   check('自主練のフラグは、平野の出場の分かれ道（rookies-teirei）だけで読み、試合の準備・勝敗の判定には使わない', JSON.stringify(usesNew) === '["rookies-teirei"]' && !prepUsesNew);
   check('技術の整合：ベースへ入る足は中学からの反復（冬の投内連係 cwinter-028 と同じ）。高校で磨くのは打球への1歩目／真っすぐへの間に合わせ方',
-    /ベースへ入る足なら、中学から毎日やってきた/.test(lineById.get('cxf-003').text) && /中学で、ベースの手前で捕って/.test(lineById.get('cwinter-028').text) && /中学では、足を高く上げて/.test(lineById.get('cxb-003').text));
+    /ベースへ入る足なら、中学から毎日やってきた/.test(lineById.get('cxf-003').text) && /中学のとき、捕ることばっかり考えて/.test(lineById.get('cwinter-028').text) && /足の運びはずっと練習してた/.test(lineById.get('cwinter-028').text) && /中学では、足を高く上げて/.test(lineById.get('cxb-003').text));
   check('一度で完成させない：守備は浮くのが早すぎる失敗、打撃は最初の詰まりと、最後まで残る足の上がり', /浮くのが早すぎた/.test(lineById.get('cxf-008').text) && /詰まった/.test(lineById.get('cxb-006').text) && /ときどき足が上がっていた/.test(lineById.get('cxb-012').text));
-  check('2年目5月の連休の練習試合：起用の理由（後半は控えの2年と1年を順に出す）と、出場中の記録は日和が受け持つ', /控えの2年と1年を順に出す/.test(lineById.get('c26e-002-p1').text) && /代わるね/.test(lineById.get('c26e-002-p5').text) && /日和の字/.test(lineById.get('c26e-002-z1').text));
+  check('2年目5月の連休の練習試合：起用の理由（後半は控えの2年と1年を順に出す）と、出場中の記録は日和が受け持つ', /控えの2年と1年を順に出す/.test(lineById.get('c26e-002-p1').text) && /^代わるね。記録はつけておくから。$/.test(lineById.get('c26e-002-p5').text) && !/字/.test(lineById.get('c26e-002-p5').text) && /日和の字/.test(lineById.get('c26e-002-z1').text));
   check('出場前の美空とのやり取り：近くにいてほしい美空と、「俺も選手ですよ。試合、出たいです」。出場は取り消さない', lineById.get('c26e-002-p8').speaker === 'misora' && /近くにいてくれたほうが/.test(lineById.get('c26e-002-p8').text) && lineById.get('c26e-002-p9').text === '監督、俺も選手ですよ。試合、出たいです。' && /行ってらっしゃい/.test(lineById.get('c26e-002-p11').text));
   check('成果：守備は1つの打球処理（1塁でアウト）、打撃は1本の中前打。得点は動かさず、旧い保存の共通描写は選択を前提にしない',
     /1塁手の胸に収まった/.test(lineById.get('c26f-005').text) && /中前/.test(lineById.get('c26g-007').text) && /その回は終わった/.test(lineById.get('c26g-006').text)
@@ -1630,7 +1630,15 @@ check('c11a-007 は大山「平野、お前モテねえだろ。」。直前の�
     && sha('tahara-game-uniform-normal') === '68ba254a206c445eeace64f4a9b8b15e038811a1ad067a975dbf7844670110bb'
     && sha('muto-game-uniform-normal') === '5f453b29829ce6c657af17c0a5c23cb0154f422badfb91c78893d055a1e2864a');
   check('本文は変えない：csecond-012 の大山の呼び方と、c26-001 の肩幅の記述', /あのデブ、使えそうだな/.test(lineById.get('csecond-012').text) && /大山より肩幅があった/.test(lineById.get('c26-001').text));
-  check('田原・武藤の立ち絵に専用の倍率・位置の指定を足していない（従来の規則のまま）', !/tahara|muto/.test(read('game.css')));
+  // 田原は練習着・試合用の2枚に共通の倍率（通常の92%）を当てる（docs/03-assets-and-staging.md「5.5」）。武藤は既定のまま
+  const css = read('game.css');
+  const taharaRules = css.match(/[^{}]*tahara[^{}]*\{[^}]*\}/g) || [];
+  check('武藤の立ち絵に専用の倍率・位置の指定を足していない（既定の規則のまま）', !/muto/.test(css));
+  check('田原の2枚（練習着・試合用）は同じ規則で、高さのある画面 71.8%（通常 78% の92%）、高さの小さい画面 152（165 の92%）・4 下げる。衣装で尺度が変わらない',
+    taharaRules.length === 2
+    && /\.kit-portrait-img\[src\$="tahara-practice-normal\.webp"\],\s*\.kit-portrait-img\[src\$="tahara-game-uniform-normal\.webp"\]\s*\{\s*height: 71\.8%;\s*\}/.test(taharaRules[0])
+    && /game-compact \.kit-portrait-img\[src\$="tahara-practice-normal\.webp"\],\s*\.kit-root\.game-compact \.kit-portrait-img\[src\$="tahara-game-uniform-normal\.webp"\]\s*\{\s*height: calc\(152 \* var\(--ph\)\); max-width: none; margin-top: calc\(4 \* var\(--ph\)\);\s*\}/.test(taharaRules[1]),
+    taharaRules.map((r) => r.replace(/\s+/g, ' ').slice(-200)).join(' / '));
 }
 
 // 佐々木の本塁打から翌朝・北陵戦の回想まで（2026年12月の作者指示。docs/scenario/02-first-summer.md ほか）
@@ -1788,9 +1796,11 @@ check('c11a-007 は大山「平野、お前モテねえだろ。」。直前の�
     && /組分け表の空いた枠/.test(t('cwinter-002')) && /練習のノートを棚に戻し/.test(t('cwinter-019')));
   check('複製した物は「コピー」、手で書き写すときは「書き写す」。複製物を「写し」と呼ぶ文が本文・選択肢にない（美空が名簿へ書き写し損ねた c15-010 などの、写す動作は残す）',
     !allIds.some((id) => /写し(?!た|て|損|間違)|写しを|写しの|写しと/.test(t(id).replace(/書き写/g, ''))) && !Object.values(G.scenes).some((sc) => (sc.choices || []).some((c) => /写し/.test(c.text))));
-  check('質問のメモ・書き写した記録・組分け表の呼び方（c08-033・c08-034・c08b-001・cwinter-001・c26e-002-p3）',
+  check('質問のメモ・書き写した記録・組分け表・練習の記録・選手交代の表の呼び方（c08-033・c08-034・c08b-001・cwinter-001・c26e-002-p1・p3・p10）',
     /書き写した記録や、\n質問のメモ/.test(t('c08-033')) && /^何度目かに、書き写した記録を渡すと/.test(t('c08-034')) && /監督に渡す記録を書き写すため/.test(t('c08b-001'))
-    && /明日の組分け表を広げていた/.test(t('cwinter-001')) && /^練習の組分け表、監督に渡してあるの。/.test(t('c26e-002-p3')));
+    && /明日の組分け表を広げていた/.test(t('cwinter-001')) && /^練習の記録、監督に渡しておいたよ。\n平野くんがセカンドに入ってたときのも。$/.test(t('c26e-002-p3'))
+    // 日和が監督に渡したのは実際の練習の記録で、監督が練習試合で読み上げるのは選手交代の表（組分け表＝練習の予定とは呼び分ける）
+    && /膝の上の選手交代の表を開いた/.test(t('c26e-002-p1')) && /^監督は手元の表と俺の顔を/.test(t('c26e-002-p10')) && !/組分け/.test(t('c26e-002-p1') + t('c26e-002-p3') + t('c26e-002-p10')));
   check('打順表のメモは両経路で打順表の裏に書き、勝利の経路で大山に差し出す（c29b-002・c29f-003・c29i-001）',
     /打順表の裏に/.test(t('c29b-002')) && /^俺は打順表の裏に、あとで大山に見せられるよう書いた。/.test(t('c29f-003')) && /打順表を差し出した/.test(t('c29i-001')));
   const pencil = allIds.filter((id) => /鉛筆/.test(t(id)));
