@@ -1450,7 +1450,7 @@ check('一枚絵の区間は通常の立ち絵を重ねない', allIds.filter(id
   const cgLeak = Object.entries(G.assets.cgs).filter(([, c]) => !c.title || SPOILER.test(c.title)).map(([id, c]) => id + ':' + c.title);
   check('CG 鑑賞の題名は、先の展開・結果を示さない', cgLeak.length === 0, cgLeak.join(' '));
   const idxRefs = [...read('index.html').matchAll(/src="([^"]+)"/g)].map((m) => m[1]);
-  check('index.html は場面案内 game-scene-label.js を game-ui.js の後に、「次の選択肢まで」game-nextchoice.js をその後に、表示領域に合わせた配置 game-layout.js をその後に、終了画面 game-ending.js をその後に、章から始める game-chapters.js を最後に読む（game-flashback.js は読まない）', idxRefs.indexOf('./game-scene-label.js') > idxRefs.indexOf('./game-ui.js') && idxRefs.indexOf('./game-ui.js') >= 0 && idxRefs.indexOf('./game-nextchoice.js') > idxRefs.indexOf('./game-scene-label.js') && idxRefs[idxRefs.length - 3] === './game-layout.js' && idxRefs[idxRefs.length - 2] === './game-ending.js' && idxRefs[idxRefs.length - 1] === './game-chapters.js' && !idxRefs.includes('./game-flashback.js') && !fs.existsSync(path.join(ROOT, 'game-flashback.js')));
+  check('index.html は場面案内 game-scene-label.js を game-ui.js の後に、「次の選択肢まで」game-nextchoice.js をその後に、表示領域に合わせた配置 game-layout.js をその後に、終了画面 game-ending.js をその後に、章から始める game-chapters.js をその後に、登場人物紹介 game-profiles.js を最後に読む（game-flashback.js は読まない）', idxRefs.indexOf('./game-scene-label.js') > idxRefs.indexOf('./game-ui.js') && idxRefs.indexOf('./game-ui.js') >= 0 && idxRefs.indexOf('./game-nextchoice.js') > idxRefs.indexOf('./game-scene-label.js') && idxRefs[idxRefs.length - 4] === './game-layout.js' && idxRefs[idxRefs.length - 3] === './game-ending.js' && idxRefs[idxRefs.length - 2] === './game-chapters.js' && idxRefs[idxRefs.length - 1] === './game-profiles.js' && !idxRefs.includes('./game-flashback.js') && !fs.existsSync(path.join(ROOT, 'game-flashback.js')));
 }
 
 
@@ -1958,6 +1958,48 @@ section('終了画面');
   const js = read('game-chapters.js');
   check('章の記録は通常の保存とは別のキー（kit:<作品ID>:v1:chapters）に置き、通常の保存のキー・形式は変えない', /MAIN_KEY \+ ':chapters'/.test(js) && /var MAIN_KEY = 'kit:' \+ game\.id \+ ':v1'/.test(js) && G.id === 'novelgame02-koshien');
   check('章から始める画面に、場面ID・行ID・フラグ名を出さない（表示する文言に ID を含めない）', CH.every((c) => !/[a-z]/i.test(c.title)));
+}
+
+section('登場人物紹介（E5 の特典）');
+{
+  const PR = G.profiles;
+  const NAMES = ['平野知樹', '神条美空', '大山翔', '中田', '佐々木', '日和', '河本', '斎藤柔斗', '神条厳'];
+  check('紹介は指定の9人で、並びと名前が固定どおり（フルネームのない人物に名前を足さない）', Array.isArray(PR) && JSON.stringify(PR.map((p) => p.name)) === JSON.stringify(NAMES), PR && PR.map((p) => p.name).join(','));
+  check('掲載しない人物（田原・小宮・武藤・剛・岡田・三浦・野原・名前のない先輩）は紹介に入れない', !PR.some((p) => /田原|小宮|武藤|剛|岡田|三浦|野原|先輩/.test(p.name)));
+  check('id は重ならず、紹介文は1段落（改行なし）で空でない', new Set(PR.map((p) => p.id)).size === PR.length && PR.every((p) => typeof p.text === 'string' && p.text.length > 40 && !/\n/.test(p.text)));
+  const NORMAL = ['game-uniform-normal', 'game-uniform-normal', 'game-uniform-normal', 'game-uniform-normal', 'game-uniform-normal', 'jersey-normal', 'casual-normal', 'game-uniform-normal', 'casual-normal'];
+  check('立ち絵は登録済みの通常の絵（妄想・負傷・涙・怒りなどの差分を使わない）', PR.every((p, i) => p.portrait && G.assets.portraits[p.portrait.char] && typeof G.assets.portraits[p.portrait.char][p.portrait.expr] === 'string' && p.portrait.expr === NORMAL[i])
+    && PR.every((p) => fs.existsSync(path.join(ROOT, G.assets.portraits[p.portrait.char][p.portrait.expr]))), PR.map((p) => p.portrait.char + ':' + p.portrait.expr).join(','));
+  check('平野を記録係・スコアラーとして定義しない（主人公で野球選手）', /^本作の主人公。/.test(PR[0].text) && !/スコアラー|記録係/.test(PR[0].text));
+  check('佐々木の紹介は、選ばれる未来に現実味がなかったところから代打指名で覚醒する', /現実味を持てずにいた/.test(PR[4].text) && /代打指名/.test(PR[4].text) && /覚醒/.test(PR[4].text));
+  check('厳の紹介は、解雇の理由（厳しすぎるとされる練習方法）と、娘を監督に据えた事情を含む', /厳しすぎるとされる練習方法が問題視され、解雇された/.test(PR[8].text) && /娘を監督に据える/.test(PR[8].text) && !/暴力|体罰|不祥事/.test(PR[8].text));
+  const doc = read('docs/04-system.md');
+  const rows = [...doc.matchAll(/^\| ([1-9]) \| ([^|`]+) \| `([a-z]+)`（`([a-z-]+)`） \|$/gm)].map((m) => [Number(m[1]), m[2], m[3], m[4]]);
+  check('docs/04-system.md「2.13」の掲載人物の表が game.js の profiles と一致する（並び・名前・立ち絵）', JSON.stringify(rows) === JSON.stringify(PR.map((p, i) => [i + 1, p.name, p.portrait.char, p.portrait.expr])), JSON.stringify(rows));
+  const js = read('game-profiles.js');
+  check('解放は E5 の終了画面の行の既読（現在の本文のハッシュ）だけで判定し、専用の保存キーを作らない', /ending === 'E5'/.test(js) && /kit\.s\.seen\.has\(E5_LINE \+ '#' \+ V\.hashLine/.test(js) && !/localStorage/.test(js) && !/persist\(/.test(js) && !/gallery/.test(js.replace(/^\s*\/\/.*$/gm, '')));
+  const W2 = {};
+  new Function('window', read('game-ending.js'))(W2);
+  const e5 = Object.entries(W2.GAME_ENDING_LINES || {}).find(([, v]) => v.ending === 'E5');
+  check('E5 の締めの行は c36-022（優勝の結末 real-promise の最後の行）', e5 && e5[0] === 'c36-022' && G.scenes['real-promise'].lines.slice(-1)[0].id === 'c36-022');
+  check('index.html は game-profiles.js を game-ending.js より後に読む', (() => { const h = read('index.html'); return h.indexOf('game-profiles.js') > h.indexOf('game-ending.js') && h.indexOf('game-ending.js') > 0; })());
+}
+
+section('日和と部員の関係・先輩の心の声');
+{
+  const L = (id) => lineById.get(id);
+  const order = Object.values(G.scenes).flatMap((sc) => sc.lines.map((l) => l.id));
+  const after = (a, b) => order.indexOf(b) === order.indexOf(a) + 1;
+  check('北陵戦の朝の先輩の心の声（c14-001e）は起用の安堵で、後半の c15-015「ちゃんと見てたんだな」とは言い回しを重ねない',
+    L('c14-001e').speaker === 'senpai' && L('c14-001e').text === '（大山が来たからって、\n俺たちの出番がなくなるわけじゃないんだな……。）'
+    && L('c15-015').speaker === 'senpai' && L('c15-015').text === '監督、佐々木が普段どれだけやってるか、ちゃんと見てたんだな……。' && !/見て/.test(L('c14-001e').text));
+  check('日和の気遣いへの短い返礼・信頼の返答（c08b-008・c26e-002-p5a・c30-025-p13）が、それぞれの行の直後にある',
+    L('c08b-008').speaker === 'hirano' && after('c08b-007', 'c08b-008') && L('c26e-002-p5a').speaker === 'hirano' && after('c26e-002-p5', 'c26e-002-p5a')
+    && L('c30-025-p13').speaker === 'okada' && after('c30-025-p12', 'c30-025-p13'));
+  check('平野の心の声（採用文）は2年目4月の部室（csecond-007a・csecond-007b）に一度だけある',
+    L('csecond-007a').speaker === 'hirano' && L('csecond-007a').text.replace(/\n/g, '') === '（日和って、けっこうかわいいし、気も利くよな。普通にモテそうだけど。）'
+    && L('csecond-007b').speaker === 'hirano' && L('csecond-007b').text === '（……まあ、うちの野球部はアレだからな。）' && after('csecond-007', 'csecond-007a') && after('csecond-007a', 'csecond-007b')
+    && order.filter((id) => /モテそう|うちの野球部はアレ/.test(L(id).text)).length === 2);
 }
 
 process.exitCode = summary() ? 1 : 0;
