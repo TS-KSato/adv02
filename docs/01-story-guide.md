@@ -28,7 +28,7 @@
 ### 別視点の扱い
 
 - 相手ベンチ、神条家、他の人物の内心は、**プレイヤーにだけ**見せてよい。場所や人物を地の文で示してから入り（「その晩、神条家。」「鳳翔ベンチ。」など）、平野に戻ったら、平野本人が見聞きしたことだけから描く。
-- 主な別視点の場面：5-17 の神条家（[what-her-face-means](scenario/02-first-summer.md#what-her-face-means)）、5-23 の神条家（[gen-reads-the-records](scenario/03-first-autumn-and-winter.md#gen-reads-the-records)）、5-24 のバス停の大山（[tsuyoshi-sighting](scenario/03-first-autumn-and-winter.md#tsuyoshi-sighting)）、5-27 の神条家（[finish-it-this-year](scenario/05-second-summer-regional.md#finish-it-this-year)）、5-28 の龍成の部室（[nohara-reanalysis](scenario/05-second-summer-regional.md#nohara-reanalysis)。平野はいない）、5-29 終盤の野原・美空・大山の内心（[ryusei-late](scenario/05-second-summer-regional.md#ryusei-late)）、結末の応援席の厳（[real-promise](scenario/07-endings.md#real-promise)）。
+- 主な別視点の場面：幕間「夏の名簿」の晩の神条家（[summer-roster](scenario/02-first-summer.md#summer-roster) の後半）、5-17 の神条家（[what-her-face-means](scenario/02-first-summer.md#what-her-face-means)）、5-23 の神条家（[gen-reads-the-records](scenario/03-first-autumn-and-winter.md#gen-reads-the-records)）、5-24 のバス停の大山（[tsuyoshi-sighting](scenario/03-first-autumn-and-winter.md#tsuyoshi-sighting)）、5-27 の神条家（[finish-it-this-year](scenario/05-second-summer-regional.md#finish-it-this-year)）、5-28 の龍成の部室（[nohara-reanalysis](scenario/05-second-summer-regional.md#nohara-reanalysis)。平野はいない）、5-29 終盤の野原・美空・大山の内心（[ryusei-late](scenario/05-second-summer-regional.md#ryusei-late)）、結末の応援席の厳（[real-promise](scenario/07-endings.md#real-promise)）。
 - 別視点で見せた情報を、平野の回想や判断に使う場合は、平野がそれを知る場面を別に用意する。他の人物の想像や妄想を、平野が知ったことにはしない。
 - 回想は語り手の証言の範囲で描く。5-11 の美空の就任初日の回想は河本の証言に沿い、美空が口にしなかった事情までは見せない（[testimony-memory](scenario/01-first-spring.md#testimony-memory)）。
 
@@ -124,6 +124,18 @@
   - 美空を「意図的に型を破る天才監督」にしない。美空の外れた采配は狙いではない。
   - 美空の間違いが自動的に勝利を生む構造にしない。外れた采配が効くときも、その土台には厳が育てた選手の技術と判断がある。
   - この対比を説明する台詞を本文の各所に足さない。
+
+### 1年目の夏の大山の起用
+
+怪物投手として登場した大山が、1年目の公式戦でライトにいる理由。起用を決めたのは厳で、美空はその指示を実行している。
+
+- 鳳翔は大山の入学前から県ベスト4級で、上級生にも公式戦を任せられる投手がいる。厳は、今いる投手で戦えるうちはその投手陣で勝つ。大山一人が投げなければ勝てないチームにはせず、大山を含む選手たちの3年までの成長を見据えている。
+- 大山の打力は打線から外せないので、投げない日はライトで使う。外野起用は打者として大山を常に使う攻撃上の判断で、怪我を避けるためではない。制球・体力などの弱点や、「1年だから」という学年だけの理由にはしない。「全公式戦で登板させない」という決まりでもない。
+- 本文では、同じ起用への理解の違いを3段階で見せる。
+  1. 名簿の日の晩、神条家で、厳が記録を読んで起用を紙に書く。方針は厳の心の声だけで示し（`csummer-023`）、美空と平野はその場にいない（[summer-roster](scenario/02-first-summer.md#summer-roster)）。
+  2. 北陵戦の朝、美空が畳んだ紙を開いて先発を読み上げ、「大山は、ライト。」（`c14-001b`）と日和に伝える。美空は指示に従っているだけで、戦略を説明しない。平野は紙の中身を知らない。
+  3. 北陵戦の翌朝、平野はスコアブックで、上級生の継投で北陵を2点に抑え、1塁に大山がいたから逆転になったことを確かめ、起用の理由を野球として理解する。ただし判断の出どころは美空だと思っている（`cnews-018`「すごいな、神条監督」）。先発の3年の先輩は、大山ではなく自分が呼ばれたことを、監督に見てもらえている証しと受け取る（`c14-001e`）。
+- 指示の出どころを知っているのはプレイヤーだけ。平野や選手に厳の判断だと気づかせる描写、美空に起用の理由を説明させる台詞は足さない。2年目に大山が主力投手になる流れ（1年目の3年の卒業、田原の入部）は [02](02-characters-and-timeline.md) にある。
 
 ## 7. 野球の表現
 
