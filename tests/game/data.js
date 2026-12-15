@@ -1225,11 +1225,12 @@ const CG_BATCH02 = {
   'c11m-misora-first-impression': { lines: ['c11m-001k'], release: 'c11m-002', bg: 'hosho-field-afternoon' },
   'oyama-mound-set': { lines: ['c03-041'], release: 'c03-042', bg: 'hosho-field-bench' },
   'c30-koshien-before-first-game': { lines: ['c30-001-p8'], release: 'c30-002', bg: 'koshien-dugout' },
+  'saito-final-at-bat': { lines: ['c33h-002-s2', 'c33h-002-s3', 'c33h-002-s4'], release: 'c33h-002-s5', bg: 'koshien-dugout' },
 };
 const cgIds = Object.keys(G.assets.cgs);
-check('一枚絵は13枚（新聞・平野の朝練見学・佐々木の花嫁・大山の白無垢、第5便の涙・影の笑み・剛・満面の笑み・幕切れ、第7便の美空の登場、第8便の就任初日、第14便の大山のマウンド姿・甲子園初戦）', JSON.stringify([...cgIds].sort()) === JSON.stringify([cgKey, 'c36-ending-leap', ...Object.keys(CG_BATCH02)].sort()), cgIds.join(','));
+check('一枚絵は14枚（新聞・平野の朝練見学・佐々木の花嫁・大山の白無垢、第5便の涙・影の笑み・剛・満面の笑み・幕切れ、第7便の美空の登場、第8便の就任初日、第14便の大山のマウンド姿・甲子園初戦、第15便の最後の打席）', JSON.stringify([...cgIds].sort()) === JSON.stringify([cgKey, 'c36-ending-leap', ...Object.keys(CG_BATCH02)].sort()), cgIds.join(','));
 check('一枚絵の ID はファイル名と同じで、assets/cg/ に実ファイルがある', cgIds.every((id) => G.assets.cgs[id].src === 'assets/cg/' + id + '.webp' && fs.existsSync(path.join(ROOT, G.assets.cgs[id].src))));
-check('assets/cg には登録した13枚だけがある（削除した4枚・CSV・ZIP・PNG原本を置かない）', JSON.stringify(fs.readdirSync(path.join(ROOT, 'assets', 'cg')).sort()) === JSON.stringify(cgIds.map((id) => id + '.webp').sort()));
+check('assets/cg には登録した14枚だけがある（削除した4枚・CSV・ZIP・PNG原本を置かない）', JSON.stringify(fs.readdirSync(path.join(ROOT, 'assets', 'cg')).sort()) === JSON.stringify(cgIds.map((id) => id + '.webp').sort()));
 const badCg = cgIds.filter((id) => { const b = fs.readFileSync(path.join(ROOT, G.assets.cgs[id].src));
   return !(b.toString('ascii', 0, 4) === 'RIFF' && b.toString('ascii', 8, 16) === 'WEBPVP8 ' && (b.readUInt16LE(26) & 0x3fff) === 1920 && (b.readUInt16LE(28) & 0x3fff) === 1080); });
 check('一枚絵はすべて不透明な WebP で、1920×1080px', badCg.length === 0, badCg.join(','));
@@ -1613,8 +1614,8 @@ check('c12-009 は「……それだけ？」、c12-018 は「……あの人、
   const crypto = require('crypto');
   const HASH = { 'oyama-mound-set': 'b53653dd602f97810d10521bedb448df04781df8ad9ae70972e084f97bbfaf4d', 'c30-koshien-before-first-game': 'd4172f800418754b7a1db2ac0ef80f3466094f07689028326dddd5b24afba97f' };
   check('第14便の一枚絵2枚は納品ファイルのまま（SHA-256 一致）', Object.entries(HASH).every(([id, h]) => crypto.createHash('sha256').update(fs.readFileSync(path.join(ROOT, 'assets', 'cg', id + '.webp'))).digest('hex') === h));
-  check('CG 鑑賞の題名は「マウンドの大山」「甲子園初戦」で、既存の一枚絵のあとに並ぶ', G.assets.cgs['oyama-mound-set'].title === 'マウンドの大山' && G.assets.cgs['c30-koshien-before-first-game'].title === '甲子園初戦'
-    && JSON.stringify(Object.keys(G.assets.cgs).slice(-2)) === JSON.stringify(['oyama-mound-set', 'c30-koshien-before-first-game']));
+  check('CG 鑑賞の題名は「マウンドの大山」「甲子園初戦」で、それより前の一枚絵のあとに並ぶ（その後ろは第15便の最後の打席だけ）', G.assets.cgs['oyama-mound-set'].title === 'マウンドの大山' && G.assets.cgs['c30-koshien-before-first-game'].title === '甲子園初戦'
+    && JSON.stringify(Object.keys(G.assets.cgs).slice(-3)) === JSON.stringify(['oyama-mound-set', 'c30-koshien-before-first-game', 'saito-final-at-bat']));
   const sc = G.scenes['scorer-first'].lines.map((l) => l.id);
   check('大山のマウンド姿：c03-041（投球前）の1行だけ。直前の c03-040-p1 は投げる前の手元の挿絵のまま、c03-042 でベンチの通常画面へ戻る。表示中は立ち絵を重ねない',
     lineById.get('c03-041').text === '最初の打者がバットを構えた。\n大山は1塁側を一度見てから、足を上げた。' && V.stateAt(G, 'c03-040-p1').bg === 'insert-pitch-grip' && !V.stateAt(G, 'c03-040-p1').cg
@@ -1627,6 +1628,39 @@ check('c12-009 は「……それだけ？」、c12-018 は「……あの人、
   check('甲子園初戦：表示中は日和の立ち絵を重ねず、c30-002 から既存の指定（小宮、右）に戻る', shownAt('c30-001-p7').includes('hiyori/') && shownAt('c30-001-p8') === '-' && shownAt('c30-002') === 'komiya/game-uniform-normal');
   check('第14便の2行は、本文枠を先に隠す行（game-reveal.js）に加えない', !/c03-041|c30-001-p8/.test(read('game-reveal.js')));
   check('第14便の素材一覧・ZIP・管理IDを assets/cg に置かない', !fs.readdirSync(path.join(ROOT, 'assets', 'cg')).some((n) => /\.(csv|zip|png)$/i.test(n)));
+}
+
+// 第15便：決勝9回裏、斎藤の最後の打席（teirei-ninth c33h-002-s2〜c33h-002-s4）と、決勝の斎藤を補強する本文（docs/03-assets-and-staging.md、docs/scenario/06-koshien.md）
+{
+  const crypto = require('crypto');
+  check('第15便の一枚絵は納品ファイルのまま（SHA-256 一致）', crypto.createHash('sha256').update(fs.readFileSync(path.join(ROOT, 'assets', 'cg', 'saito-final-at-bat.webp'))).digest('hex') === '9c154618cdbb30dbeda4ff82fbb7f94e1be49e05fa2e756e81eb1a56e567bd35');
+  check('CG 鑑賞の題名は「最後の打席」で、一覧の末尾（それまで最後だった甲子園初戦のあと）に並ぶ', G.assets.cgs['saito-final-at-bat'].title === '最後の打席' && Object.keys(G.assets.cgs).at(-1) === 'saito-final-at-bat' && Object.keys(G.assets.cgs).at(-2) === 'c30-koshien-before-first-game');
+  check('最後の打席の表示指定は1つだけ（c33h-002-s2〜c33h-002-s4）', G.cues.filter((c) => c.cg && c.cg.id === 'saito-final-at-bat').map((c) => c.at + '〜' + c.cg.until).join(',') === 'c33h-002-s2〜c33h-002-s4');
+  const ids = (key) => G.scenes[key].lines.map((l) => l.id);
+  const seq = (key, list) => { const a = ids(key); const i = a.indexOf(list[0]); return i >= 0 && JSON.stringify(a.slice(i, i + list.length)) === JSON.stringify(list); };
+  const sp = (id) => lineById.get(id).speaker || '';
+  check('初回：c33d-001（先頭の斎藤が打席に入る）→ 構えの描写と平野の心の声・先輩の対戦経験（s1〜s5）→ センター前の安打（s6）→ 守備の声（p1・p2）→ 出塁後の圧力（s7・s8）→ 先制（c33d-001a）の順',
+    seq('teirei-game', ['c33d-001', 'c33d-001-s1', 'c33d-001-s2', 'c33d-001-s3', 'c33d-001-s4', 'c33d-001-s5', 'c33d-001-s6', 'c33d-001-p1', 'c33d-001-p2', 'c33d-001-s7', 'c33d-001-s8', 'c33d-001a'])
+    && ids('teirei-game')[0] === 'c33d-001' && /センター前/.test(lineById.get('c33d-001-s6').text) && !/センター前/.test(lineById.get('c33d-001').text));
+  check('初回の話者：平野の心の声（s1）、先輩（s3・s5）、平野（s4）、平野の心の声（s8）。新しい話者キーを足さない',
+    sp('c33d-001-s1') === 'hirano' && sp('c33d-001-s3') === 'senpai' && sp('c33d-001-s4') === 'hirano' && sp('c33d-001-s5') === 'senpai' && sp('c33d-001-s8') === 'hirano' && !sp('c33d-001-s2') && !sp('c33d-001-s6') && !sp('c33d-001-s7')
+    && /^（.*）$/s.test(lineById.get('c33d-001-s1').text) && /^（.*）$/s.test(lineById.get('c33d-001-s8').text));
+  check('6回：勝ち越しの c33d-001l のあと、斎藤の声掛け（s9〜s11）を挟んで日和と平野のやり取り（c33d-001m）へ',
+    seq('teirei-game', ['c33d-001l', 'c33d-001-s9', 'c33d-001-s10', 'c33d-001-s11', 'c33d-001m']) && sp('c33d-001-s10') === 'shinjo');
+  check('8回：同点（c33d-002 は「3対3。」まで）→ 平野の心の声と記録の線（s1・s2）→ 9回の準備（s3）で場面を終え、分岐の行き先は変えない',
+    seq('teirei-game', ['c33d-002', 'c33d-002-s1', 'c33d-002-s2', 'c33d-002-s3']) && ids('teirei-game').at(-1) === 'c33d-002-s3' && /3対3。$/.test(lineById.get('c33d-002').text)
+    && /9回の先頭打者/.test(lineById.get('c33d-002-s3').text) && sp('c33d-002-s1') === 'hirano' && String(G.scenes['teirei-game'].next).includes("f.teireiPrep ? 'teirei-ninth' : 'teirei-recovery-choice'"));
+  check('9回裏：c33h-002 → s1 → 既存の c33h-002a〜002d → 打席の斎藤（s2）・先輩（s3・s4）→ 平野の心の声（s5）・大山（s6）→ 日和の「2アウト。あと1つ。」（c33h-002e）と手の震え（c33h-002f）で場面を終える',
+    seq('teirei-ninth', ['c33h-002', 'c33h-002-s1', 'c33h-002a', 'c33h-002b', 'c33h-002c', 'c33h-002d', 'c33h-002-s2', 'c33h-002-s3', 'c33h-002-s4', 'c33h-002-s5', 'c33h-002-s6', 'c33h-002e', 'c33h-002f'])
+    && ids('teirei-ninth').at(-1) === 'c33h-002f' && sp('c33h-002-s3') === 'senpai' && sp('c33h-002-s4') === 'senpai' && sp('c33h-002-s5') === 'hirano' && lineById.get('c33h-002e').text === '2アウト。あと1つ。'
+    && String(G.scenes['teirei-ninth'].next).includes("(f.teireiPrep || f.teireiRecovery) ? 'teirei-battery-brief' : 'teirei-loss'"));
+  check('最後の打席：表示中は立ち絵を重ねず、背景は甲子園のベンチのまま。直前（c33h-002d）と解除の行（s5・s6）も立ち絵なし',
+    ['c33h-002d', 'c33h-002-s2', 'c33h-002-s3', 'c33h-002-s4', 'c33h-002-s5', 'c33h-002-s6', 'c33h-002e'].every((l) => shownAt(l) === '-' && V.stateAt(G, l).bg === 'koshien-dugout') && !V.stateAt(G, 'c33h-002d').cg);
+  check('最後の打席：勝敗の分岐の前（teirei-ninth の中）で解除し、勝利（c33i-001・c33j-001）・敗北（c33k-001）のどちらにも残らない',
+    ['c33h-002-s5', 'c33h-002-s6', 'c33h-002e', 'c33h-002f', 'c33i-001', 'c33j-001', 'c33k-001'].every((l) => !V.stateAt(G, l).cg) && sceneOfLine.get('c33h-002-s4') === 'teirei-ninth');
+  check('最後の打席は本文枠を先に隠す行（game-reveal.js）に加えず、専用の配置・倍率の指定（game.css）も持たない', !/c33h-002|saito-final/.test(read('game-reveal.js')) && !read('game.css').includes('saito-final-at-bat'));
+  check('本文の球種の表記：追加した行に「真っすぐ／まっすぐ」を使わない', allIds.filter((id) => /^c33[dh]-00[12]-s\d+$/.test(id)).every((id) => !/真っすぐ|まっすぐ/.test(lineById.get(id).text)));
+  check('第15便の素材一覧・ZIP・管理IDを assets/cg に置かない', !fs.readdirSync(path.join(ROOT, 'assets', 'cg')).some((n) => /\.(csv|zip|png)$/i.test(n)));
 }
 
 // 河本の証言・平野が聞き返す分岐の末尾（c11a-007）：先輩の同調を、大山の一言に置き換えた（行IDは維持）
