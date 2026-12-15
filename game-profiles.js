@@ -4,7 +4,8 @@
 //   専用の解放の記録は作らない（キットの既読がそのまま到達の記録になる。機能の追加前に E5 の終了画面まで読んだ保存も対象）。
 //   ほかのエンド・ほかの行の既読・CG の解放からは推測しない。
 // ・閲覧は保存に何も書かない（自動セーブ・手動セーブ・既読・CG の解放・章の記録・設定に触れない）。
-// ・未解放のときは、タイトルの項目を「？？？」の押せないボタンにし、人物名・紹介文・立ち絵を画面に作らない。open() を直接呼んでも開かない。
+// ・未解放のときは、タイトルの項目を hidden で隠す（空き枠を残さず、Tab のフォーカス・読み上げの対象にもならない）。人物名・紹介文・立ち絵を画面に作らない。open() を直接呼んでも開かない。
+//   ボタンは隠した状態で作り、判定のあとにだけ出す（起動直後に未解放・解放済みの見た目が一瞬出ない）。タイトルを出すたびに判定し直すので、E5 を読んでタイトルへ戻ると再読み込みなしで出る。
 // ・画面は作品側の <dialog>（showModal）。Esc・「タイトルへ戻る」で閉じ、開いたボタンへフォーカスを戻す。←→ キーで前後へ移る（循環しない）。
 // ・立ち絵は本編の配置・倍率の指定（.kit-portrait-img）を使わず、紹介画面の枠に、描かれた範囲（透明な余白を除いた範囲）を合わせて表示する。画像は加工しない。
 (function () {
@@ -38,17 +39,19 @@
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
 
   // ----- タイトルの項目（「CG鑑賞」の次） -----
-  var titleBtn = kit.button('？？？', function () { open(); });
+  var titleBtn = kit.button('登場人物紹介', function () { open(); });
   titleBtn.classList.add('game-profiles-open');
+  titleBtn.hidden = true; // 判定するまでは出さない
   var cgBtn = [].slice.call(ui.title.querySelectorAll('.kit-btn')).filter(function (b) { return b.textContent === 'CG鑑賞'; })[0];
   if (cgBtn) cgBtn.after(titleBtn); else (ui.title.querySelector('.game-title-menu') || ui.title).appendChild(titleBtn);
   ui.profilesBtn = titleBtn;
 
   function refreshTitle() {
     var on = isUnlocked();
-    titleBtn.textContent = on ? '登場人物紹介' : '？？？';
+    // 隠す前にフォーカスを持っていたら外へ逃がさない（タイトルの最初の項目へ）。通常は E5 の判定は外れないので起きない
+    if (!on && document.activeElement === titleBtn) { var first = ui.title.querySelector('.kit-btn:not([hidden]):not(:disabled)'); if (first && first !== titleBtn) first.focus(); }
+    titleBtn.hidden = !on;
     titleBtn.disabled = !on;
-    if (on) titleBtn.removeAttribute('aria-label'); else titleBtn.setAttribute('aria-label', '未解放の項目');
   }
   var originalShowTitle = kit.showTitle;
   kit.showTitle = function () { var out = originalShowTitle.apply(this, arguments); refreshTitle(); return out; };
@@ -139,7 +142,7 @@
   function close() {
     if (!dlg || !dlg.open) return;
     dlg.close();
-    if (!titleBtn.disabled) titleBtn.focus();
+    if (!titleBtn.hidden && !titleBtn.disabled) titleBtn.focus();
   }
 
   // タイトル以外へ移るとき（読込など）は閉じる

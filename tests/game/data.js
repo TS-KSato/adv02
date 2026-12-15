@@ -591,7 +591,7 @@ section('校正・校閲（言葉選び・改行と表示単位・表記）');
     'c03-018': '守備についていると、どうしても自分の守備範囲に目が行く。ベンチからだと、打球に触らなかった選手の動きまで見えた。',
     'c08-004': '2塁を狙える当たりでも、1塁を優先するのか、ってことですか？',
     'c29f-002': 'そこ、捕手が最初から外に構えてました。スライダーでストライクを取りに来てるんだと思います。',
-    'c32i-004': '低い変化球は来てます。真っすぐが戻るのを待つより、次はそれでゴロを打たせましょう。',
+    'c32i-004': '低い変化球は来てます。ストレートが戻るのを待つより、次はそれでゴロを打たせましょう。',
     'c16-016': '2人の生還を書き込み、得点欄に3と記した。3対2。鳳翔が初めて前に出た。',
   };
   check('指定の行を承認された文に直した（c03-018・c08-004・c29f-002・c32i-004・c16-016）', Object.entries(fixes).every(([id, t]) => flat(id) === t),
@@ -657,7 +657,7 @@ section('時間経過・関係性・対戦相手の補強');
   check('港南戦：選択前に追加した行は、右翼手の位置や送球に触れない', ko.length === 0, ko.join(' '));
   const ao = leak(addedIn(['aotake-game']), /高め|浮い|浮く|高く/);
   check('青岳戦：試合当日の共通区間に追加した行は、直球が浮くことに触れない', ao.length === 0, ao.join(' '));
-  const te = leak(addedIn(['teirei-final', 'rookies-teirei']), /前足|踏み出|外の直球|外の真っすぐ|外寄りの直球/);
+  const te = leak(addedIn(['teirei-final', 'rookies-teirei']), /前足|踏み出|外の直球|外の真っすぐ|外のストレート|外寄りの直球/);
   check('帝嶺戦：決勝の朝と2年目5月の練習試合に追加した行は、斎藤の前足や外の直球に触れない', te.length === 0, te.join(' '));
   check('決勝の朝の映像（c33a-003）は全経路の共通区間のまま', sceneOf.get('c33a-003') === 'teirei-final');
   // 斎藤・大山
@@ -694,7 +694,7 @@ section('人物の判断と情報共有（選ばなかった経路でも、知�
     sceneOf.get('c29d-008-p2') === 'ryusei-middle' && ln.get('c29d-008-p2').speaker === 'oyama' && /外のスライダー/.test(t('c29d-008-p2')) && /変えてくる/.test(t('c29d-008-p2')));
   check('龍成：追加確認で得るのは「終盤・走者がいても変えない」根拠', /9回/.test(t('c29b-002')) && /終盤も変えない/.test(t('c29b-002')) && /走者がいたときも/.test(t('c29f-002-p1')) && /走者がいても/.test(t('c29f-003')));
   check('龍成：勝利側の大山は、根拠を聞いて読みを修正して初球を打つ', /変えてこない/.test(t('c29i-002')) && /変えてくると思ってた/.test(t('c29i-003')) && /踏み込んで/.test(t('c29i-004')));
-  check('龍成：敗北側の大山は内を待って初球を見送り、追い込まれて内いっぱいの真っすぐに詰まる', /内を待つ/.test(t('c29j-001')) && /振らなかった/.test(t('c29j-001')) && /内側いっぱい/.test(t('c29j-002')));
+  check('龍成：敗北側の大山は内を待って初球を見送り、追い込まれて内いっぱいのストレートに詰まる', /内を待つ/.test(t('c29j-001')) && /振らなかった/.test(t('c29j-001')) && /内側いっぱい/.test(t('c29j-002')));
   // 決勝
   check('決勝：確認しなかった経路でも、平野は前足の懸念を田原へ伝え、田原は自分の読みで答える',
     sceneOf.get('c33g-001-p1') === 'teirei-unrecovered' && ln.get('c33g-001-p1').speaker === 'hirano' && /前足/.test(t('c33g-001-p1')) &&
@@ -1532,7 +1532,7 @@ check('一枚絵の区間は通常の立ち絵を重ねない', allIds.filter(id
   const usesNew = Object.entries(G.scenes).filter(([k, sc]) => typeof sc.next === 'function' && /hirano(Field|Bat)Work/.test(String(sc.next))).map(([k]) => k);
   const prepUsesNew = Object.values(G.scenes).some((sc) => (sc.choices || []).some((c) => c.when && /hiranoF|hiranoB/.test(String(c.when))));
   check('自主練のフラグは、平野の出場の分かれ道（rookies-teirei）だけで読み、試合の準備・勝敗の判定には使わない', JSON.stringify(usesNew) === '["rookies-teirei"]' && !prepUsesNew);
-  check('技術の整合：ベースへ入る足は中学からの反復（冬の投内連係 cwinter-028 と同じ）。高校で磨くのは打球への1歩目／真っすぐへの間に合わせ方',
+  check('技術の整合：ベースへ入る足は中学からの反復（冬の投内連係 cwinter-028 と同じ）。高校で磨くのは打球への1歩目／ストレートへの間に合わせ方',
     /ベースへ入る足なら、中学から毎日やってきた/.test(lineById.get('cxf-003').text) && /中学のとき、捕ることばっかり考えて/.test(lineById.get('cwinter-028').text) && /足の運びはずっと練習してた/.test(lineById.get('cwinter-028').text) && /中学では、足を高く上げて/.test(lineById.get('cxb-003').text));
   check('一度で完成させない：守備は浮くのが早すぎる失敗、打撃は最初の詰まりと、最後まで残る足の上がり', /浮くのが早すぎた/.test(lineById.get('cxf-008').text) && /詰まった/.test(lineById.get('cxb-006').text) && /ときどき足が上がっていた/.test(lineById.get('cxb-012').text));
   check('2年目5月の連休の練習試合：起用の理由（後半は控えの2年と1年を順に出す）と、出場中の記録は日和が受け持つ', /控えの2年と1年を順に出す/.test(lineById.get('c26e-002-p1').text) && /^代わるね。記録はつけておくから。$/.test(lineById.get('c26e-002-p5').text) && !/字/.test(lineById.get('c26e-002-p5').text) && /日和の字/.test(lineById.get('c26e-002-z1').text));
