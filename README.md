@@ -12,7 +12,7 @@
 - 素材：
   - 背景32枚、挿絵2枚、終了画面の画像2枚、タイトル画像1枚
   - 立ち絵52枚（一覧は `assets/portraits/portraits-list.csv`）
-  - 一枚絵13枚
+  - 一枚絵14枚
   - 使い方は [docs/03-assets-and-staging.md](docs/03-assets-and-staging.md) にあります。
 - 章から始める：タイトルから、一度通った章（9つの区切り）の冒頭へ戻ってプレイできます。その章へ最後に進んだときの選択を引き継ぎます（[docs/04-system.md](docs/04-system.md#212-章から始める)）。
 - 音：BGM・環境音・効果音は登録していません。
