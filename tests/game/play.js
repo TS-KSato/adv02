@@ -2014,14 +2014,14 @@ async function batch03InPlay(browser, viewport) {
     const h1 = document.querySelector('.kit-title h1');
     const bg = getComputedStyle(document.querySelector('.kit-title')).backgroundImage;
     return { title: h1.textContent, lines: [...h1.children].map((c) => c.textContent), h1: R(h1), main: parseFloat(getComputedStyle(h1.querySelector('.game-title-main')).fontSize),
-      menu: R(document.querySelector('.game-title-menu')), btns: [...document.querySelectorAll('.game-title-menu .kit-btn')].map((b) => ({ text: b.textContent, disabled: b.disabled, ...R(b) })), bg, vw: innerWidth, vh: innerHeight };
+      menu: R(document.querySelector('.game-title-menu')), btns: [...document.querySelectorAll('.game-title-menu .kit-btn')].filter((b) => b.getClientRects().length > 0).map((b) => ({ text: b.textContent, disabled: b.disabled, ...R(b) })), bg, vw: innerWidth, vh: innerHeight };
   });
   check('題名は「きみのための」「甲子園」の2行で、正式題名のまま', tg.title === 'きみのための甲子園' && tg.lines.join('|') === 'きみのための|甲子園', JSON.stringify(tg.lines));
   check('題名は左上の青空（左から約7%、上から約12%）にあり、「甲子園」の文字は32〜64px', tg.h1.l > tg.vw * 0.05 && tg.h1.l < tg.vw * 0.09 && tg.h1.t > tg.vh * 0.08 && tg.h1.t < tg.vh * 0.16 && tg.main >= 32 && tg.main <= 64, JSON.stringify(tg.h1) + ' ' + tg.main);
-  // 高さ500px以下の表示領域では7項目を2列（左から右、上から下の順）、それより高い表示領域では縦1列
+  // 高さ500px以下の表示領域では2列（左から右、上から下の順）、それより高い表示領域では縦1列。未解放の「登場人物紹介」は隠すので6項目
   const twoCol = tg.vh <= 500;
   const inOrder = tg.btns.every((b, i) => i === 0 || (twoCol ? (i % 2 ? Math.abs(b.t - tg.btns[i - 1].t) < 1 && b.l > tg.btns[i - 1].r : b.t > tg.btns[i - 1].b) : b.t > tg.btns[i - 1].b));
-  check('メニュー7項目（はじめから・つづきから・章から始める・セーブ・読込・CG鑑賞・登場人物紹介〈未解放は「？？？」〉・設定）が右下に' + (twoCol ? '2列（右端に寄せる）' : '縦並び（画面の右半分）') + 'で、すべて画面内・高さ44px以上', tg.btns.map((b) => b.text).join('|') === 'はじめから|つづきから|章から始める|セーブ・読込|CG鑑賞|？？？|設定' && inOrder && tg.btns.every((b) => b.h >= 44 && b.l >= 0 && b.r <= tg.vw && b.t >= 0 && b.b <= tg.vh) && (twoCol ? tg.menu.r > tg.vw * 0.9 : tg.menu.l > tg.vw / 2) && tg.menu.b > tg.vh * 0.85, JSON.stringify(tg.btns.map((b) => [b.text, Math.round(b.l), Math.round(b.t), Math.round(b.b)])));
+  check('メニュー6項目（はじめから・つづきから・章から始める・セーブ・読込・CG鑑賞・設定。未解放の登場人物紹介は出さない）が右下に' + (twoCol ? '2列（右端に寄せる）' : '縦並び（画面の右半分）') + 'で、すべて画面内・高さ44px以上', tg.btns.map((b) => b.text).join('|') === 'はじめから|つづきから|章から始める|セーブ・読込|CG鑑賞|設定' && inOrder && tg.btns.every((b) => b.h >= 44 && b.l >= 0 && b.r <= tg.vw && b.t >= 0 && b.b <= tg.vh) && (twoCol ? tg.menu.r > tg.vw * 0.9 : tg.menu.l > tg.vw / 2) && tg.menu.b > tg.vh * 0.85, JSON.stringify(tg.btns.map((b) => [b.text, Math.round(b.l), Math.round(b.t), Math.round(b.b)])));
   check('メニューの幅は横向きスマホ（2列）で300〜420px程度、PCで220〜260px程度', twoCol ? (tg.menu.w >= 298 && tg.menu.w <= 422) : (tg.menu.w >= 220 && tg.menu.w <= 260), String(tg.menu.w));
   check('題名とメニューは重ならない', tg.h1.r < tg.menu.l || tg.h1.b < tg.menu.t);
   check('保存がない最初は「つづきから」が無効', tg.btns[1].disabled);
@@ -3627,10 +3627,10 @@ async function lowViewportFlow(browser, viewport, full) {
   const page = await openGame(ctx, { speedZero: true });
   const L = () => page.evaluate(() => JSON.parse(JSON.stringify(window.GAME_LAYOUT)));
   // 初回の読み込み（小さい表示領域のまま）：タイトルのメニューがすべて画面内で押せる
-  const titleBtns = await page.evaluate(() => document.querySelectorAll('.kit-title .kit-btn').length);
+  const titleBtns = await page.evaluate(() => document.querySelectorAll('.kit-title .kit-btn:not([hidden])').length);
   const titleOk = [];
-  for (let i = 0; i < titleBtns; i++) titleOk.push(await hitOk(page, '.kit-title .kit-btn', i));
-  check(size + '：初回の読み込みで高さの小さい配置になり、タイトルのメニュー（' + titleBtns + '個）がすべて画面内で押せる', (await L()).compact && titleOk.every(Boolean) && titleBtns === 7, JSON.stringify(titleOk)); // 7個：登場人物紹介（未解放は「？？？」）を含む
+  for (let i = 0; i < titleBtns; i++) titleOk.push(await hitOk(page, '.kit-title .kit-btn:not([hidden])', i));
+  check(size + '：初回の読み込みで高さの小さい配置になり、タイトルのメニュー（' + titleBtns + '個）がすべて画面内で押せる', (await L()).compact && titleOk.every(Boolean) && titleBtns === 6, JSON.stringify(titleOk)); // 6個：未解放の登場人物紹介は隠す（解放後の7個は profilesFlow）
   await page.getByRole('button', { name: 'はじめから', exact: true }).tap();
   await settled(page);
   // 全行：本文が本文枠に収まり（切り捨てなし）、場面名・操作の行・本文枠が画面内で重ならない。本文枠の位置と高さは行によって変わらない
@@ -5158,11 +5158,62 @@ async function profilesFlow(browser, viewport, full) {
   const touch = viewport.height < 300;
   section('登場人物紹介（' + size + (touch ? '、タッチ' : '') + '）');
   const ctx = await browser.newContext(touch ? { viewport, isMobile: true, hasTouch: true } : { viewport });
+  // 起動の途中のボタンの状態を記録する（hidden の付け外しの前の値から、文書に入った時点の状態を求める）。「？？？」や解放済みのボタンが一瞬でも出ないことを見る
+  await ctx.addInitScript(() => {
+    window.__profLog = [];
+    new MutationObserver((ms) => {
+      for (const m of ms) {
+        for (const n of m.addedNodes || []) if (n.classList && n.classList.contains('game-profiles-open')) window.__profLog.push({ t: 'add' });
+        if (m.target.classList && m.target.classList.contains('game-profiles-open')) window.__profLog.push({ t: m.type, old: m.oldValue });
+      }
+    }).observe(document, { subtree: true, childList: true, characterData: true, attributes: true, attributeOldValue: true, attributeFilter: ['hidden'] });
+  });
   const page = await openGame(ctx, { speedZero: true });
   const P = G.profiles;
+  // 起動してからの見え方の並び（true＝見えていた）。文書に入った時点、hidden の付け外しのたび、現在
+  const bootStates = () => page.evaluate(() => {
+    const b = document.querySelector('.game-profiles-open'); const log = window.__profLog || [];
+    const attrs = log.filter((x) => x.t === 'attributes');
+    const states = (attrs.length ? attrs.map((x) => x.old === null) : []).concat([!b.hidden]);
+    return { states, added: log.filter((x) => x.t === 'add').length, textChanged: log.some((x) => x.t === 'childList' || x.t === 'characterData'), text: b.textContent };
+  });
+  // タイトルのメニューのうち、見えていてフォーカスできるものを Tab で一巡した順（タッチの大きさでもキーボードで確かめる）
+  const tabOrder = () => page.evaluate(() => {
+    const want = [...document.querySelectorAll('.kit-title .kit-btn')].filter((b) => b.getClientRects().length > 0 && !b.disabled).map((b) => b.textContent);
+    return want;
+  }).then(async (want) => {
+    await page.evaluate(() => { if (document.activeElement) document.activeElement.blur(); });
+    const got = [];
+    for (let i = 0; i < want.length + 3; i++) {
+      await page.keyboard.press('Tab');
+      const a = await page.evaluate(() => { const a = document.activeElement; return a && a.closest('.kit-title') ? a.textContent : null; });
+      if (a === null) { if (got.length) break; else continue; }
+      if (got.length && a === got[0]) break;
+      got.push(a);
+    }
+    return { want, got };
+  });
+  const visibleTitle = () => page.evaluate(() => [...document.querySelectorAll('.kit-title .kit-btn')].filter((b) => b.getClientRects().length > 0).map((b) => b.textContent));
+  const titleLayout = async (n) => {
+    const names = await visibleTitle();
+    const ok = [];
+    for (let i = 0; i < names.length; i++) ok.push(await hitOk(page, '.kit-title .kit-btn:not([hidden])', i));
+    // ボタンの間隔：隣り合う（同じ列の上下）ボタンの隙間がそろい、隠したボタンの空き枠がない
+    const gaps = await page.evaluate(() => {
+      const r = [...document.querySelectorAll('.kit-title .kit-btn')].filter((b) => b.getClientRects().length > 0).map((b) => b.getBoundingClientRect());
+      const g = new Set();
+      for (let i = 0; i < r.length; i++) for (let j = i + 1; j < r.length; j++) if (Math.abs(r[i].left - r[j].left) < 1) { g.add(Math.round(r[j].top - r[i].bottom)); break; }
+      return [...g];
+    });
+    return { names, ok: ok.every(Boolean) && names.length === n, gaps, evenGaps: gaps.length === 1 };
+  };
   const press = async (name) => { const b = page.getByRole('button', { name, exact: true }); return touch ? b.tap() : b.click(); };
   const reload = async () => { await page.reload(); await page.waitForFunction(() => window.KIT && KIT.s && window.GAME_PROFILES); await page.evaluate(() => { KIT.s.speed = 0; }); };
-  const titleBtn = () => page.evaluate(() => { const b = document.querySelector('.game-profiles-open'); return { text: b.textContent, disabled: b.disabled, label: b.getAttribute('aria-label'), unlocked: GAME_PROFILES.isUnlocked() }; });
+  const titleBtn = () => page.evaluate(() => { const b = document.querySelector('.game-profiles-open'); return { text: b.textContent, hidden: b.hidden, shown: b.getClientRects().length > 0 && getComputedStyle(b).display !== 'none', disabled: b.disabled, label: b.getAttribute('aria-label'), unlocked: GAME_PROFILES.isUnlocked() }; });
+  // 読み上げの対象（アクセシビリティツリー）に、登場人物紹介・「？？？」・未解放の項目のボタンがない
+  const a11yNone = async () => (await page.getByRole('button', { name: '登場人物紹介' }).count()) === 0 && (await page.getByRole('button', { name: '？？？' }).count()) === 0 && (await page.getByRole('button', { name: '未解放の項目' }).count()) === 0;
+  const lockedOk = (t) => t.hidden && !t.shown && !t.unlocked && t.text === '登場人物紹介' && !t.label;
+  const unlockedOk = (t) => !t.hidden && t.shown && !t.disabled && t.unlocked && t.text === '登場人物紹介' && !t.label;
   const view = () => page.evaluate(() => {
     const d = document.querySelector('.game-profiles');
     if (!d) return { open: false, built: false };
@@ -5182,36 +5233,47 @@ async function profilesFlow(browser, viewport, full) {
   check(size + '：解放の判定は E5 の終了画面の行（c36-022）', e5 === 'c36-022', e5);
 
   if (full) {
-    // 新しいデータ：「？？？」で押せず、紹介の内容を画面に作らない。直接呼んでも開かない
+    // 新しいデータ：ボタンは隠れ（空き枠なし・フォーカスなし・読み上げなし）、紹介の内容を画面に作らない。直接呼んでも開かない
     let t = await titleBtn();
+    let boot = await bootStates();
     const opened = await page.evaluate(() => GAME_PROFILES.open());
     let v = await view();
     const leak = await page.evaluate((names) => names.filter((n) => document.body.innerText.includes(n) || document.body.innerHTML.includes(n)), P.map((p) => p.name).filter((n) => n.length > 2));
-    check(size + '：E5 未到達では「？？？」の押せない項目で、直接呼んでも開かず、人物名・紹介文・立ち絵を画面に作らない', t.text === '？？？' && t.disabled && t.label === '未解放の項目' && !t.unlocked && opened === false && !v.built && leak.length === 0, JSON.stringify({ t, opened, v, leak }));
+    check(size + '：E5 未到達ではタイトルに登場人物紹介のボタンが見えず（「？？？」も出さない）、直接呼んでも開かず、人物名・紹介文・立ち絵を画面に作らない', lockedOk(t) && opened === false && !v.built && leak.length === 0 && !(await page.evaluate(() => document.querySelector('.kit-title').innerText.includes('？？？'))), JSON.stringify({ t, opened, v, leak }));
+    check(size + '：起動の途中でも、未解放のボタンは一度も見える状態にならない', boot.added === 1 && boot.states.every((x) => !x) && !boot.textChanged, JSON.stringify(boot));
+    check(size + '：未解放では読み上げの対象に登場人物紹介・「？？？」のボタンがない', await a11yNone());
+    let tab = await tabOrder();
+    check(size + '：未解放では Tab のフォーカスが登場人物紹介に当たらず、見えているボタンを並びどおりに一巡する', JSON.stringify(tab.got) === JSON.stringify(tab.want) && !tab.got.includes('登場人物紹介') && tab.want.length >= 5, JSON.stringify(tab));
+    let lay = await titleLayout(6);
+    check(size + '：未解放ではメニューは6項目で、すべて画面内で押せ、ボタンの間隔がそろう（空き枠なし）', lay.ok && lay.evenGaps && lay.names.join(',') === 'はじめから,つづきから,章から始める,セーブ・読込,CG鑑賞,設定', JSON.stringify(lay));
+    await snap(page, 'profiles-title-locked-' + vpName(viewport));
     // ほかのエンドの到達・終盤の既読・CG の解放・章の記録だけでは解放しない
     const others = await Promise.all(['c29k-005', 'c31k-009', 'c32m-007', 'c33l-010', 'c36-019', 'c36-020', 'c36-021'].map(H));
     await writeSave(others, { gallery: Object.fromEntries(Object.keys(G.assets.cgs).map((id) => [id, true])) });
     await page.evaluate((k) => localStorage.setItem(k, JSON.stringify({ v: 1, game: KIT.g.id, dataVersion: KIT.g.dataVersion, flagSchema: KitSave.flagSchema(KIT.g), imported: true, legacy: false, records: { 'koshien-final': { at: 'c33a-001', flags: KitSave.cleanFlags(KIT.g, { ryuseiPrep: true, konanPrep: true, aotakePrep: true }) } } })), CH_KEY);
     await reload();
     t = await titleBtn();
-    check(size + '：E1〜E4 の終了画面・E5 の直前の行の既読、すべての CG の解放、決勝前の章の記録だけでは解放しない', t.text === '？？？' && t.disabled && !t.unlocked && await page.evaluate(() => GAME_PROFILES.open()) === false, JSON.stringify(t));
+    boot = await bootStates();
+    check(size + '：E1〜E4 の終了画面・E5 の直前の行の既読、すべての CG の解放、決勝前の章の記録だけでは表示も解放もしない（起動の途中も見えない）', lockedOk(t) && boot.states.every((x) => !x) && await a11yNone() && await page.evaluate(() => GAME_PROFILES.open()) === false, JSON.stringify({ t, boot }));
     // E5 の終了画面の本文が今と違う（旧い本文の既読）では解放しない（現在の本文のハッシュで判定）
     await writeSave([await page.evaluate(() => 'c36-022#' + KitValidate.hashLine({ id: 'c36-022', text: '別の本文' }))]);
     await reload();
-    check(size + '：c36-022 の既読でも、本文が今と違うハッシュでは解放しない', !(await titleBtn()).unlocked);
+    check(size + '：c36-022 の既読でも、本文が今と違うハッシュでは表示も解放もしない', lockedOk(await titleBtn()));
     // 機能追加前の保存：E5 の終了画面まで読んだ既読があれば、何もせずに解放される（移行・書き込みなし）
     await writeSave(others.concat([await H('c36-022')]));
     const legacyBefore = await realStorage(page);
     await reload();
     t = await titleBtn();
-    check(size + '：機能追加前に E5 の終了画面まで読んだ保存では「登場人物紹介」が押せる。起動しても保存は書き換えない', t.text === '登場人物紹介' && !t.disabled && t.unlocked && !t.label && (await realStorage(page)) === legacyBefore, JSON.stringify(t));
+    boot = await bootStates();
+    check(size + '：機能追加前に E5 の終了画面まで読んだ保存では「登場人物紹介」が表示されて押せる。起動しても保存は書き換えない', unlockedOk(t) && (await realStorage(page)) === legacyBefore, JSON.stringify(t));
+    check(size + '：解放済みの保存の起動でも「？？？」は出ず、見えるのは判定のあと（一度隠れた状態から表示へ切り替わるだけ）', boot.added === 1 && boot.states[boot.states.length - 1] === true && boot.states.filter((x) => x).length === 1 && !boot.textChanged && boot.text === '登場人物紹介', JSON.stringify(boot));
 
     // 通常の進行：E5 の直前から送り、終了画面を経てタイトルへ戻ると解放される
     await page.evaluate(() => localStorage.clear());
     await seedNormalSave(page);
     await page.evaluate(() => { KIT.s.speed = 0; });
     await resumeAt(page, 'c36-021', endingFlags(4));
-    check(size + '：E5 の直前（c36-021）ではまだ解放しない', !(await titleBtn()).unlocked);
+    check(size + '：E5 の直前（c36-021）ではまだ解放しない', !(await titleBtn()).unlocked && (await titleBtn()).hidden);
     await page.waitForTimeout(650);
     await page.click('.kit-dialogue');
     await page.waitForFunction(() => KIT.s.lineId === 'c36-022' && !KIT.s.typing, null, { timeout: 10000 }).catch(() => {});
@@ -5219,7 +5281,9 @@ async function profilesFlow(browser, viewport, full) {
     await page.click('.kit-dialogue');
     await page.waitForFunction(() => KIT.s.screen === 'title', null, { timeout: 5000 }).catch(() => {});
     t = await titleBtn();
-    check(size + '：E5 の終了画面を経てタイトルへ戻ると「登場人物紹介」が押せる', (await page.evaluate(() => KIT.s.screen)) === 'title' && t.text === '登場人物紹介' && !t.disabled && t.unlocked, JSON.stringify(t));
+    check(size + '：E5 の終了画面を経てタイトルへ戻ると、再読み込みなしで「CG鑑賞」の次に「登場人物紹介」が表示されて押せる', (await page.evaluate(() => KIT.s.screen)) === 'title' && unlockedOk(t) && (await visibleTitle()).join(',') === 'はじめから,つづきから,章から始める,セーブ・読込,CG鑑賞,登場人物紹介,設定', JSON.stringify(t));
+    tab = await tabOrder();
+    check(size + '：解放後は Tab のフォーカスが「CG鑑賞」の次に「登場人物紹介」へ当たり、見えているボタンを並びどおりに一巡する', JSON.stringify(tab.got) === JSON.stringify(tab.want) && tab.got.indexOf('登場人物紹介') === tab.got.indexOf('CG鑑賞') + 1 && tab.got.indexOf('CG鑑賞') >= 0, JSON.stringify(tab));
     // 閲覧の前後で保存が変わらないことを見るため、ほかの作品の保存も置いておく
     await page.evaluate(() => localStorage.setItem('kit:another-game:v1', '{"v":1,"game":"another-game","seen":["x#1"]}'));
     const before = await realStorage(page);
@@ -5278,19 +5342,27 @@ async function profilesFlow(browser, viewport, full) {
     await clickText(page, 'タイトル');
     await page.waitForFunction(() => KIT.s.screen === 'title');
     const t4 = await titleBtn();
-    check(size + '：はじめから・再読み込み・章から始めたあとも解放は続く', [t2, t3, t4].every((x) => x.unlocked && !x.disabled && x.text === '登場人物紹介'), JSON.stringify([t2, t3, t4]));
+    check(size + '：はじめから・再読み込み・章から始めたあとも解放は続く', [t2, t3, t4].every(unlockedOk), JSON.stringify([t2, t3, t4]));
     check(size + '：ほかの作品の保存は変わらない', (await page.evaluate(() => localStorage.getItem('kit:another-game:v1'))) === '{"v":1,"game":"another-game","seen":["x#1"]}');
     await snap(page, 'profiles-title-' + vpName(viewport));
   } else {
+    // 未解放の配置：ボタンは隠れ、6項目がすべて画面内で押せ、間隔がそろう。Tab・読み上げの対象にもならない
+    const t = await titleBtn();
+    const lay = await titleLayout(6);
+    const tab = await tabOrder();
+    check(size + '：未解放ではボタンが見えず、メニュー6項目がすべて画面内で押せ、間隔がそろう（空き枠なし）', lockedOk(t) && lay.ok && lay.evenGaps && !lay.names.includes('登場人物紹介'), JSON.stringify({ t, lay }));
+    check(size + '：未解放では Tab・読み上げの対象に登場人物紹介がない', JSON.stringify(tab.got) === JSON.stringify(tab.want) && !tab.got.includes('登場人物紹介') && await a11yNone(), JSON.stringify(tab));
+    await snap(page, 'profiles-title-locked-' + vpName(viewport));
     await writeSave([await H('c36-022')]);
     await reload();
   }
 
-  // 配置：タイトルのメニューがすべて画面内で押せる
-  const titleBtns = await page.evaluate(() => [...document.querySelectorAll('.kit-title .kit-btn')].map((b) => b.textContent));
-  const titleOk = [];
-  for (let i = 0; i < titleBtns.length; i++) titleOk.push(await hitOk(page, '.kit-title .kit-btn', i));
-  check(size + '：タイトルの「CG鑑賞」の次に「登場人物紹介」があり、メニュー（' + titleBtns.length + '個）がすべて画面内で押せる', titleBtns.indexOf('登場人物紹介') === titleBtns.indexOf('CG鑑賞') + 1 && titleBtns.length === 7 && titleOk.every(Boolean), titleBtns.join(',') + ' ' + titleOk.join(','));
+  // 解放後の配置：「CG鑑賞」の次に「登場人物紹介」があり、7項目がすべて画面内で押せ、間隔がそろう。Tab で順に当たる
+  const lay7 = await titleLayout(7);
+  const tab7 = await tabOrder();
+  check(size + '：タイトルの「CG鑑賞」の次に「登場人物紹介」があり、メニュー（' + lay7.names.length + '個）がすべて画面内で押せ、間隔がそろう', lay7.names.indexOf('登場人物紹介') === lay7.names.indexOf('CG鑑賞') + 1 && lay7.ok && lay7.evenGaps, JSON.stringify(lay7));
+  check(size + '：解放後は Tab で「CG鑑賞」の次に「登場人物紹介」へ当たる', JSON.stringify(tab7.got) === JSON.stringify(tab7.want) && tab7.got.indexOf('登場人物紹介') === tab7.got.indexOf('CG鑑賞') + 1, JSON.stringify(tab7));
+  await snap(page, 'profiles-title-unlocked-' + vpName(viewport));
   await press('登場人物紹介');
   // 各人物で：操作のボタンが画面内で押せ、紹介文は枠の中でスクロールして最後まで読め、文字は小さすぎず、立ち絵は枠の中に描かれる
   const badL = [];
@@ -5349,10 +5421,10 @@ async function chapterSelectFlow(browser, viewport, full) {
   }));
   const D = await page.evaluate(() => JSON.stringify(KitSave.cleanFlags(KIT_GAME, {})));
   const withFlags = (f) => JSON.stringify({ ...JSON.parse(D), ...f });
-  // 画面：タイトルのメニューに「章から始める」があり、すべてのメニューが画面内で押せる
-  const titleBtns = await page.evaluate(() => [...document.querySelectorAll('.kit-title .kit-btn')].map((b) => b.textContent));
+  // 画面：タイトルのメニューに「章から始める」があり、見えているすべてのメニューが画面内で押せる（未解放の登場人物紹介は隠れている）
+  const titleBtns = await page.evaluate(() => [...document.querySelectorAll('.kit-title .kit-btn:not([hidden])')].map((b) => b.textContent));
   const titleOk = [];
-  for (let i = 0; i < titleBtns.length; i++) titleOk.push(await hitOk(page, '.kit-title .kit-btn', i));
+  for (let i = 0; i < titleBtns.length; i++) titleOk.push(await hitOk(page, '.kit-title .kit-btn:not([hidden])', i));
   check(size + '：タイトルの「つづきから」の次に「章から始める」があり、メニュー（' + titleBtns.length + '個）がすべて画面内で押せる', titleBtns.indexOf('章から始める') === titleBtns.indexOf('つづきから') + 1 && titleOk.every(Boolean), titleBtns.join(',') + ' ' + titleOk.join(','));
   // 新しいデータ：選べる章はなく、未到達の章は名前を出さない。開いて閉じても保存は作らない
   await press('章から始める');
@@ -5564,11 +5636,11 @@ async function endingScreenFlow(browser, vp, full) {
     await page.click('.kit-dialogue');
     await page.waitForFunction(() => KIT.s.screen === 'title', null, { timeout: 5000 }).catch(() => {});
     s = await endState(page);
-    // 登場人物紹介は E5 の終了画面を読んだときだけ解放する（E1〜E4 では「？？？」のまま押せない。keys は E5 が最後）
-    const prof = k === 'e5' ? '登場人物紹介' : '？？？';
+    // 登場人物紹介は E5 の終了画面を読んだときだけ解放し、その場（再読み込みなし）でタイトルに出す（E1〜E4 では隠したまま。keys は E5 が最後）
+    const prof = k === 'e5';
     check(k + '：改めて送るとタイトルへ戻り、終了画面の画像と状態を残さない（タイトルのメニューは通常のまま。登場人物紹介は' + (k === 'e5' ? '解放される' : '未解放のまま') + '）', s.screen === 'title' && !s.ending && s.bg === '' && !s.autoDisabled
-      && await page.evaluate((prof) => [...document.querySelectorAll('.kit-title .kit-btn')].map((b) => b.textContent).join(',') === 'はじめから,つづきから,章から始める,セーブ・読込,CG鑑賞,' + prof + ',設定'
-        && document.querySelector('.game-profiles-open').disabled === (prof === '？？？') && GAME_PROFILES.isUnlocked() === (prof !== '？？？'), prof), JSON.stringify(s));
+      && await page.evaluate((prof) => [...document.querySelectorAll('.kit-title .kit-btn')].filter((b) => b.getClientRects().length > 0).map((b) => b.textContent).join(',') === 'はじめから,つづきから,章から始める,セーブ・読込,CG鑑賞,' + (prof ? '登場人物紹介,' : '') + '設定'
+        && document.querySelector('.game-profiles-open').hidden === !prof && GAME_PROFILES.isUnlocked() === prof, prof), JSON.stringify(s));
   }
   if (!full) { await ctx.close(); return; }
 
