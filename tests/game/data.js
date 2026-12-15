@@ -1663,6 +1663,22 @@ check('c12-009 は「……それだけ？」、c12-018 は「……あの人、
   check('第15便の素材一覧・ZIP・管理IDを assets/cg に置かない', !fs.readdirSync(path.join(ROOT, 'assets', 'cg')).some((n) => /\.(csv|zip|png)$/i.test(n)));
 }
 
+// 決勝：田原・小宮から見た斎藤（心の声。docs/02-characters-and-timeline.md の 6）と、左打ちとの整合（c33j-001）
+{
+  const ids = G.scenes['teirei-game'].lines.map((l) => l.id);
+  const seq = (list) => { const i = ids.indexOf(list[0]); return i >= 0 && JSON.stringify(ids.slice(i, i + list.length)) === JSON.stringify(list); };
+  const L = (id) => lineById.get(id);
+  check('3回表：斎藤の好返球（c33d-001b）のあと、ベンチの前の小宮を地の文で示してから小宮の心の声（k2・k3）、帝嶺のベンチ（c33d-001c）へ',
+    seq(['c33d-001b', 'c33d-001b-k1', 'c33d-001b-k2', 'c33d-001b-k3', 'c33d-001c']) && !L('c33d-001b-k1').speaker && /小宮/.test(L('c33d-001b-k1').text)
+    && ['c33d-001b-k2', 'c33d-001b-k3'].every((id) => L(id).speaker === 'komiya' && /^（[\s\S]*）$/.test(L(id).text)));
+  check('8回裏：斎藤の心の声（c33d-001r）のあと、田原を地の文で示してから田原の心の声（t2・t3）、左前の安打（c33d-002）へ。カウントを書かないので「追い込んでも」は使わない',
+    seq(['c33d-001q', 'c33d-001r', 'c33d-001r-t1', 'c33d-001r-t2', 'c33d-001r-t3', 'c33d-002']) && !L('c33d-001r-t1').speaker && /田原/.test(L('c33d-001r-t1').text)
+    && ['c33d-001r-t2', 'c33d-001r-t3'].every((id) => L(id).speaker === 'tahara' && /^（[\s\S]*）$/.test(L(id).text)) && !/追い込/.test(L('c33d-001r-t3').text));
+  check('田原・小宮の行は立ち絵・一枚絵を出さず、背景は甲子園のベンチ（3回表）・前後と同じ（8回裏）', ['c33d-001b-k1', 'c33d-001b-k2', 'c33d-001b-k3', 'c33d-001r-t1', 'c33d-001r-t2', 'c33d-001r-t3'].every((id) => shownAt(id) === '-' && !V.stateAt(G, id).cg && V.stateAt(G, id).bg === 'koshien-dugout'));
+  check('左打ち：c33j-001 は内寄りの直球を、肩を開かずにバットを内から出して3塁側へファウル（「引っ張って」は使わない）。帝嶺の選手の「合ってるぞ」はそのまま',
+    L('c33j-001').text === '1球目。田原が内寄りに構え、大山が膝の高さに直球を投げた。\n斎藤は肩を開かずにバットを内から出し、3塁側へ鋭いファウルを打った。' && L('c33j-001a').text === '合ってるぞ、斎藤！　今のタイミングだ！');
+}
+
 // 河本の証言・平野が聞き返す分岐の末尾（c11a-007）：先輩の同調を、大山の一言に置き換えた（行IDは維持）
 check('c11a-007 は大山「平野、お前モテねえだろ。」。直前の河本の台詞と平野の地の文は維持し、先輩のうなずきは残さない',
   lineById.get('c11a-007').speaker === 'oyama' && lineById.get('c11a-007').text === '平野、お前モテねえだろ。'
