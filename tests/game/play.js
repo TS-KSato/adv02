@@ -5284,7 +5284,9 @@ async function profilesFlow(browser, viewport, full) {
   const a11yNone = async () => (await page.getByRole('button', { name: '登場人物紹介' }).count()) === 0 && (await page.getByRole('button', { name: '？？？' }).count()) === 0 && (await page.getByRole('button', { name: '未解放の項目' }).count()) === 0;
   const lockedOk = (t) => t.hidden && !t.shown && !t.unlocked && t.text === '登場人物紹介' && !t.label;
   const unlockedOk = (t) => !t.hidden && t.shown && !t.disabled && t.unlocked && t.text === '登場人物紹介' && !t.label;
-  const view = () => page.evaluate(() => {
+  // 切り替えは次の人物の画像を描画できる状態になってから行う（game-profiles.js）。表示を読む前に、待っている切り替えが終わるのを待つ
+  const view = async () => { await page.waitForFunction(() => !window.GAME_PROFILES || !GAME_PROFILES.pending, null, { timeout: 10000 }).catch(() => {}); return view0(); };
+  const view0 = () => page.evaluate(() => {
     const d = document.querySelector('.game-profiles');
     if (!d) return { open: false, built: false };
     const q = (c) => d.querySelector(c);
@@ -5854,6 +5856,98 @@ async function runTasks(tasks) {
 }
 
 // 必要な素材（背景・立ち絵）が、ゲームの中でその行を表示したときに 200 で読み込まれる（部分実行でも単独で成立する）
+// 登場人物紹介の切り替え（game-profiles.js、docs/04-system.md「2.13」）：次の人物の画像が届くまでは、表示中の立ち絵・枠・名前・紹介文・現在位置を保ち、
+// 届いたら同じ描画更新で切り替える。立ち絵の応答を遅らせて、初回の「次へ」・前へ・連打・読み込み中に閉じる・読み込みの失敗を見る。
+// 読み込みの失敗をわざと起こすので、ページは openGame を使わずに開く（意図した失敗を「実行中のエラー」に数えない。ページの例外はここで確かめる）。
+async function profilesSwitchFlow(browser, viewport) {
+  const size = viewport.width + '×' + viewport.height;
+  const touch = viewport !== DESKTOP;
+  section('登場人物紹介の切り替え（' + size + (touch ? '、タッチ' : '') + '、立ち絵の応答を600ms遅らせる）');
+  const DELAY = 600;
+  const ctx = await browser.newContext(touch ? { viewport, isMobile: true, hasTouch: true } : { viewport });
+  const page = await ctx.newPage();
+  if (current()) current().pages.push(page);
+  const errs = []; page.on('pageerror', (e) => errs.push(e.message));
+  let block = null; // ファイル名にこれを含む立ち絵は読み込みを失敗させる
+  await page.route(/\/assets\/portraits\/.*\.webp$/, async (route) => { await new Promise((r) => setTimeout(r, DELAY)); if (block && route.request().url().includes(block)) return route.abort().catch(() => {}); return route.continue().catch(() => {}); });
+  await page.goto(BASE + 'index.html');
+  await page.waitForFunction(() => window.KIT && KIT.s && window.GAME_PROFILES);
+  await page.evaluate(() => { const id = GAME_PROFILES.e5Line; KIT.s.seen.add(id + '#' + KitValidate.hashLine(KIT.byId.get(id).line)); KIT.showTitle(); });
+  // 毎フレーム、表示中の名前・紹介文・現在位置と、立ち絵（ファイルの持ち主・読み込み済みか・位置と大きさ）を記録する
+  await page.evaluate(() => {
+    const own = {}; KIT_GAME.profiles.forEach((p) => { own[KIT_GAME.assets.portraits[p.portrait.char][p.portrait.expr].split('/').pop()] = p; });
+    window.__sw = [];
+    (function f() {
+      const d = document.querySelector('.game-profiles'); const img = d && d.querySelector('.game-profiles-img');
+      if (img && d.open) {
+        const r = img.getBoundingClientRect(); const s = (img.getAttribute('src') || '').split('/').pop(); const o = own[s];
+        window.__sw.push({ t: Math.round(performance.now()), name: d.querySelector('.game-profiles-name').textContent, text: d.querySelector('.game-profiles-text p').textContent, pos: d.querySelector('.game-profiles-pos').textContent,
+          src: s, owner: o ? o.name : '', ownerText: o ? o.text : '', ready: img.complete && img.naturalWidth > 0, box: [r.width, r.height, r.left, r.top].map((x) => x.toFixed(1)).join(',') });
+      }
+      requestAnimationFrame(f);
+    })();
+  });
+  const press = async (name) => { const b = page.getByRole('button', { name, exact: true }); return touch ? b.tap() : b.click(); };
+  const settle = () => page.waitForFunction(() => !GAME_PROFILES.pending, null, { timeout: 10000 }).catch(() => {});
+  const mark = () => page.evaluate(() => window.__sw.length);
+  const since = (n) => page.evaluate((n) => window.__sw.slice(n), n);
+  // 立ち絵が出ているフレームで、立ち絵の人物と名前・紹介文が違う、または読み込み前の画像が出ているもの
+  const mismatch = (log) => log.filter((e) => e.src && (e.owner !== e.name || e.ownerText !== e.text || !e.ready));
+  const shapes = (log) => log.reduce((a, e) => { const k = e.name + ' ' + e.pos + ' ' + e.box; if (a[a.length - 1] !== k) a.push(k); return a; }, []);
+
+  await press('登場人物紹介');
+  const o = await page.evaluate(() => ({ open: document.querySelector('.game-profiles').open, name: document.querySelector('.game-profiles-name').textContent, pending: GAME_PROFILES.pending }));
+  check(size + '：開くときは立ち絵の読み込みを待たず、すぐに 1 / 9 の名前が出る', o.open && o.name === '平野知樹' && o.pending, JSON.stringify(o));
+  await settle(); await page.waitForTimeout(100);
+  // 初回の「次へ」：隣（神条美空）の先読みが終わる前に押す
+  let n0 = await mark();
+  await press('次へ');
+  await settle(); await page.waitForTimeout(150);
+  let log = await since(n0);
+  let sh = shapes(log);
+  const held = log.filter((e) => e.name === '平野知樹');
+  check(size + '：初回の「次へ」で、美空の立ち絵が届くまで平野の立ち絵・位置と大きさ・名前・紹介文・1 / 9 が変わらず、届いたら一度に 2 / 9 の美空へ切り替わる',
+    mismatch(log).length === 0 && sh.length === 2 && /^平野知樹 1 \/ 9 /.test(sh[0]) && /^神条美空 2 \/ 9 /.test(sh[1]) && held.length > 5, JSON.stringify({ sh, bad: mismatch(log).slice(0, 2), held: held.length }));
+  // 前へ（表示済み）：すぐ戻り、平野の位置と大きさは初めと同じ
+  n0 = await mark(); await press('前へ'); await settle(); await page.waitForTimeout(100);
+  log = await since(n0);
+  check(size + '：「前へ」で平野へ戻り、位置と大きさは初めの表示と同じ（人物ごとの体格差を保つ）', mismatch(log).length === 0 && shapes(log).slice(-1)[0] === sh[0], JSON.stringify({ end: shapes(log).slice(-1), first: sh[0] }));
+  // 連打：「次へ」3回で 4 / 9 に止まる。直後（隣の先読みが終わる前）に「次へ」「前へ」と押すと 4 / 9 のまま。遅れて届く画像で上書きされない
+  n0 = await mark();
+  for (let i = 0; i < 3; i++) await press('次へ');
+  await settle();
+  const nb = await mark();
+  await press('次へ'); await press('前へ');
+  await page.waitForTimeout(DELAY + 300);
+  log = await since(n0);
+  const logB = await since(nb);
+  const last = log[log.length - 1];
+  check(size + '：「次へ」の連打で 4 / 9 に止まり、途中の人物や遅れて届いた画像で表示が上書きされない', last.pos === '4 / 9' && last.owner === last.name && mismatch(log).length === 0, JSON.stringify({ last: last.name + ' ' + last.pos, bad: mismatch(log).slice(0, 2) }));
+  check(size + '：読み込み中に「次へ」→「前へ」と押すと、4 / 9 の表示のまま変わらない', logB.length > 5 && logB.every((e) => e.pos === '4 / 9' && e.owner === e.name), JSON.stringify(shapes(logB)));
+  // 読み込み中に閉じて開き直す：1 / 9 の平野で、閉じる前の要求の画像が届いても上書きされない
+  await press('次へ'); await settle();
+  n0 = await mark();
+  await press('次へ'); await press('タイトルへ戻る'); await press('登場人物紹介');
+  await settle(); await page.waitForTimeout(DELAY + 300);
+  log = await since(n0);
+  const re = log[log.length - 1];
+  check(size + '：読み込み中に閉じて開き直すと 1 / 9 の平野になり、閉じる前に求めた画像が届いても上書きされない', re.pos === '1 / 9' && re.name === '平野知樹' && re.owner === '平野知樹' && mismatch(log).length === 0, JSON.stringify({ re: re.name + ' ' + re.pos, bad: mismatch(log).slice(0, 2) }));
+  // 読み込みの失敗：表示を保ち、前後のボタンが押せる。もう一度押すと読み直す
+  for (let i = 0; i < 7; i++) { await press('次へ'); await settle(); }
+  block = 'gen-casual';
+  const f0 = await page.evaluate(() => GAME_PROFILES.failed);
+  n0 = await mark(); await press('次へ'); await settle(); await page.waitForTimeout(100);
+  log = await since(n0);
+  const st = await page.evaluate(() => { const d = document.querySelector('.game-profiles'); return { pos: d.querySelector('.game-profiles-pos').textContent, next: d.querySelector('.game-profiles-next').disabled, prev: d.querySelector('.game-profiles-prev').disabled, failed: GAME_PROFILES.failed, target: GAME_PROFILES.target, index: GAME_PROFILES.index }; });
+  check(size + '：9 / 9 の立ち絵の読み込みに失敗すると、8 / 9 の表示を保ち、「前へ」「次へ」が押せる', st.pos === '8 / 9' && !st.next && !st.prev && st.failed === f0 + 1 && st.target === st.index && log.every((e) => e.pos === '8 / 9' && e.owner === e.name), JSON.stringify(st));
+  block = null;
+  await press('次へ'); await settle(); await page.waitForTimeout(100);
+  const st2 = await page.evaluate(() => { const d = document.querySelector('.game-profiles'); return { pos: d.querySelector('.game-profiles-pos').textContent, name: d.querySelector('.game-profiles-name').textContent, src: d.querySelector('.game-profiles-img').getAttribute('src') }; });
+  check(size + '：失敗のあと「次へ」を押し直すと読み直して 9 / 9 の神条厳になる', st2.pos === '9 / 9' && st2.name === '神条厳' && /gen-casual/.test(st2.src), JSON.stringify(st2));
+  check(size + '：切り替えの間にページの例外が出ない', errs.length === 0, errs.join(' | '));
+  await ctx.close();
+}
+
 async function assetLoadFlow(browser) {
   section('必要な素材の読み込み');
   const V = require(path.join(ROOT, 'kit', 'releases', '0.1.0', 'validate.js'));
@@ -5998,6 +6092,7 @@ async function main() {
     TASKS.push(...perVp('endingScreenFlow', [DESKTOP, SMALL_LANDSCAPE, LANDSCAPE, WIDE_LANDSCAPE, ...LOW_VIEWPORTS], (vp) => endingScreenFlow(browser, vp, vp === DESKTOP || vp === LOW_VIEWPORTS[0])));
     TASKS.push(...perVp('chapterSelectFlow', [DESKTOP, SMALL_LANDSCAPE, LANDSCAPE, LOW_VIEWPORTS[0], LOW_VIEWPORTS[3]], (vp) => chapterSelectFlow(browser, vp, vp === DESKTOP)));
     TASKS.push(...perVp('profilesFlow', [DESKTOP, SMALL_LANDSCAPE, WIDE_LANDSCAPE, LOW_VIEWPORTS[0], LOW_VIEWPORTS[3]], (vp) => profilesFlow(browser, vp, vp === DESKTOP)));
+    TASKS.push(...perVp('profilesSwitchFlow', [DESKTOP, SMALL_LANDSCAPE], (vp) => profilesSwitchFlow(browser, vp)));
     TASKS.push(['assetLoadFlow', () => assetLoadFlow(browser)]);
     // 同じ名前の項目には番号を付けて区別する（PLAY_ONLY の指定と、所要時間の表示に使う）
     const seenNames = new Map();

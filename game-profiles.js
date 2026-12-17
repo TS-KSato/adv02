@@ -8,6 +8,7 @@
 //   ボタンは隠した状態で作り、判定のあとにだけ出す（起動直後に未解放・解放済みの見た目が一瞬出ない）。タイトルを出すたびに判定し直すので、E5 を読んでタイトルへ戻ると再読み込みなしで出る。
 // ・画面は作品側の <dialog>（showModal）。Esc・「タイトルへ戻る」で閉じ、開いたボタンへフォーカスを戻す。←→ キーで前後へ移る（循環しない）。
 // ・立ち絵は本編の配置・倍率の指定（.kit-portrait-img）を使わず、紹介画面の枠に、描かれた範囲（透明な余白を除いた範囲）を合わせて表示する。画像は加工しない。
+// ・前後の切り替えは、次の人物の画像を描画できる状態になってから、画像・位置と倍率・名前・紹介文・現在位置を一度に替える（下の show()）。
 (function () {
   'use strict';
   var kit = window.KIT, game = window.KIT_GAME, V = window.KitValidate, endings = window.GAME_ENDING_LINES;
@@ -29,7 +30,8 @@
   };
   var PAD = 12; // 描かれた範囲の周りに残す余白（元画像の px）
 
-  var state = window.GAME_PROFILES = { index: 0, opened: 0, isUnlocked: isUnlocked, open: open, close: close, e5Line: E5_LINE };
+  var seq = 0; // 切り替えの要求の番号。最後の要求だけを表示に反映する
+  var state = window.GAME_PROFILES = { index: 0, target: 0, pending: false, failed: 0, opened: 0, isUnlocked: isUnlocked, open: open, close: close, e5Line: E5_LINE };
 
   function isUnlocked() {
     var e = E5_LINE && kit.byId.get(E5_LINE);
@@ -69,7 +71,7 @@
     back.classList.add('game-profiles-back');
     top.append(h, back);
     var figure = el('div', 'game-profiles-portrait');
-    var img = el('img', 'game-profiles-img'); img.alt = ''; img.decoding = 'async';
+    var img = el('img', 'game-profiles-img'); img.alt = '';
     figure.append(img);
     var card = el('section', 'game-profiles-card');
     var name = el('h3', 'game-profiles-name');
@@ -80,10 +82,10 @@
     text.append(para);
     card.append(name, text);
     var nav = el('div', 'game-profiles-nav');
-    var prev = kit.button('前へ', function () { go(state.index - 1); });
+    var prev = kit.button('前へ', function () { step(-1); });
     var pos = el('span', 'game-profiles-pos');
     pos.setAttribute('aria-live', 'polite');
-    var next = kit.button('次へ', function () { go(state.index + 1); });
+    var next = kit.button('次へ', function () { step(1); });
     prev.classList.add('game-profiles-prev'); next.classList.add('game-profiles-next');
     nav.append(prev, pos, next);
     dlg.append(top, figure, card, nav);
@@ -92,22 +94,46 @@
     dlg.addEventListener('cancel', function (e) { e.preventDefault(); close(); });
     dlg.addEventListener('keydown', function (e) {
       if (e.repeat && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { e.preventDefault(); return; }
-      if (e.key === 'ArrowLeft') { e.preventDefault(); go(state.index - 1); }
-      else if (e.key === 'ArrowRight') { e.preventDefault(); go(state.index + 1); }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); step(-1); }
+      else if (e.key === 'ArrowRight') { e.preventDefault(); step(1); }
     });
     parts = { img: img, name: name, text: text, para: para, prev: prev, next: next, pos: pos, back: back };
   }
 
-  function show(i) {
-    var p = PROFILES[i];
-    var src = game.assets.portraits[p.portrait.char][p.portrait.expr];
+  // ----- 画像の読み込み（先読みを含む） -----
+  // 人物ごとに <img> を1つ作り、描画できる状態（読み込みとデコードの完了）になってから、表示中の <img> と差し替える。
+  // 同じ <img> の src を替える方式では、新しい画像を読み込む間ブラウザが旧画像を描き続け、そこに次の人物の位置・倍率が先に当たって、旧画像が縮んだり膨らんだりして見えるため。
+  // 失敗したものは控えから外し、次の操作で読み直す。
+  var loads = {};
+  function srcOf(i) { var p = PROFILES[i]; return game.assets.portraits[p.portrait.char][p.portrait.expr]; }
+  function load(i) {
+    var src = srcOf(i);
+    if (loads[src]) return loads[src];
     var d = DRAWN[src.split('/').pop()] || [0, 0, 859, 1280];
-    var img = parts.img;
+    var img = new Image();
+    img.className = 'game-profiles-img'; img.alt = '';
+    // 人物ごとの描かれた範囲（体格差）。表示位置と倍率は game.css がこの値から決める
     img.style.setProperty('--dw', String(d[2] - d[0] + PAD * 2));
     img.style.setProperty('--dh', String(d[3] - d[1] + PAD * 2));
     img.style.setProperty('--cx', String((d[0] + d[2]) / 2));
     img.style.setProperty('--cy', String((d[1] + d[3]) / 2));
+    var pr = new Promise(function (resolve, reject) {
+      img.onload = function () { if (img.decode) img.decode().then(function () { resolve(img); }, function () { resolve(img); }); else resolve(img); };
+      img.onerror = function () { reject(new Error('load failed: ' + src)); };
+    });
+    pr.catch(function () { if (loads[src] === pr) delete loads[src]; });
     img.src = src;
+    return (loads[src] = pr);
+  }
+  // 隣の人物を先読みする（画面を開くのは待たせない）
+  function preloadAround(i) {
+    [i + 1, i - 1].forEach(function (j) { if (j >= 0 && j < PROFILES.length) load(j).catch(function () {}); });
+  }
+
+  // 画像・位置と倍率・名前・紹介文・現在位置・前後のボタンを、同じ描画更新で切り替える
+  function apply(i, img) {
+    var p = PROFILES[i];
+    if (img !== parts.img) { parts.img.replaceWith(img); parts.img = img; }
     parts.name.textContent = p.name;
     parts.para.textContent = p.text;
     parts.text.setAttribute('aria-label', p.name + 'の紹介文');
@@ -115,24 +141,56 @@
     parts.pos.textContent = (i + 1) + ' / ' + PROFILES.length;
     parts.prev.disabled = i === 0;
     parts.next.disabled = i === PROFILES.length - 1;
+    state.index = i;
   }
 
-  // 前後へ移る。先頭・末尾では止まる（循環しない）。押したボタンが無効になったら、反対側のボタンへフォーカスを移す
-  function go(i) {
-    if (!dlg || !dlg.open || i < 0 || i >= PROFILES.length || i === state.index) return;
-    state.index = i;
+  // i の人物へ切り替える。画像が描画できる状態になるまでは、いまの表示（立ち絵・枠・名前・紹介文）をそのまま保つ。
+  // 待つ間に別の操作（連打・閉じる）があれば、遅れて届いた画像では表示を上書きしない（seq で最後の要求だけを反映する）。
+  // 読み込みに失敗したら表示はそのままにして、要求を取り消す（同じボタンで読み直せる）。
+  function show(i) {
+    var my = ++seq;
+    state.target = i;
+    state.pending = true;
+    load(i).then(function (img) {
+      if (my !== seq || !dlg || !dlg.open) return;
+      var a = document.activeElement;
+      apply(i, img);
+      state.pending = false;
+      // 押したボタンが端で押せなくなったら、反対側のボタンへフォーカスを移す
+      if (a === parts.prev && parts.prev.disabled) parts.next.focus();
+      else if (a === parts.next && parts.next.disabled) parts.prev.focus();
+      preloadAround(i);
+    }, function () {
+      if (my !== seq) return;
+      state.target = state.index;
+      state.pending = false;
+      state.failed += 1;
+    });
+  }
+
+  // 前後へ移る。先頭・末尾では止まる（循環しない）。読み込みを待つ間の操作は、切り替え先（target）から数える
+  function step(d) {
+    if (!dlg || !dlg.open) return;
+    var i = state.target + d;
+    if (i < 0 || i >= PROFILES.length) return;
+    if (i === state.index && state.pending) { ++seq; state.target = i; state.pending = false; return; } // 表示中の人物へ戻ったら待つのをやめる
+    if (i === state.index) return;
     show(i);
-    var a = document.activeElement;
-    if (a === parts.prev && parts.prev.disabled) parts.next.focus();
-    else if (a === parts.next && parts.next.disabled) parts.prev.focus();
   }
 
   function open() {
     if (!isUnlocked() || kit.s.screen !== 'title' || kit.isModalOpen()) return false;
     if (!dlg) build();
     if (dlg.open) return true;
-    state.index = 0;
-    show(0);
+    // 開くときは画像の読み込みを待たない（名前・紹介文はすぐ出し、立ち絵は読み込めたところで出る。前の表示の立ち絵は残さない）
+    ++seq;
+    var my = seq, first = load(0);
+    var blank = new Image(); blank.className = 'game-profiles-img'; blank.alt = '';
+    apply(0, blank);
+    state.target = 0;
+    state.pending = true;
+    first.then(function (img) { if (my !== seq || !dlg.open) return; parts.img.replaceWith(img); parts.img = img; state.pending = false; preloadAround(0); },
+      function () { if (my === seq) { state.pending = false; state.failed += 1; } });
     dlg.showModal();
     state.opened += 1;
     parts.next.focus();
@@ -141,11 +199,12 @@
 
   function close() {
     if (!dlg || !dlg.open) return;
+    ++seq; state.pending = false; state.target = state.index; // 読み込み中の切り替えは取り消す
     dlg.close();
     if (!titleBtn.hidden && !titleBtn.disabled) titleBtn.focus();
   }
 
   // タイトル以外へ移るとき（読込など）は閉じる
   var originalEnterPlay = kit.enterPlay;
-  kit.enterPlay = function () { if (dlg && dlg.open) dlg.close(); return originalEnterPlay.apply(this, arguments); };
+  kit.enterPlay = function () { if (dlg && dlg.open) { ++seq; state.pending = false; dlg.close(); } return originalEnterPlay.apply(this, arguments); };
 })();
