@@ -282,7 +282,7 @@ gh pr view <PR番号> --json headRefOid     # PR の先頭コミット
 | `package.json` | 名前を `novelgame02-kit-and-tests` にし、スクリプトを `serve`・`test`・`test:unit`・`test:browser`・`test:saves`・`test:game` に組み直した | 上流の作品の試験と、取り込んでいない tools を外すため |
 | `package-lock.json` | ルートの `name` だけを揃えた（依存は変えない） | `npm ci` の整合のため |
 | `tests/run.js` | 上流の作品の試験群を外し、`game` 群を加えた | |
-| `tests/lib/serve.js` | 第2引数 `prefix`（例：`/adv02`）を追加し、`.webp` を `image/webp` で返す | 公開先 `/adv02/` と同じ形で配信して試すため |
+| `tests/lib/serve.js` | 第2引数 `prefix`（例：`/adv02`）を追加し、`.webp` を `image/webp` で返す。コマンドとして使うときは第3引数で配信するフォルダを指定できる | 公開先 `/adv02/` と同じ形で配信して試すため。Pages の配信物（`_site`）だけを開くため |
 
 ### 13.3 `docs/kit/SPLIT.md` の位置づけ
 
