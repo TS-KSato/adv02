@@ -869,7 +869,14 @@ check('平野の一人称の文に、開発者向けの注記が混ざらない'
 
 section('素材と演出（すべて定義済み・実在）');
 for (const group of ['bgm', 'ambience', 'se']) {
-  check('素材「' + group + '」は空（今回は未登録でよい）', Object.keys(G.assets[group] || {}).length === 0);
+  check('素材「' + group + '」は空（音を使わない作品。docs/04-system.md「2.14 音」）', Object.keys(G.assets[group] || {}).length === 0);
+}
+{
+  const walk = (d) => fs.readdirSync(path.join(ROOT, d), { withFileTypes: true }).flatMap((e) => e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]);
+  const audio = walk('assets').filter((f) => /\.(wav|mp3|ogg|m4a|aac|flac|opus|webm)$/i.test(f));
+  check('作品の素材（assets/）に音声ファイルはない', audio.length === 0, audio.join(' '));
+  const h = read('index.html');
+  check('index.html は既読の引き継ぎ game-seen-carry.js の直後に game-silent.js（音を使わない設定）を読む', /<script src="\.\/game-seen-carry\.js"><\/script>\n<script src="\.\/game-silent\.js"><\/script>/.test(h));
 }
 
 section('立ち絵（assets/portraits）');

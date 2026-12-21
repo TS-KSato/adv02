@@ -112,6 +112,7 @@ grep -n "c13-017" tests/game/play.js     # 行IDを含む確認を探し、そ�
 | 場面案内・回想 | `data.js`、`sceneGuideFlow`、`flashbackFlow` |
 | 章から始める（`game-chapters.js`、`game.js` の `chapters`） | `data.js`（章の定義と資料の一致・選択肢との位置）、`chapterSelectFlow`（1280×720 で解放・記録・復元・再到達・旧いデータの引き継ぎ・壊れた記録・キー操作、ほかの大きさでメニューと一覧の配置・タッチ）、タイトルのメニューに関わるので `lowViewportFlow`・`uiStateFlow` |
 | 登場人物紹介（`game-profiles.js`、`game.js` の `profiles`） | `data.js`（掲載人物・並び・立ち絵の指定と資料の表の一致、解放の判定の方式）、`profilesFlow`（1280×720 で解放の条件・未解放のボタンを隠すこと（起動の途中を含む。Tab・読み上げの対象にもしない）・機能追加前の保存・E5 の通常進行からの再読み込みなしの表示・周回と再読み込み・操作とフォーカス・保存が変わらないこと・ほかの作品の保存。ほかの大きさで未解放と解放後のメニューの配置・間隔・Tab の順、紹介画面の配置・紹介文を最後まで読めること・タッチ）、`profilesSwitchFlow`（1280×720・667×375 で立ち絵の応答を遅らせ、前後の切り替えで画像が届くまで表示を保ち一度に切り替わること・連打・読み込み中に閉じて開き直すこと・読み込みの失敗）、タイトルのメニューに関わるので `batch03InPlay`・`chapterSelectFlow`・`lowViewportFlow`・`uiStateFlow` |
+| 音を使わないこと（`game-silent.js`） | `data.js`（音の素材が空・音声ファイルがない・読む順）、`batch03InPlay`（設定は文字の速さだけ・キー操作・作品画面に音のボタンがない・音声を初期化しない）、`lowViewportFlow`（メニューの3項目）、`bareJokeRemovedFlow`（音の設定が残った旧い保存からの再開） |
 | 終了画面（`game-ending.js`、各エンドの最後の行） | `data.js`、`endingScreenFlow`（画面の大きさ8つ。各エンドの終盤の保存から再開して確かめる。1280×720 と 874×293 では5エンドすべてと、AUTO・既読SKIP・次の選択肢まで・キー・旧い保存からの再開・`?ending=` 付きの URL が通常の入口で開くこと）、最後まで読む流れ（`practicePlaythrough`・`playthrough`・`revealFlow`） |
 
 影響が広いときは範囲を広げます（経路・旧い保存・AUTO・既読SKIP・各画面の大きさ）。
@@ -267,4 +268,3 @@ gh pr view <PR番号> --json headRefOid     # PR の先頭コミット
 - **開発環境のブラウザの版**：CI の基準は Chrome for Testing 153.0.8010.12 ですが、開発環境の `/opt/pw-browsers/chromium` が別の版になっていることがあります（2026年12月の時点で 158.0.8127.36 を確認）。開発環境と CI で結果が食い違ったときに版を合わせるか、CI の基準を上げるかは決まっていません。CI の基準を変えるときは、`CHROME_VERSION` を変え、全体試験で食い違いがないことを確かめます。
 - **Chromium 141 との食い違いの原因**：`stageSwitching` の食い違いの原因は推定にとどまっています。
 - **実機での確認がない**：試験はデスクトップの Chromium で、画面の大きさとタッチ入力をエミュレーションしています。WebKit（Safari のエンジン）は試験の環境に入っていません。iPhone・Android の Safari・Chrome での確認は、試験の外で行う必要があります（確認の観点は [04-system.md の未決事項](04-system.md#9-未決事項)）。
-- **音素材の試験**：音素材が未登録のため、BGM・環境音・効果音の再生と、「次の選択肢まで」・保存からの再開で一回きりの効果音を鳴らさないことは、作品の素材では確かめていません（キットの回帰試験はサンプルの音で確かめる）。
