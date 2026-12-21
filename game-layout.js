@@ -4,7 +4,7 @@
 //   iOS の vh はバーを隠したときの高さを基準にするので、配置や立ち絵の尺度には使わず、測った高さを CSS の変数で渡す。
 //   --app-h・--app-w：表示領域の大きさ（px）、--vh：その 1%、--ph：高さの小さい表示領域の立ち絵の尺度の単位（顔が操作の行より上に入るよう、必要なときだけ一様に縮める）。
 // ・バーの開閉・回転・再読み込み・バックグラウンドからの復帰で測り直す。測った値が変わったときだけ書き換える（変数は .kit-root の大きさを変えないので、測り直しは循環しない）。
-// ・操作：高さの小さい表示領域では、AUTO・既読SKIP・メニューを表に残し、「次の選択肢まで」・セーブ・タイトル・音はメニューへまとめる（機能は同じボタン）。
+// ・操作：高さの小さい表示領域では、AUTO・既読SKIP・メニューを表に残し、「次の選択肢まで」・セーブ・タイトルはメニューへまとめる（機能は同じボタン）。
 //   メニューを開閉した入力や、開いている間の本文枠のタップ・キーは、本文の送りや選択の確定へ流さない。
 // ・選択肢：人物の領域に入りきらないときだけ、本文枠の上に選択肢の層を重ね、「本文を見る」「選択肢に戻る」で直前の本文を確かめられるようにする。
 (function () {
@@ -75,11 +75,11 @@
   function arrange(compact) {
     var nextChoice = ui.nextChoiceBtn;
     if (compact) {
-      [nextChoice, ui.saveBtn, ui.menuBtn, ui.soundBtn].forEach(function (b) { if (b) panel.appendChild(b); });
+      [nextChoice, ui.saveBtn, ui.menuBtn].forEach(function (b) { if (b) panel.appendChild(b); });
     } else {
       setMenu(false);
       if (nextChoice) ui.page.after(nextChoice);
-      [ui.autoBtn, ui.skipBtn, ui.saveBtn, ui.menuBtn, ui.soundBtn, menuBtn].forEach(function (b) { if (b) btns.appendChild(b); });
+      [ui.autoBtn, ui.skipBtn, ui.saveBtn, ui.menuBtn, menuBtn].forEach(function (b) { if (b) btns.appendChild(b); });
     }
   }
 

@@ -2098,12 +2098,26 @@ async function batch03InPlay(browser, viewport) {
     await clickText(page, name);
     const open = await page.evaluate(() => document.querySelector('.kit-modal').open);
     check('タイトルの「' + label + '」が開く', open);
+    if (name === '設定') {
+      // 音を使わない作品なので、設定は文字の速さだけ（音量の項目を出さない。game-silent.js）。空欄を残さず、キーボードで変えられる
+      const st = await page.evaluate(() => { const b = document.querySelector('.kit-modal-body'); const rows = [...b.querySelectorAll('.kit-slider')]; const r = rows[0] && rows[0].getBoundingClientRect(), br = b.getBoundingClientRect();
+        return { labels: rows.map((e) => e.querySelector('span').textContent), children: b.children.length, gapBelow: r ? Math.round(br.bottom - r.bottom) : -1, speed: KIT.s.speed }; });
+      await page.keyboard.press('Tab');
+      const focused = await page.evaluate(() => document.activeElement && document.activeElement.matches('.kit-slider input[type=range]'));
+      await page.keyboard.press('ArrowLeft'); // 左ほど遅い（この試験は速さ 0 から始める）
+      const speed2 = await page.evaluate(() => KIT.s.speed);
+      await page.keyboard.press('ArrowRight');
+      check('設定は「文字の速さ」だけで（BGM・環境音・効果音の音量はない）、下に空欄を残さず、Tab で移って矢印キーで変えられる', st.labels.join('|') === '文字の速さ（右ほど速い）' && st.children === 1 && st.gapBelow >= 0 && st.gapBelow <= 40 && focused && speed2 === st.speed + 1, JSON.stringify({ st, focused, speed2 }));
+    }
     await clickText(page, '閉じる');
   }
   await clickText(page, 'はじめから');
   await page.waitForFunction(() => KIT.s.screen === 'play');
   const leak = await page.evaluate(() => ({ title: !document.querySelector('.kit-title').hidden, bg: document.querySelector('.kit-bg').style.backgroundImage }));
   check('はじめからで作品画面に入ると、タイトルの画像と配置は残らない', !leak.title && !/title-screen/.test(leak.bg), JSON.stringify(leak));
+  // 音を使わない作品：作品画面に音のオン・オフのボタンを置かず、音声の初期化（AudioContext）もしない（game-silent.js）
+  const silent = await page.evaluate(() => ({ sound: document.querySelectorAll('.kit-sound').length, ctx: !!KIT.audio.ctx, bar: [...document.querySelectorAll('.kit-bar-buttons > *')].filter((e) => e.getClientRects().length > 0).map((e) => e.textContent).join('|') }));
+  check('作品画面に音のボタンはなく、操作の列は ' + (tg.vh <= 500 ? 'AUTO・既読SKIP・メニュー' : 'AUTO・既読SKIP・セーブ・タイトル') + '。音声を初期化しない', silent.sound === 0 && !silent.ctx && silent.bar === (tg.vh <= 500 ? 'AUTO|既読SKIP|メニュー' : 'AUTO|既読SKIP|セーブ|タイトル'), JSON.stringify(silent));
   await advance(page);
   await clickText(page, 'タイトル');
   await page.waitForFunction(() => KIT.s.screen === 'title');
@@ -3769,9 +3783,11 @@ async function lowViewportFlow(browser, viewport, full) {
   const line0 = await page.evaluate(() => KIT.s.lineId);
   const menuTap = () => tapUntilClick(page, () => page.getByRole('button', { name: 'メニュー', exact: true }).tap(), '.game-menu-btn');
   await menuTap();
-  const items = ['次の選択肢まで（既読の文章だけを進めます）', 'セーブ', 'タイトル', '音を切り替え'];
+  const items = ['次の選択肢まで（既読の文章だけを進めます）', 'セーブ', 'タイトル'];
   const itemsOk = [];
-  for (let i = 0; i < 4; i++) itemsOk.push(await hitOk(page, '.game-menu-panel > *', i));
+  for (let i = 0; i < items.length; i++) itemsOk.push(await hitOk(page, '.game-menu-panel > *', i));
+  // 音を使わない作品なので、音のオン・オフはメニューにも置かない。3項目を1行に並べ、空き枠を作らない（game-silent.js・game.css）
+  const menuShape = await page.evaluate(() => { const b = [...document.querySelectorAll('.game-menu-panel > *')]; return { names: b.map((e) => e.getAttribute('aria-label') || e.textContent).join('|'), row: b.every((e) => Math.abs(e.getBoundingClientRect().top - b[0].getBoundingClientRect().top) < 1), sound: document.querySelectorAll('.kit-sound').length }; });
   await tapUntilClick(page, () => page.tap('.kit-dialogue', { force: true, position: { x: 30, y: 50 } }));
   const m1 = await page.evaluate(() => [GAME_LAYOUT.menuOpen, KIT.s.lineId]);
   await menuTap();
@@ -3780,7 +3796,7 @@ async function lowViewportFlow(browser, viewport, full) {
   await menuTap();
   await page.keyboard.press('Escape');
   const m3 = await page.evaluate(() => [GAME_LAYOUT.menuOpen, document.activeElement && document.activeElement.textContent]);
-  check(size + '：メニューの4項目（次の選択肢まで・セーブ・タイトル・音）が画面内で押せ、メニューの外のタップ・Space・Escape で閉じても本文は進まない', itemsOk.every(Boolean) && !m1[0] && m1[1] === line0 && !m2[0] && m2[1] === line0 && !m3[0] && m3[1] === 'メニュー', JSON.stringify({ itemsOk, m1, m2, m3, line0 }));
+  check(size + '：メニューの3項目（次の選択肢まで・セーブ・タイトル。音の切り替えはない）が1行に並んで画面内で押せ、メニューの外のタップ・Space・Escape で閉じても本文は進まない', menuShape.names === items.join('|') && menuShape.row && menuShape.sound === 0 && itemsOk.every(Boolean) && !m1[0] && m1[1] === line0 && !m2[0] && m2[1] === line0 && !m3[0] && m3[1] === 'メニュー', JSON.stringify({ menuShape, itemsOk, m1, m2, m3, line0 }));
   await page.getByRole('button', { name: 'メニュー', exact: true }).tap();
   await page.getByRole('button', { name: 'セーブ', exact: true }).tap();
   const modal = await page.evaluate(() => { const m = document.querySelector('.kit-modal'); const r = m.getBoundingClientRect(); const b = document.querySelector('.kit-modal-body'); return { open: m.open, inside: r.top >= -0.5 && r.bottom <= innerHeight + 0.5, scroll: b.scrollHeight <= b.clientHeight + 1 || getComputedStyle(b).overflowY === 'auto', menu: GAME_LAYOUT.menuOpen }; });
@@ -3859,7 +3875,8 @@ async function bareJokeRemovedFlow(browser, viewport) {
   await page.evaluate(([key, f]) => {
     const raw = JSON.parse(localStorage.getItem(key));
     const seen = ['c06-009a'].map((id) => id + '#' + KitValidate.hashLine(KIT.byId.get(id).line));
-    localStorage.setItem(key, JSON.stringify({ ...raw, dataVersion: '2026.12-1', auto: { at: 'c06-009a-j3', flags: f, dataVersion: '2026.12-1' }, slots: [{ at: 'c06-009a-j1', flags: f, dataVersion: '2026.12-1' }, null, null], seen, gallery: { 'c04-misora-arrival': true } }));
+    // 音を使っていた時期の設定（音：オン、音量）が残った保存。音の項目はそのまま読み、消すための移行はしない
+    localStorage.setItem(key, JSON.stringify({ ...raw, dataVersion: '2026.12-1', auto: { at: 'c06-009a-j3', flags: f, dataVersion: '2026.12-1' }, slots: [{ at: 'c06-009a-j1', flags: f, dataVersion: '2026.12-1' }, null, null], seen, gallery: { 'c04-misora-arrival': true }, settings: { speed: 0, sound: true, mix: { bgm: 40, amb: 70, se: 90 } } }));
   }, [SAVE_KEY, f]);
   await page.reload();
   await page.waitForFunction(() => window.KIT && window.KIT.s);
@@ -3872,6 +3889,8 @@ async function bareJokeRemovedFlow(browser, viewport) {
   await page.evaluate(() => KIT.goLine('c06-009a', { jump: true, instant: true }));
   await advance(page);
   check(size + '：c06-009a の次は c06-009b（削除した4行は出ない）', (await show(page)).lineId === 'c06-009b');
+  const snd = await page.evaluate((key) => ({ ctx: !!KIT.audio.ctx, buttons: document.querySelectorAll('.kit-sound').length, saved: JSON.parse(localStorage.getItem(key)).settings }), SAVE_KEY);
+  check(size + '：音の設定（音：オン・音量）が残った旧い保存でも開いて進め、音声を初期化せず、音のボタンも出ない。保存の音の項目は書き換えない', !snd.ctx && snd.buttons === 0 && snd.saved.sound === true && JSON.stringify(snd.saved.mix) === '{"bgm":40,"amb":70,"se":90}', JSON.stringify(snd));
   await ctx.close();
 }
 

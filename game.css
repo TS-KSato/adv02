@@ -66,12 +66,12 @@
 /* 下の操作ボタン：ホバー・押下・キーボードのフォーカス・作動中・押せない状態を区別する。
    作動中（AUTO・既読SKIP が動いているとき。aria-pressed="true"）は、色に加えて、明るい下地と下辺の太い線で示す（寸法は変えない）。
    押せない状態（選択待ちの AUTO・既読SKIP）は薄くし、ホバー・押下の強調も出さない。 */
-.kit-bar .kit-btn, .kit-bar .kit-sound, .kit-dialogue { -webkit-tap-highlight-color: transparent; }
+.kit-bar .kit-btn, .kit-dialogue { -webkit-tap-highlight-color: transparent; }
 @media (hover: hover) {
-  .kit-bar .kit-btn:not(:disabled):hover, .kit-bar .kit-sound:hover { border-color: rgba(255, 255, 255, 0.45); }
+  .kit-bar .kit-btn:not(:disabled):hover { border-color: rgba(255, 255, 255, 0.45); }
 }
-.kit-bar .kit-btn:not(:disabled):active, .kit-bar .kit-sound:active { background: rgba(58, 58, 74, 0.96); }
-.kit-bar .kit-btn:focus-visible, .kit-bar .kit-sound:focus-visible, .kit-dialogue:focus-visible { outline: 2px solid var(--kit-accent); outline-offset: 2px; }
+.kit-bar .kit-btn:not(:disabled):active { background: rgba(58, 58, 74, 0.96); }
+.kit-bar .kit-btn:focus-visible, .kit-dialogue:focus-visible { outline: 2px solid var(--kit-accent); outline-offset: 2px; }
 /* 作動中も暗い下地を残し（明るい背景でも金色の文字が読める）、その上に金色を薄く重ねる */
 .kit-bar .kit-btn[aria-pressed="true"] { background: linear-gradient(rgba(232, 199, 122, 0.22), rgba(232, 199, 122, 0.22)), rgba(12, 12, 18, 0.92); box-shadow: inset 0 -3px 0 var(--kit-accent); }
 .kit-bar .kit-btn:disabled { opacity: 0.4; cursor: not-allowed; }
@@ -81,7 +81,7 @@
 
 
 /* 下の操作ボタンは、立ち絵（白いユニフォームなど）の上でも文字が読めるように、場面名と同じ暗い下地を敷く。 */
-.kit-bar .kit-btn, .kit-bar .kit-sound { background: rgba(12, 12, 18, 0.85); }
+.kit-bar .kit-btn { background: rgba(12, 12, 18, 0.85); }
 
 /* 立ち絵。PC など高さのある画面は、キットの既定（全身・画面の高さの 78%）のまま。
    横向きのスマホなど高さの小さい画面では全身だと顔が小さいので、画像は変えずに上端を揃えて拡大し、上半身寄りに見せる。
@@ -216,7 +216,7 @@
 
 
 /* 一枚絵の導入で、絵だけを見せる間はゲーム内の UI をすべて隠す（game-reveal.js、docs/04-system.md）。c04-005・c20-004・c29h-012・c35-019 だけ。
-   本文枠（話者名・本文・送りの案内）・場面名の札・操作の行（ページ数・AUTO・既読SKIP・メニューと開いたメニュー・「次の選択肢まで」・セーブ・タイトル・音）・
+   本文枠（話者名・本文・送りの案内）・場面名の札・操作の行（ページ数・AUTO・既読SKIP・メニューと開いたメニュー・「次の選択肢まで」・セーブ・タイトル）・
    選択肢の層の切り替えボタン（.kit-play の子すべて）。visibility で隠すので、占める領域は詰めず、戻したときに位置・大きさが跳ねない。
    操作は、作品画面に inert を付けて止める（見えないボタンは押せず、Tab でフォーカスされない。タップは下の絵へ届く）。 */
 .kit-play.game-reveal-hidden > * { visibility: hidden; }
@@ -309,17 +309,15 @@
 .kit-root.game-compact .kit-page { width: 64px; box-sizing: border-box; text-align: center; flex: none; }
 .kit-root.game-compact .kit-bar .kit-btn { min-height: 40px; padding: 6px 12px; }
 .kit-root.game-compact .game-menu-btn { display: inline-flex; }
-/* メニュー：本文枠の上に重ねて開く（よく使う AUTO・既読SKIP は表に残す。作動中の表示と停止もその場で行える） */
+/* メニュー：本文枠の上に重ねて開く（よく使う AUTO・既読SKIP は表に残す。作動中の表示と停止もその場で行える）。
+   項目は「次の選択肢まで」・セーブ・タイトルの3つを1行に並べる（空き枠を作らない） */
 .kit-root.game-compact .game-menu-panel:not([hidden]) {
-  display: grid; grid-template-columns: repeat(2, minmax(132px, auto)); gap: 8px;
+  display: grid; grid-template-columns: repeat(3, minmax(132px, auto)); gap: 8px;
   position: absolute; right: 0; top: calc(100% + var(--row-gap) + 4px); z-index: 30;
   padding: 10px; background: rgba(16, 16, 24, 0.97); border: 1px solid rgba(255, 255, 255, 0.25); border-radius: 10px;
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
 }
-.kit-root.game-compact .game-menu-panel .kit-btn, .kit-root.game-compact .game-menu-panel .kit-sound { min-height: 44px; width: 100%; margin: 0; white-space: nowrap; }
-.kit-root.game-compact .game-menu-panel .kit-sound { gap: 8px; opacity: 1; }
-.kit-root.game-compact .game-menu-panel .kit-sound::after { content: "音：オフ"; font-size: 13px; }
-.kit-root.game-compact .game-menu-panel .kit-sound.is-on::after { content: "音：オン"; }
+.kit-root.game-compact .game-menu-panel .kit-btn { min-height: 44px; width: 100%; margin: 0; white-space: nowrap; }
 .kit-root.game-compact .game-menu-btn[aria-expanded="true"] { border-color: var(--kit-accent); color: var(--kit-accent); }
 /* 選択肢：人物の領域の下側（場面名と操作の行のすぐ上）にまとめる。入りきらないときは game-layout.js が本文枠の上へ重ねる（.game-choices-cover） */
 .kit-root.game-compact .kit-choices {
