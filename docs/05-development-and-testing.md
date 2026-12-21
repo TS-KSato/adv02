@@ -42,7 +42,7 @@ docs/                      資料（読む順序は docs/README.md）
   npm run serve
   ```
 
-  ブラウザで http://127.0.0.1:8080/adv02/ を横向きで開きます。`npm run serve`（`tests/lib/serve.js`）は、公開先と同じく、リポジトリを `/adv02/` の下に置いて配信します。ルート直下（`http://127.0.0.1:8080/`）は 404 にします（公開先の外への参照を見つけるため）。`.webp` は `image/webp` で返します。
+  ブラウザで http://127.0.0.1:8080/adv02/ を横向きで開きます。`npm run serve`（`tests/lib/serve.js`）は、公開先と同じく、リポジトリを `/adv02/` の下に置いて配信します。ルート直下（`http://127.0.0.1:8080/`）は 404 にします（公開先の外への参照を見つけるため）。`.webp` は `image/webp` で返します。待ち受けは `127.0.0.1` だけです。配信ルートの内外は解決したパスの相対関係で判定し（名前の先頭が同じ隣のフォルダや、エンコードした `/../` で外へ出る要求は 403）、壊れた URL には 400 を返してサーバーは動き続けます（`tests/lib/serve-test.js` で確かめる）。
 - 試験のブラウザ試験は、試験自身が空いているポートで静的サーバーを起動・終了します。外でサーバーを立てる必要はありません。
 
 ## 3. 試験の構成
@@ -50,6 +50,7 @@ docs/                      資料（読む順序は docs/README.md）
 | 群 | ファイル | 内容 | 所要時間の目安（4コア） |
 |---|---|---|---|
 | unit | `tests/kit/unit.js` | キット：作品データの検証・演出の状態・保存の評価（ブラウザ不要） | 1秒未満 |
+| unit | `tests/lib/serve-test.js` | 試験用の静的サーバー：配信ルートの内外の判定、不正な URL への応答、待ち受けが 127.0.0.1 だけ | 1秒未満 |
 | browser | `tests/kit/browser.js` | キット：サンプルの操作、作品ごとの保存の分離 | 約15秒 |
 | saves | `tests/kit/saves.js` | キット：変更前の保存を、変更した作品データで読む | 約3秒 |
 | game | `tests/game/data.js` | 作品データ（固定版の検証、本文とシナリオ資料の一致、分岐、保存の移行、立ち絵・背景・一枚絵の指定、場面案内、素材のファイル） | 約10秒 |
@@ -158,6 +159,7 @@ grep -n "c13-017" tests/game/play.js     # 行IDを含む確認を探し、そ�
 - 手順：Node.js 22、`npm ci`、Chrome for Testing（`CHROME_VERSION`）の取得とキャッシュ、`npx playwright install-deps chromium`、日本語フォントの導入、ブラウザの版の確認（違えば失敗）、`TEST_PROFILE=1` で `npm test`。
 - 失敗は、チェックの失敗として PR に出ます。要約に、合格件数・失敗した確認・画面試験の項目ごとの所要時間（上位20）を出します。ログと失敗時の画面は成果物 `test-output-<コミット>` として14日間保存します。
 - 権限は読み取りだけ（`contents: read`）。`pull_request_target` と秘密情報は使いません。
+- ワークフロー（`tests.yml`・`pages.yml`）で使う公式アクションは、レビューできるように完全なコミット SHA で固定し、行末のコメントに対応するタグ（例：`# v4.4.0`）を書いています。更新するときは、新しいタグが指すコミットを確かめて SHA とコメントを一緒に直します（`git ls-remote https://github.com/actions/checkout.git refs/tags/v4.4.0` など）。
 - Pages の配信（`.github/workflows/pages.yml`、11節）とは別のワークフローです。必須チェックは「全体試験（npm test）」です。
 
 ## 10. マージ前の確認
@@ -281,8 +283,8 @@ gh pr view <PR番号> --json headRefOid     # PR の先頭コミット
 |---|---|---|
 | `package.json` | 名前を `novelgame02-kit-and-tests` にし、スクリプトを `serve`・`test`・`test:unit`・`test:browser`・`test:saves`・`test:game` に組み直した | 上流の作品の試験と、取り込んでいない tools を外すため |
 | `package-lock.json` | ルートの `name` だけを揃えた（依存は変えない） | `npm ci` の整合のため |
-| `tests/run.js` | 上流の作品の試験群を外し、`game` 群を加えた | |
-| `tests/lib/serve.js` | 第2引数 `prefix`（例：`/adv02`）を追加し、`.webp` を `image/webp` で返す。コマンドとして使うときは第3引数で配信するフォルダを指定できる | 公開先 `/adv02/` と同じ形で配信して試すため。Pages の配信物（`_site`）だけを開くため |
+| `tests/run.js` | 上流の作品の試験群を外し、`game` 群を加えた。`unit` 群に試験用サーバーの試験（`tests/lib/serve-test.js`）を加えた | |
+| `tests/lib/serve.js` | 第2引数 `prefix`（例：`/adv02`）を追加し、`.webp` を `image/webp` で返す。コマンドとして使うときは第3引数で配信するフォルダを指定できる。配信ルートの内外を `path.relative` で判定し、不正な URL・読み込みの失敗ではエラー応答を返す | 公開先 `/adv02/` と同じ形で配信して試すため。Pages の配信物（`_site`）だけを開くため。文字列の先頭一致では隣のフォルダを内側と誤り、壊れた URL でプロセスが落ちていたため |
 
 ### 13.3 `docs/kit/SPLIT.md` の位置づけ
 

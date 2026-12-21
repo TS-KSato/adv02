@@ -29,7 +29,7 @@ jobs:
       CHROME_VERSION: '153.0.8010.12'
       GAME_FAIL_SHOTS: ${{ github.workspace }}/test-output/failures
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
@@ -37,7 +37,7 @@ jobs:
         run: |
           echo "commit: $(git rev-parse HEAD)"
           echo "試したコミット：\`$(git rev-parse HEAD)\`" >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
           cache: npm
@@ -48,7 +48,7 @@ jobs:
       #   開発環境（153）と結果が食い違う（docs/05-development-and-testing.md）。版をそろえて、同じブラウザで確かめた結果だけを合格にする
       - name: Chrome for Testing のキャッシュ
         id: chrome-cache
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: ~/chrome-for-testing/${{ env.CHROME_VERSION }}
           key: chrome-for-testing-${{ runner.os }}-${{ env.CHROME_VERSION }}
@@ -94,7 +94,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
       - name: ログと失敗時の画面を保存
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: test-output-${{ github.event.pull_request.head.sha || github.sha }}
           path: test-output/
