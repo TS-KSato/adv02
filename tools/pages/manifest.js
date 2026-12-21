@@ -1,0 +1,151 @@
+// GitHub Pages で配信するファイルの一覧（正本）。ゲームの実行に必要なものだけを、リポジトリ直下からの相対パスで明示する。
+// ・build.js はこの一覧のファイルだけを、空の配信用ディレクトリへコピーする（一覧にないファイルは配信しない）
+// ・verify.js（と全体試験の tests/game/site.js）が、一覧と実際の参照（index.html・game.css・game*.js）の一致、
+//   開発用ファイルの混入がないことを確かめる。素材を足したり外したりしたら、この一覧も直す
+// ・ライセンス表記：同梱が必要な第三者のファイル（フォント・ライブラリなど）は配信物に含まれていない。
+//   含めることになったら、その表記のファイルもここに足す
+'use strict';
+
+// 入口・作品のコード・見た目（index.html が読む順とは無関係に、名前順）
+const CODE = [
+  'index.html',
+  'game.css',
+  'game.js',
+  'game-chapters.js',
+  'game-ending.js',
+  'game-layout.js',
+  'game-nextchoice.js',
+  'game-profiles.js',
+  'game-reveal.js',
+  'game-scene-label.js',
+  'game-seen-carry.js',
+  'game-silent.js',
+  'game-stage.js',
+  'game-title.js',
+  'game-ui.js',
+];
+
+// 固定版のキット（実行時に読む4ファイルだけ。kit/engine/・kit/samples/・kit/README.md は配信しない）
+const KIT = [
+  'kit/releases/0.1.0/kit.css',
+  'kit/releases/0.1.0/kit.js',
+  'kit/releases/0.1.0/save.js',
+  'kit/releases/0.1.0/validate.js',
+];
+
+// 素材（作品が参照する画像だけ。素材一覧 portraits-list.csv は制作用の記録なので配信しない）
+const ASSETS = [
+  // assets/backgrounds/
+  'assets/backgrounds/bus-interior-sunset.webp',
+  'assets/backgrounds/bus-interior.webp',
+  'assets/backgrounds/hirano-room.webp',
+  'assets/backgrounds/hosho-classroom.webp',
+  'assets/backgrounds/hosho-clubroom.webp',
+  'assets/backgrounds/hosho-field-afternoon.webp',
+  'assets/backgrounds/hosho-field-bench.webp',
+  'assets/backgrounds/hosho-field-fence-morning.webp',
+  'assets/backgrounds/hosho-field-sunset.webp',
+  'assets/backgrounds/hosho-gate-bus-morning.webp',
+  'assets/backgrounds/hosho-school-corridor.webp',
+  'assets/backgrounds/hosho-school-exterior.webp',
+  'assets/backgrounds/hosho-vending-area.webp',
+  'assets/backgrounds/hospital-corridor.webp',
+  'assets/backgrounds/hospital-exam-room.webp',
+  'assets/backgrounds/hospital-waiting-room.webp',
+  'assets/backgrounds/kamijo-living-room-night.webp',
+  'assets/backgrounds/koshien-concourse.webp',
+  'assets/backgrounds/koshien-dugout.webp',
+  'assets/backgrounds/koshien-field.webp',
+  'assets/backgrounds/lodging-dining-hall-night.webp',
+  'assets/backgrounds/lodging-dining-hall.webp',
+  'assets/backgrounds/lodging-dining-hallway.webp',
+  'assets/backgrounds/oyama-home-entry.webp',
+  'assets/backgrounds/oyama-home-exterior-night.webp',
+  'assets/backgrounds/regional-stadium-concourse.webp',
+  'assets/backgrounds/regional-stadium-dugout-sunset.webp',
+  'assets/backgrounds/regional-stadium-dugout.webp',
+  'assets/backgrounds/regional-stadium-field.webp',
+  'assets/backgrounds/ryusei-clubroom-night.webp',
+  'assets/backgrounds/school-station-road-evening.webp',
+  'assets/backgrounds/station-plaza-autumn.webp',
+  // assets/cg/
+  'assets/cg/c04-misora-arrival.webp',
+  'assets/cg/c11m-misora-first-impression.webp',
+  'assets/cg/c16-sasaki-daydream-bride.webp',
+  'assets/cg/c20-misora-tears.webp',
+  'assets/cg/c24-tsuyoshi-looming.webp',
+  'assets/cg/c29h-misora-shadowed-smile.webp',
+  'assets/cg/c30-koshien-before-first-game.webp',
+  'assets/cg/c35-misora-full-smile.webp',
+  'assets/cg/c36-ending-leap.webp',
+  'assets/cg/cbus-oyama-daydream-bride.webp',
+  'assets/cg/cnews-oyama-tears-newspaper.webp',
+  'assets/cg/hirano-field-visit-vision.webp',
+  'assets/cg/oyama-mound-set.webp',
+  'assets/cg/saito-final-at-bat.webp',
+  // assets/endings/
+  'assets/endings/ending-defeat-misora-register.webp',
+  'assets/endings/ending-victory-misora-lounging.webp',
+  // assets/inserts/
+  'assets/inserts/insert-cleats-dirt.webp',
+  'assets/inserts/insert-pitch-grip.webp',
+  // assets/portraits/
+  'assets/portraits/gen-casual-normal.webp',
+  'assets/portraits/hirano-game-uniform-normal.webp',
+  'assets/portraits/hirano-practice-normal.webp',
+  'assets/portraits/hirano-school-winter-normal.webp',
+  'assets/portraits/hiyori-gym-normal.webp',
+  'assets/portraits/hiyori-jersey-cap-normal.webp',
+  'assets/portraits/hiyori-jersey-normal.webp',
+  'assets/portraits/hiyori-school-summer-normal.webp',
+  'assets/portraits/hiyori-school-summer-trackpants-cap-normal.webp',
+  'assets/portraits/hiyori-school-summer-trackpants-normal.webp',
+  'assets/portraits/hiyori-school-winter-normal.webp',
+  'assets/portraits/kawamoto-casual-angry.webp',
+  'assets/portraits/kawamoto-casual-normal.webp',
+  'assets/portraits/kawamoto-casual-shock.webp',
+  'assets/portraits/komiya-game-uniform-normal.webp',
+  'assets/portraits/komiya-practice-normal.webp',
+  'assets/portraits/misora-bench-coat-normal.webp',
+  'assets/portraits/misora-game-uniform-angry.webp',
+  'assets/portraits/misora-game-uniform-flustered-chibi.webp',
+  'assets/portraits/misora-game-uniform-hush.webp',
+  'assets/portraits/misora-game-uniform-normal.webp',
+  'assets/portraits/misora-game-uniform-pale.webp',
+  'assets/portraits/misora-loungewear-summer-normal.webp',
+  'assets/portraits/misora-loungewear-winter-normal.webp',
+  'assets/portraits/misora-outing-normal.webp',
+  'assets/portraits/misora-pantsuit-first-day.webp',
+  'assets/portraits/misora-pantsuit-normal.webp',
+  'assets/portraits/misora-windbreaker-normal.webp',
+  'assets/portraits/muto-game-uniform-normal.webp',
+  'assets/portraits/nakata-game-uniform-crying-back.webp',
+  'assets/portraits/nakata-game-uniform-normal.webp',
+  'assets/portraits/nakata-practice-bashful.webp',
+  'assets/portraits/nakata-practice-confronting.webp',
+  'assets/portraits/nakata-practice-normal.webp',
+  'assets/portraits/nakata-practice-rage.webp',
+  'assets/portraits/nakata-practice-shock.webp',
+  'assets/portraits/nohara-game-uniform-normal.webp',
+  'assets/portraits/oyama-game-uniform-normal.webp',
+  'assets/portraits/oyama-practice-angry.webp',
+  'assets/portraits/oyama-practice-frustrated.webp',
+  'assets/portraits/oyama-practice-normal.webp',
+  'assets/portraits/oyama-school-summer-injured.webp',
+  'assets/portraits/oyama-school-winter-normal.webp',
+  'assets/portraits/saito-game-uniform-normal.webp',
+  'assets/portraits/saito-school-winter-normal.webp',
+  'assets/portraits/sasaki-game-uniform-daydream.webp',
+  'assets/portraits/sasaki-game-uniform-normal.webp',
+  'assets/portraits/sasaki-practice-normal.webp',
+  'assets/portraits/tahara-game-uniform-normal.webp',
+  'assets/portraits/tahara-practice-normal.webp',
+  'assets/portraits/tsuyoshi-formal-suit-normal.webp',
+  'assets/portraits/tsuyoshi-formal-suit-troubled.webp',
+  // assets/title/
+  'assets/title/title-screen.webp',
+];
+
+const FILES = [...CODE, ...KIT, ...ASSETS];
+
+module.exports = { FILES, CODE, KIT, ASSETS };

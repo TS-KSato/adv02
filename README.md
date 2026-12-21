@@ -2,7 +2,7 @@
 
 ブラウザで遊ぶ、横向き専用のノベルゲームです。高校野球部の記録係になった1年生・平野の目から、監督の神条美空と鳳翔高校野球部の2年間を描きます。冒頭から、優勝エンド「本当の約束」と途中の敗北による4つの結末まで、全編を収録しています。
 
-- 公開先：https://ts-ksato.github.io/adv02/ （main に入った版が GitHub Pages で公開されます）
+- 公開先：https://ts-ksato.github.io/adv02/ （main に入った版から、ゲームの実行に必要なファイルだけを GitHub Pages で公開します。一覧は `tools/pages/manifest.js`）
 - キット：ノベルゲーム制作キット 0.1.0（固定版。`kit/` は変更しません）
 - 資料：[docs/README.md](docs/README.md) から、決まった順に読めます。作品の設定・本文・素材・システム・開発の手順は、すべて `docs/` にあります。
 
@@ -29,6 +29,7 @@ assets/                    背景・挿絵・終了画面・タイトル・立�
 kit/releases/0.1.0/        作品が実行時に読む固定版のキット
 kit/engine/、kit/samples/  上流の複製と、キットの回帰試験用の作品
 tests/                     試験（kit/ はキットの回帰、game/ は作品）
+tools/pages/               GitHub Pages で配信するファイルの一覧・作成・検査
 docs/                      作品と開発の資料
 ```
 

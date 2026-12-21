@@ -1,0 +1,116 @@
+# GitHub Pages の配信。リポジトリ全体ではなく、tools/pages/manifest.js に明示したゲームの実行に必要なファイルだけを配信する。
+# ・PR（main 宛て）：配信物を作って検査するだけ（配信しない。権限は読み取りだけ）
+# ・main への push（PR のマージ）と、main での手動実行：配信物を作って検査し、合格したものだけを配信する
+# ・Pages と OIDC の書き込み権限は、配信するジョブ（deploy）だけに付ける
+# ・配信のあと、公開 URL でゲームが開くことと、開発用ファイルが 404 になることを確かめる
+# ・この配信には、Settings → Pages の Source を「GitHub Actions」にしておく必要がある（docs/05-development-and-testing.md の「公開」）
+name: pages
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages-${{ github.event.pull_request.number || github.ref }}
+  # PR は古いコミットの実行を取り消す。main の配信は途中で取り消さない
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    name: 配信物の作成と検査
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: 配信物を作る（一覧のファイルだけを空の _site へコピー）
+        run: node tools/pages/build.js _site
+      - name: 配信物を検査する（欠落・開発用ファイルの混入・改変・参照の解決）
+        run: node tools/pages/verify.js _site
+      - name: 配信物の試験（検査が欠落・混入を見つけること）
+        run: node tests/game/site.js
+      - name: 配信物の一覧
+        run: |
+          {
+            echo "試したコミット：\`$(git rev-parse HEAD)\`"
+            echo
+            echo "配信物：$(find _site -type f | wc -l) ファイル、$(du -sh _site | cut -f1)"
+            echo '```'
+            (cd _site && find . -type f | sed 's#^\./##' | sort)
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: 配信物を Pages の成果物にする
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+
+  deploy:
+    name: 配信（GitHub Pages）
+    needs: build
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    outputs:
+      page_url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: 配信
+        id: deployment
+        uses: actions/deploy-pages@v4
+
+  public-check:
+    name: 公開ページの確認
+    needs: deploy
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions: {}
+    env:
+      PAGE_URL: ${{ needs.deploy.outputs.page_url }}
+    steps:
+      # 配信の反映には時間がかかる（CDN のキャッシュ）。キャッシュを避ける問い合わせを付け、
+      # すべての条件がそろうまで最長10分待つ。条件そのものは緩めない（そろわなければ失敗）
+      - name: ゲームが開き、開発用ファイルが 404 になる
+        run: |
+          base="${PAGE_URL%/}/"
+          q="?v=${GITHUB_SHA}-${GITHUB_RUN_ATTEMPT}"
+          echo "公開 URL：$base"
+          check() {
+            ok=1
+            body=$(curl -s -o /tmp/index.html -w '%{http_code}' "${base}index.html$q")
+            if [ "$body" = 200 ] && grep -q '<title>きみのための甲子園</title>' /tmp/index.html; then echo "ok   index.html 200"; else echo "wait index.html $body"; ok=0; fi
+            for p in game.js kit/releases/0.1.0/kit.js assets/title/title-screen.webp; do
+              c=$(curl -s -o /dev/null -w '%{http_code}' "$base$p$q"); [ "$c" = 200 ] && echo "ok   $p 200" || { echo "wait $p $c"; ok=0; }
+            done
+            for p in tests/lib/serve.js package.json docs/04-system.md; do
+              c=$(curl -s -o /dev/null -w '%{http_code}' "$base$p$q"); [ "$c" = 404 ] && echo "ok   $p 404" || { echo "wait $p $c"; ok=0; }
+            done
+            [ $ok = 1 ]
+          }
+          for i in $(seq 1 20); do
+            echo "--- 確認 $i（$(date -u +%H:%M:%S) UTC）"
+            if check; then
+              echo "公開ページの確認：合格（${base}）" >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            sleep 30
+          done
+          echo "公開ページの確認：10分待っても条件がそろわない" >> "$GITHUB_STEP_SUMMARY"
+          exit 1

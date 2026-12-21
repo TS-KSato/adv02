@@ -1,5 +1,7 @@
 // 『きみのための甲子園』の冒頭から龍成戦の敗退または優勝エンドまでの試験（ブラウザ）。
 // 公開先と同じ /adv02/ の下から配信し、クリックとキーだけで動かして確かめる。
+// 配信するのはリポジトリ全体ではなく、GitHub Pages と同じ配信物（tools/pages/ の一覧から一時フォルダに作ったもの）。
+// 配信物にないファイルを作品が読めば 404 として「実行中のエラー」で失敗する。
 // 本文は作品データ（game.js）から読み、画面の DOM と照らす。API で行位置を飛ばして合格にはしない。
 // 文字の表示速度を 0 にするのは、一行ずつの確認を速くするための試験の設定だけ（行の進みはクリックで行う）。
 // GAME_SHOTS に保存先のフォルダを指定すると、画面キャプチャを残す（任意）。
@@ -10,6 +12,8 @@ const { check, section, summary } = require('../lib/check');
 const { captured, onFail, current } = require('../lib/capture');
 const { serve } = require('../lib/serve');
 const { launch } = require('../lib/launch');
+const { build: buildSite } = require('../../tools/pages/build');
+const os = require('os');
 const PROFILE = require('../lib/profile');
 
 const ROOT = path.join(__dirname, '..', '..');
@@ -1306,8 +1310,10 @@ async function resumeAndManualSave(browser) {
 async function separation(browser) {
   const ctx = await browser.newContext({ viewport: LANDSCAPE });
   section('保存の分離：同じ場所の別の保存を読まず、書き換えない');
+  // 同じオリジンの空のページ（配信物には試験用のページを入れないので、試験の中で応答を作る）
+  await ctx.route(BASE + '__blank.html', (route) => route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: '<!doctype html><meta charset="utf-8"><title>blank</title>' }));
   const blank = await ctx.newPage();
-  await blank.goto(BASE + 'tests/kit/fixtures/blank.html');
+  await blank.goto(BASE + '__blank.html');
   const OTHER_A = JSON.stringify({ v: 1, game: 'sample-a', dataVersion: '2026.10-1', synthetic: true, seen: ['zz-1#00000000'] });
   const OTHER_L = JSON.stringify({ synthetic: 'legacy-test', note: '合成データ（実際の保存ではない）' });
   await blank.evaluate(([a, l]) => { localStorage.setItem('kit:sample-a:v1', a); localStorage.setItem('legacy-test-v1', l); }, [OTHER_A, OTHER_L]);
@@ -1435,6 +1441,11 @@ async function mountCheck(origin) {
     const res = await fetch(BASE + p);
     await res.arrayBuffer();
     check('/adv02/ の下で ' + p + ' が 200', res.status === 200, String(res.status));
+  }
+  for (const p of ['tests/lib/serve.js', 'package.json', 'docs/04-system.md', 'CLAUDE.md', 'kit/README.md', 'assets/portraits/portraits-list.csv']) {
+    const res = await fetch(BASE + p);
+    await res.arrayBuffer();
+    check('/adv02/ の下で開発用の ' + p + ' は配信されない（404）', res.status === 404, String(res.status));
   }
   const missingBg = [];
   for (const file of Object.values(G.assets.backgrounds)) {
@@ -6002,7 +6013,12 @@ async function assetLoadFlow(browser) {
 async function main() {
   // 試験の処理の外で起きた例外（ブラウザの応答の処理など）でプロセスを落とさず、失敗として数える（ほかの項目の結果も残す）
   process.on('unhandledRejection', (e) => check('処理されなかった例外がない', false, String(e && e.stack || e).split('\n').slice(0, 3).join(' | ')));
-  const server = await serve(ROOT, 0, PREFIX);
+  // 公開先と同じ配信物を作り、それだけを /adv02/ の下で配信する（リポジトリの試験・資料・開発用ファイルは配信しない）
+  const siteTmp = fs.mkdtempSync(path.join(os.tmpdir(), 'adv02-play-site-'));
+  const SITE = path.join(siteTmp, 'site');
+  buildSite(SITE);
+  process.on('exit', () => fs.rmSync(siteTmp, { recursive: true, force: true }));
+  const server = await serve(SITE, 0, PREFIX);
   const origin = 'http://127.0.0.1:' + server.address().port;
   BASE = origin + PREFIX + '/';
   let browser;

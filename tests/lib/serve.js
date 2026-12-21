@@ -39,5 +39,7 @@ module.exports = { serve };
 if (require.main === module) {
   const port = Number(process.argv[2] || 8080);
   const prefix = process.argv[3] || '';
-  serve(ROOT_DIR, port, prefix).then(() => console.log('http://127.0.0.1:' + port + (prefix ? prefix + '/' : '/')));
+  // 第3引数で配信するフォルダを指定できる（例：Pages の配信物 _site）。省略時はリポジトリの直下
+  const root = process.argv[4] ? path.resolve(process.argv[4]) : ROOT_DIR;
+  serve(root, port, prefix).then(() => console.log('http://127.0.0.1:' + port + (prefix ? prefix + '/' : '/')));
 }
