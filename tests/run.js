@@ -6,7 +6,7 @@ const path = require('path');
 const { spawnSync } = require('child_process');
 
 const SUITES = {
-  unit: ['tests/kit/unit.js'],
+  unit: ['tests/kit/unit.js', 'tests/lib/serve-test.js'],
   browser: ['tests/kit/browser.js'],
   saves: ['tests/kit/saves.js'],
   game: ['tests/game/data.js', 'tests/game/provenance.js', 'tests/game/site.js', 'tests/game/play.js'],
