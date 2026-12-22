@@ -2,7 +2,7 @@
 # ・PR の作成・更新（コミットの追加）・再オープンで動く。同じ PR で新しいコミットが来たら、古いコミットの実行は取り消す（最新コミットの実行は取り消さない）
 # ・試すのは PR の先頭コミット（head.sha）そのもの。ログの最初と要約に、試したコミットを出す
 # ・PR のコードには読み取り権限だけを渡す（pull_request_target は使わない）。秘密情報は使わない
-# ・Pages の配信（GitHub の pages-build-deployment）には関わらない
+# ・Pages の配信（pages.yml）には関わらない。画面試験は Pages と同じ配信物（tools/pages/）を /adv02/ の下で配信して動かす
 name: tests
 
 on:

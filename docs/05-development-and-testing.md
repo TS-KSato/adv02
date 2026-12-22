@@ -24,9 +24,13 @@ kit/README.md              上流のキットの説明（原文のまま）
 tests/kit/                 キットの回帰試験（上流から取り込んだもの）
 tests/game/                作品の試験
 tests/lib/                 試験の共通部品
+tools/pages/               GitHub Pages の配信物の一覧（manifest.js）・作成（build.js）・検査（verify.js）
 docs/                      資料（読む順序は docs/README.md）
 .github/workflows/tests.yml  CI（PR の全体試験）
+.github/workflows/pages.yml  Pages の配信（PR では配信物の作成と検査だけ、main で配信）
 ```
+
+- 公開されるのは、このうち `tools/pages/manifest.js` に載せたゲームの実行に必要なファイルだけです（入口・作品のコードと見た目・固定版のキット4ファイル・素材の画像）。`tests/`・`docs/`・`tools/`・`kit/engine/`・`kit/samples/`・`package.json`・ロックファイル・素材一覧の CSV などは配信しません（11節）。
 
 ## 2. 開発環境と起動
 
@@ -50,14 +54,15 @@ docs/                      資料（読む順序は docs/README.md）
 | saves | `tests/kit/saves.js` | キット：変更前の保存を、変更した作品データで読む | 約3秒 |
 | game | `tests/game/data.js` | 作品データ（固定版の検証、本文とシナリオ資料の一致、分岐、保存の移行、立ち絵・背景・一枚絵の指定、場面案内、素材のファイル） | 約10秒 |
 | game | `tests/game/provenance.js` | 固定キットの取り込みの記録（ハッシュ） | 1秒未満 |
-| game | `tests/game/play.js` | 画面試験（実際のクリック・キー・タップで、表示・送り・保存・既読・AUTO・既読SKIP・配置を確かめる） | 約14分 |
+| game | `tests/game/site.js` | Pages の配信物：一覧から作った配信物が検査に合格すること、素材がすべて一覧にあること、検査が欠落・開発用ファイルの混入・改変を見つけること | 1秒未満 |
+| game | `tests/game/play.js` | 画面試験（実際のクリック・キー・タップで、表示・送り・保存・既読・AUTO・既読SKIP・配置を確かめる）。リポジトリ全体ではなく、Pages と同じ配信物を一時フォルダに作って `/adv02/` の下で配信する | 約14分 |
 
 ```sh
 npm test                 # 全体試験：上の順に全部（node tests/run.js）
 npm run test:unit        # 群ごと
 npm run test:browser
 npm run test:saves
-npm run test:game        # data.js・provenance.js・play.js
+npm run test:game        # data.js・provenance.js・site.js・play.js
 ```
 
 `npm test` は最後に試験ファイルごとの所要時間を出し、1つでも失敗すれば終了コード 1 になります。`npm test` は上流のキットの手順（`kit/README.md`）と違い、上流の作品の試験は含みません（取り込んでいない）。
@@ -153,7 +158,7 @@ grep -n "c13-017" tests/game/play.js     # 行IDを含む確認を探し、そ�
 - 手順：Node.js 22、`npm ci`、Chrome for Testing（`CHROME_VERSION`）の取得とキャッシュ、`npx playwright install-deps chromium`、日本語フォントの導入、ブラウザの版の確認（違えば失敗）、`TEST_PROFILE=1` で `npm test`。
 - 失敗は、チェックの失敗として PR に出ます。要約に、合格件数・失敗した確認・画面試験の項目ごとの所要時間（上位20）を出します。ログと失敗時の画面は成果物 `test-output-<コミット>` として14日間保存します。
 - 権限は読み取りだけ（`contents: read`）。`pull_request_target` と秘密情報は使いません。
-- Pages の配信（GitHub の pages build and deployment）とは別に動きます。
+- Pages の配信（`.github/workflows/pages.yml`、11節）とは別のワークフローです。必須チェックは「全体試験（npm test）」です。
 
 ## 10. マージ前の確認
 
@@ -171,16 +176,59 @@ gh pr view <PR番号> --json headRefOid     # PR の先頭コミット
 
 ## 11. 公開（GitHub Pages）
 
-- 公開先：https://ts-ksato.github.io/adv02/ 。`main` の内容が GitHub Pages で配信されます（リポジトリ直下に `.nojekyll`）。
-- マージ後、GitHub Actions の「pages build and deployment」の実行が、マージしたコミットで成功したことを確かめます。
+- 公開先：https://ts-ksato.github.io/adv02/ 。GitHub Actions の Pages 配信（`.github/workflows/pages.yml`）で、`main` の内容から作った**配信物**だけを公開します。Settings → Pages の Source は「GitHub Actions」です。
+- 配信物は、`tools/pages/manifest.js` に明示したファイルだけを空のディレクトリへコピーしたものです。
+
+  | 配信する | 配信しない（リポジトリには残す） |
+  |---|---|
+  | `index.html`、`game.css`、`game.js`、`game-*.js` | `tests/`、`docs/`、`tools/`、`.github/` |
+  | `kit/releases/0.1.0/` の4ファイル | `kit/engine/`、`kit/samples/`、`kit/README.md` |
+  | 作品が参照する `assets/` の画像 | `assets/portraits/portraits-list.csv`（制作用の素材一覧） |
+  | | `package.json`、`package-lock.json`、`README.md`、`CLAUDE.md`、`.nojekyll`、`.gitignore` |
+
+  - 同梱が必要な第三者のライセンス表記は、現在の配信物にはありません（第三者のフォント・ライブラリを配信していない）。含めることになったら、その表記も一覧に足します。
+  - 配信しないファイルも、公開リポジトリと Git の履歴からは読めます。配信から外すことは非公開にすることではありません。
+
+- 作り方と検査（ローカルでも CI と同じ）：
 
   ```sh
-  gh run list --workflow "pages build and deployment" --limit 5
+  node tools/pages/build.js _site      # 一覧のファイルだけを _site へ（_site は、ないか空であること）
+  node tools/pages/verify.js _site     # 一覧との一致・開発用ファイルの混入・リポジトリとの同一性・参照の解決
+  node tests/lib/serve.js 8080 /adv02 _site   # 配信物だけを http://127.0.0.1:8080/adv02/ で開く（第3引数で配信するフォルダを指定）
   ```
 
-- **デプロイの成功と、公開ページの確認は別のこと**として報告します。デプロイの成功は上の実行の結果、公開ページの確認は公開先を実際に開いて（または取得して）新しい内容が出ていることを見た結果です。
+  - `verify.js` は、配信物のファイルが一覧と完全に一致すること（欠落も混入もない）、`tests/`・`docs/`・`package.json`・ロックファイル・ZIP・CSV・ログなどがないこと、配信してよい種類（`.html`・`.js`・`.css`・`.webp`）だけであること、各ファイルがリポジトリと同じバイト列であること（固定キットを含む）、`index.html` の読込・CSS の `url()`・JS の素材パスがすべて配信物の中で解決し、使われないファイルを配信していないことを確かめます。
+  - 素材を足す・外すときは、`manifest.js` の一覧も直します。直し忘れは `tests/game/site.js`（assets/ の画像がすべて一覧にあるか）と `verify.js`（参照の解決）が見つけます。
+  - 画面試験（`play.js`）は、この配信物だけを `/adv02/` の下で配信して動かすので、配信物にないファイルを作品が読めば 404 として失敗します。
+
+- ワークフローの動き：
+
+  | きっかけ | 配信物の作成と検査 | 配信 | 公開ページの確認 |
+  |---|---|---|---|
+  | PR（`main` 宛て） | する | しない | しない |
+  | `main` への push（PR のマージ）・`main` での手動実行 | する | 検査に合格したものだけ | する |
+
+  - 権限：ワークフロー全体は `contents: read`。Pages と OIDC の書き込み（`pages: write`・`id-token: write`）は配信のジョブ（deploy）だけに付けます。
+  - 「公開ページの確認」のジョブは、配信のあと公開 URL で `index.html`（題名）・`game.js`・固定キット・タイトル画像が 200 になり、`tests/lib/serve.js`・`package.json`・`docs/04-system.md` が 404 になることを確かめます。CDN の反映を待つため、キャッシュを避ける問い合わせを付けて最長10分待ちます（条件そろわなければ失敗）。
+
+- マージ後の確認：
+
+  ```sh
+  gh run list --workflow pages --branch main --limit 5
+  ```
+
+  マージしたコミットで「配信物の作成と検査」「配信（GitHub Pages）」「公開ページの確認」が成功したことを確かめます。
+- **CI の合格、デプロイの成功、公開ページの確認は別のこと**として報告します。デプロイの成功は「配信」のジョブの結果、公開ページの確認は公開先を実際に開いて（または取得して）内容を見た結果です（「公開ページの確認」のジョブは GitHub のランナーから取得した結果）。
 - 公開ページに接続できない環境では、環境の変更を求めず、接続できなかったことをそのまま書きます。
 - 報告では、実機、エミュレーション（試験のブラウザで画面の大きさを再現したもの）、公開ページ、デプロイ結果を区別します。
+
+### 11.1 旧方式（ブランチからの配信）に戻すとき
+
+以前は Source を「Deploy from a branch」（`main`・`/ (root)`）にして、リポジトリ全体をそのまま配信していました（GitHub の「pages build and deployment」。リポジトリ直下の `.nojekyll` はそのためのもので、戻せるように残しています）。戻すときは：
+
+1. Settings → Pages → Build and deployment → Source を「Deploy from a branch」にし、Branch を `main`・`/ (root)` にして Save する。
+2. 「pages build and deployment」の実行が成功したことを確かめる（始まらなければ `main` に変更を入れたときに動く）。この方式ではリポジトリ全体（試験・資料を含む）が再び公開される。
+3. `pages.yml` の配信のジョブは、Source が「GitHub Actions」でないと失敗する。戻したままにするなら、`pages.yml` を外す PR を作る。
 
 ## 12. 作業ブランチの整理
 
@@ -234,7 +282,7 @@ gh pr view <PR番号> --json headRefOid     # PR の先頭コミット
 | `package.json` | 名前を `novelgame02-kit-and-tests` にし、スクリプトを `serve`・`test`・`test:unit`・`test:browser`・`test:saves`・`test:game` に組み直した | 上流の作品の試験と、取り込んでいない tools を外すため |
 | `package-lock.json` | ルートの `name` だけを揃えた（依存は変えない） | `npm ci` の整合のため |
 | `tests/run.js` | 上流の作品の試験群を外し、`game` 群を加えた | |
-| `tests/lib/serve.js` | 第2引数 `prefix`（例：`/adv02`）を追加し、`.webp` を `image/webp` で返す | 公開先 `/adv02/` と同じ形で配信して試すため |
+| `tests/lib/serve.js` | 第2引数 `prefix`（例：`/adv02`）を追加し、`.webp` を `image/webp` で返す。コマンドとして使うときは第3引数で配信するフォルダを指定できる | 公開先 `/adv02/` と同じ形で配信して試すため。Pages の配信物（`_site`）だけを開くため |
 
 ### 13.3 `docs/kit/SPLIT.md` の位置づけ
 
